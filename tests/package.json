@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "type": "commonjs",
+  "scripts": { "test": "node run.cjs" },
+  "devDependencies": { "firebase-tools": "^14", "playwright": "^1" }
+}

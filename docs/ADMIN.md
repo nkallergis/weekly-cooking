@@ -76,4 +76,20 @@ Settings → Pages → Deploy from a branch → `main`, `/ (root)`.
 
 ## Tests
 
-`node test.mjs && node test-alt.mjs && node test-cal.mjs && node test-ai.mjs`
+**Γρήγορα, μόνο η λογική:** `node test.mjs && node test-alt.mjs && node test-cal.mjs && node test-ai.mjs`
+
+**Όλα μαζί, και στον browser:** ο φάκελος `tests/` ανοίγει την εφαρμογή σε browser χωρίς οθόνη και ελέγχει χρήση, εμφάνιση, share και συγχρονισμό δύο κινητών. Το Firebase είναι τοπικός εξομοιωτής, και το ημερολόγιο και το AI ψεύτικα, οπότε δεν αγγίζει τα πραγματικά δεδομένα. Θέλει Node και Java.
+
+```
+cd tests
+npm install && npx playwright install chromium   # μόνο την πρώτη φορά
+npm test                                         # ή ένα μόνο: node run.cjs share
+```
+
+Οι εικόνες από κάθε οθόνη μένουν στο `tests/shots/`. Τα tests του Android app τρέχουν μαζί με το build του.
+
+## Ενημέρωση του Firebase SDK
+
+Το `vendor/firebase.js` χτίζεται από το `vendor/firebase.src.js`, σε φάκελο με εγκατεστημένα τα `firebase` και `esbuild`:
+
+`npx esbuild firebase.src.js --bundle --minify --format=esm --target=es2020 --legal-comments=none --outfile=firebase.js`

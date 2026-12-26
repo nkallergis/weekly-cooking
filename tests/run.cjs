@@ -1,0 +1,28 @@
+// Τρέχει όλες τις δοκιμές μαζί: node run.cjs  (ή μόνο μία: node run.cjs share)
+const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
+const root = path.join(__dirname, '..'), bin = path.join(__dirname, 'node_modules', '.bin');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2' };
+const server = http.createServer((q, r) => {
+  const f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
+  if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+});
+const run = (name, cmd, args) => new Promise(done => {
+  let out = '';
+  const p = spawn(cmd, args, { cwd: __dirname, env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } });
+  const t = setTimeout(() => p.kill(), 120e3);
+  for (const s of [p.stdout, p.stderr]) s.on('data', d => { out += d; });
+  const end = ok => { clearTimeout(t); console.log(`${ok ? '✓' : '✗'} ${name}`); if (!ok) console.log(out.slice(-3000)); done(ok); };
+  p.on('error', e => { out += e.message; end(false); }); p.on('close', c => end(c === 0));
+});
+fs.mkdirSync(path.join(__dirname, 'shots'), { recursive: true });
+fs.writeFileSync(path.join(__dirname, 'test.rules'), fs.readFileSync(path.join(root, 'firestore.rules'), 'utf8').replace("'EMAIL_1', 'EMAIL_2'", "'a@example.com', 'b@example.com'"));
+const node = n => () => run(n, process.execPath, [n + '.cjs']);
+const all = { features: node('features'), alternatives: node('alternatives'), look: node('look'), share: node('share'),
+  sync: () => run('sync', 'firebase', ['emulators:exec', '--project', 'demo-cooking', 'node sync.cjs']) };
+for (const f of ['test', 'test-alt', 'test-cal', 'test-ai']) all[f] = () => run(f, process.execPath, [path.join(root, f + '.mjs')]);
+const pick = process.argv.slice(2);
+server.listen(8123, async () => {
+  const ok = await Promise.all(Object.keys(all).filter(n => !pick.length || pick.includes(n)).map(n => all[n]()));
+  server.close(); process.exit(ok.every(Boolean) ? 0 : 1);
+}).on('error', e => { console.error(e.message); process.exit(1); });
