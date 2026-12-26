@@ -7,6 +7,8 @@ import { upgrades, upgradeIds } from './upgrade.js';
 const emu = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu');
 export const synced = emu || !!config.apiKey;
 export const state = { meals: {}, weeks: {}, extras: {}, settings: {}, sources: {} };
+// Ποιος είμαι και ποιοι μοιραζόμαστε το σπίτι. guests = όσοι κάλεσα σε δικό τους σπίτι (μόνο οι διαχειριστές).
+export const house = { email: '', home: '', admin: false, members: {}, guests: {} };
 export const settings = () => ({ portions: 2, template: TEMPLATE, ...(state.settings.main || {}) });
 
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -47,9 +49,27 @@ async function cloudStore({ onChange, onAuth, onError }) {
   const auth = F.initializeAuth(app, { persistence: [F.indexedDBLocalPersistence, F.browserLocalPersistence], popupRedirectResolver: F.browserPopupRedirectResolver });
   const db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
   if (emu) { F.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080); }
-  const col = c => F.collection(db, 'homes', 'home', c);
+  const col = c => F.collection(db, 'homes', house.home, c), people = F.collection(db, 'people');
   let unsub = [];
 
+  // Σε ποιο σπίτι ανήκει ο λογαριασμός; Χωρίς σήμα μένει ό,τι ίσχυε την τελευταία φορά.
+  async function findHome(user) {
+    const email = user.email.toLowerCase(), key = 'home:' + user.uid;
+    const own = F.doc(people, email), read = async ref => { const d = await F.getDocFromServer(ref); return d.exists() ? d.data() : null; };
+    let me = null, home = '';
+    try { me = await read(own); home = me?.home || ''; }
+    catch (e) { if (e.code !== 'permission-denied') return { email, home: localStorage.getItem(key) || '' , offline: true }; }
+    if (!home) {
+      // Χωρίς πρόσκληση ανοίγει μόνο το πρώτο σπίτι, και μόνο για όσους γράφονται στους κανόνες.
+      try { await read(F.doc(db, 'homes', 'home', 'settings', 'main')); home = 'home'; }
+      catch (e) { if (e.code !== 'permission-denied') return { email, home: localStorage.getItem(key) || '', offline: true }; localStorage.removeItem(key); return { email, home: '' }; }
+      // Για να φαίνονται και αυτοί στα μέλη. Με τους παλιούς κανόνες απορρίπτεται, και απλώς δεν εμφανίζονται οι προσκλήσεις.
+      me = { home, by: email, at: Date.now() };
+      try { await F.setDoc(own, me); } catch { me = null; }
+    }
+    localStorage.setItem(key, home);
+    return { email, home, admin: !!me && me.by === email, invites: !!me };
+  }
   async function seedIfNew() {
     // Ρωτάμε τον server, όχι την cache, ώστε να μην ξαναγραφτούν αρχικά δεδομένα πάνω στα δικά σας.
     let snap;
@@ -69,16 +89,36 @@ async function cloudStore({ onChange, onAuth, onError }) {
     b.set(F.doc(col('settings'), 'main'), { portions: 2, template: TEMPLATE, seed: SEED });
     await b.commit().catch(onError);
   }
-  F.onAuthStateChanged(auth, user => {
+  let turn = 0;
+  F.onAuthStateChanged(auth, async user => {
+    const mine = ++turn;
     unsub.forEach(f => f()); unsub = [];
     for (const c of COLS) state[c] = {};
-    onAuth(user ? 'in' : 'out', user?.email);
-    if (!user) return;
+    Object.assign(house, { email: '', home: '', admin: false, invites: false, members: {}, guests: {} });
+    if (!user) return onAuth('out');
+    onAuth('wait', user.email);
+    // Με γνωστό σπίτι ξεκινάμε αμέσως, και ο έλεγχος γίνεται παράλληλα.
+    const last = localStorage.getItem('home:' + user.uid);
+    if (last) { house.home = last; listen(user); }
+    const me = await findHome(user); if (mine !== turn) return;
+    if (!me.home) { unsub.forEach(f => f()); unsub = []; for (const c of COLS) state[c] = {}; return me.offline ? onAuth('offline', user.email) : onAuth('denied', user.email); }
+    const moved = me.home !== house.home;
+    Object.assign(house, me);
+    if (moved || !last) { unsub.forEach(f => f()); unsub = []; for (const c of COLS) state[c] = {}; listen(user); }
+    if (me.invites) {
+      const watch = (k, q) => unsub.push(F.onSnapshot(q, s => { house[k] = Object.fromEntries(s.docs.map(d => [d.id, d.data()]).filter(([, d]) => k === 'members' || d.home !== house.home)); onChange(); }, e => console.error(e)));
+      watch('members', F.query(people, F.where('home', '==', house.home)));
+      if (me.admin) watch('guests', F.query(people, F.where('by', '==', house.email)));
+    }
+    onChange();
+  });
+  function listen(user) {
+    onAuth('in', user.email);
     unsub = COLS.map(c => F.onSnapshot(col(c), s => {
       state[c] = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); onChange();
     }, onError));
     seedIfNew();
-  });
+  }
   return {
     // Δεν περιμένουμε τον server: η αλλαγή φαίνεται αμέσως και στέλνεται μόλις υπάρξει δίκτυο.
     set(c, id, d) { F.setDoc(F.doc(col(c), id), d, { merge: true }).catch(onError); },
@@ -105,6 +145,9 @@ async function cloudStore({ onChange, onAuth, onError }) {
       g.setCustomParameters({ login_hint: auth.currentUser.email });
       return F.GoogleAuthProvider.credentialFromResult(await F.reauthenticateWithPopup(auth.currentUser, g))?.accessToken;
     },
+    // Πρόσκληση με email, στο σπίτι μας ή σε καινούργιο. Απορρίπτεται αν ο άλλος έχει ήδη σπίτι.
+    invite: (email, fresh) => F.setDoc(F.doc(people, email), { home: fresh ? F.doc(people).id : house.home, by: house.email, at: Date.now() }),
+    uninvite: email => F.deleteDoc(F.doc(people, email)),
     logout: () => F.signOut(auth),
   };
 }

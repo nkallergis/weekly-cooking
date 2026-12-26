@@ -19,7 +19,7 @@ fs.mkdirSync(path.join(__dirname, 'shots'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'test.rules'), fs.readFileSync(path.join(root, 'firestore.rules'), 'utf8').replace("'EMAIL_1', 'EMAIL_2'", "'a@example.com', 'b@example.com'"));
 const node = n => () => run(n, process.execPath, [n + '.cjs']);
 const all = { features: node('features'), alternatives: node('alternatives'), look: node('look'), share: node('share'), safety: node('safety'), planning: node('planning'), shopping: node('shopping'), cooking: node('cooking'), backup: node('backup'),
-  sync: () => run('sync', 'firebase', ['emulators:exec', '--project', 'demo-cooking', 'node sync.cjs']) };
+  sync: () => run('sync', 'firebase', ['emulators:exec', '--project', 'demo-cooking', 'node rules.cjs && node sync.cjs']) };
 for (const f of ['test', 'test-alt', 'test-cal', 'test-ai', 'test-backup']) all[f] = () => run(f, process.execPath, [path.join(root, f + '.mjs')]);
 const pick = process.argv.slice(2);
 server.listen(process.env.PORT || 8123, async () => {
