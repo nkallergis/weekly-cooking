@@ -36,6 +36,7 @@ export function similarFrom(source, meal, n = 5) {
 export const activeSources = s => Object.values(s).filter(x => x.on).sort((a, b) => (a.at || 0) - (b.at || 0));
 
 const HINT = { batch: 'κατσαρόλας', pasta: 'μακαρονάδα', wok: 'τηγάνι', legumes: 'σούπα', eggs: 'ομελέτα', oven: 'φούρνου', comfort: '', sweet: 'γλυκό' };
+export const nameSearch = (source, name) => `https://www.google.com/search?q=${encodeURIComponent(`site:${source.domain} συνταγή ${name}`)}`;
 export function searchUrl(source, meal) {
   const main = [...mealKinds(meal)].sort((a, b) => weight[b] - weight[a]).slice(0, 1);
   const q = [...main, HINT[meal.cat] || ''].filter(Boolean).join(' ') || meal.name;

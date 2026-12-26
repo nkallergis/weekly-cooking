@@ -199,7 +199,7 @@ function byCat() {
     return `<h2 class="cath">${tile(c)}${label}</h2><div class="rows">${ms.map(mealRow).join('') || '<p class="empty">Κανένα ακόμα</p>'}</div>`;
   }).join('');
 }
-const mealRow = m => `<button class="pick${m.like < 0 ? ' off' : ''}" data-act="meal" data-id="${esc(m.id)}">${esc(m.name)}${liked(m)}${m.like < 0 ? '<span class="soft">Όχι ξανά</span>' : ''}</button>`;
+const mealRow = m => `<div class="mrow"><button class="pick${m.like < 0 ? ' off' : ''}" data-act="meal" data-id="${esc(m.id)}">${esc(m.name)}${liked(m)}${m.like < 0 ? '<span class="soft">Όχι ξανά</span>' : ''}</button>${L.safeUrl(m.url) ? `<a class="icon" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer" aria-label="Άνοιξε τη συνταγή: ${esc(m.name)}">${link}</a>` : '<span class="nolink">Χωρίς συνταγή</span>'}</div>`;
 
 function renderLogin() {
   const denied = auth === 'denied';
@@ -305,6 +305,7 @@ function mealSheet(id, draft) {
     <fieldset class="seg like"><legend>Πόσο σας αρέσει;</legend>${[[1, 'Αγαπημένο'], [0, 'Κανονικό'], [-1, 'Όχι ξανά']].map(([v, l]) => `<label><input type="radio" name="like" value="${v}"${(m.like || 0) === v ? ' checked' : ''}><span>${l}</span></label>`).join('')}</fieldset>
     <label>Σημείωση<textarea name="note" rows="2">${esc(m.note)}</textarea></label>
     <label>Link συνταγής<input name="url" type="url" inputmode="url" placeholder="https://" value="${esc(m.url)}" autocomplete="off"></label>${recipe(m)}
+    ${id && !L.safeUrl(m.url) ? A.activeSources(state.sources).map(s => `<a class="pick more" href="${esc(A.nameSearch(s, m.name))}" target="_blank" rel="noopener noreferrer">${link}Βρες την στο ${esc(s.domain)}</a>`).join('') : ''}
     ${id && settings().aiKey && L.safeUrl(m.url) && (!m.steps || !m.ingredients?.length) ? `<button type="button" class="plain" data-act="reread">Διάβασε με AI ό,τι λείπει</button>` : ''}
     <h2 id="ingh">${ingTitle(m.cat)}</h2><datalist id="known">${Object.keys(known()).sort().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <div class="rows" id="ings">${(m.ingredients || []).map(g => ingRow(g)).join('')}</div>

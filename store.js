@@ -2,6 +2,7 @@ import config from './firebase-config.js';
 import { MEALS, TEMPLATE, SEED } from './seed.js';
 import { SOURCES } from './sources.js';
 import { COLS } from './backup.js';
+import { upgrades, upgradeIds } from './upgrade.js';
 
 const emu = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu');
 export const synced = emu || !!config.apiKey;
@@ -24,6 +25,7 @@ function localStore({ onChange, onAuth }) {
   if (seed < SEED) {
     // Μόνο ό,τι λείπει: δεν πειράζουμε φαγητά που έχουν ήδη αλλάξει.
     for (const m of MEALS) if (!state.meals[m.id] && (!s || (seed < 2 && m.url))) state.meals[m.id] = m;
+    if (s) for (const [c, id, p] of upgrades(state)) state[c][id] = { ...state[c][id], ...p };
     const old = !s || s.template?.join() === 'batch,oven,left,legumes,pasta,eggs,wok';
     state.settings.main = { portions: 2, ...s, template: old ? TEMPLATE : s.template, seed: SEED };
     localStorage.setItem(KEY, JSON.stringify(state));
@@ -52,8 +54,17 @@ async function cloudStore({ onChange, onAuth, onError }) {
     let snap;
     try { snap = await F.getDocFromServer(F.doc(col('settings'), 'main')); }
     catch (e) { if (e.code === 'permission-denied') onError(e); return; }
-    if (snap.exists()) return;
     const b = F.writeBatch(db);
+    if (snap.exists()) {
+      if ((snap.data().seed || 1) >= SEED) return;
+      const have = {};
+      try {
+        for (const c in upgradeIds) have[c] = Object.fromEntries((await Promise.all(upgradeIds[c].map(id => F.getDocFromServer(F.doc(col(c), id))))).filter(d => d.exists()).map(d => [d.id, d.data()]));
+      } catch { return; } // χωρίς σήμα: θα ξαναδοκιμάσει στο επόμενο άνοιγμα
+      for (const [c, id, p] of upgrades(have)) b.update(F.doc(col(c), id), p);
+      b.set(F.doc(col('settings'), 'main'), { seed: SEED }, { merge: true });
+      return b.commit().catch(e => console.error(e));
+    }
     for (const m of MEALS) b.set(F.doc(col('meals'), m.id), m);
     for (const x of SOURCES) b.set(F.doc(col('sources'), x.id), x);
     b.set(F.doc(col('settings'), 'main'), { portions: 2, template: TEMPLATE, seed: SEED });
