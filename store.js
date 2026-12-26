@@ -1,0 +1,68 @@
+import config from './firebase-config.js';
+import { MEALS, TEMPLATE } from './seed.js';
+
+const COLS = ['meals', 'weeks', 'extras', 'settings'];
+const emu = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu');
+export const synced = emu || !!config.apiKey;
+export const state = { meals: {}, weeks: {}, extras: {}, settings: {} };
+export const settings = () => ({ portions: 2, template: TEMPLATE, ...(state.settings.main || {}) });
+
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+const merge = (a, b) => { const o = { ...(isObj(a) ? a : {}) }; for (const k in b) o[k] = isObj(b[k]) ? merge(o[k], b[k]) : b[k]; return o; };
+
+/* ---------- Τοπική αποθήκευση (χωρίς Firebase) ---------- */
+function localStore({ onChange, onAuth }) {
+  const KEY = 'cooking-v1';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+  const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); onChange(); };
+  const data = load();
+  if (data) Object.assign(state, data);
+  else { for (const m of MEALS) state.meals[m.id] = m; state.settings.main = { portions: 2, template: TEMPLATE }; localStorage.setItem(KEY, JSON.stringify(state)); }
+  addEventListener('storage', e => { if (e.key === KEY) { Object.assign(state, load() || {}); onChange(); } });
+  onAuth('local');
+  return {
+    set(col, id, d) { state[col][id] = merge(state[col][id], d); save(); },
+    del(col, id) { delete state[col][id]; save(); },
+  };
+}
+
+/* ---------- Firestore: ζωντανός συγχρονισμός + offline ---------- */
+async function cloudStore({ onChange, onAuth, onError }) {
+  const F = await import('./vendor/firebase.js');
+  const app = F.initializeApp(emu ? { apiKey: 'demo', projectId: 'demo-cooking' } : config);
+  const auth = F.initializeAuth(app, { persistence: [F.indexedDBLocalPersistence, F.browserLocalPersistence] });
+  const db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
+  if (emu) { F.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080); }
+  const col = c => F.collection(db, 'homes', 'home', c);
+  let unsub = [];
+
+  async function seedIfNew() {
+    // Ρωτάμε τον server, όχι την cache, ώστε να μην ξαναγραφτούν αρχικά δεδομένα πάνω στα δικά σας.
+    let snap;
+    try { snap = await F.getDocFromServer(F.doc(col('settings'), 'main')); }
+    catch (e) { if (e.code === 'permission-denied') onError(e); return; }
+    if (snap.exists()) return;
+    const b = F.writeBatch(db);
+    for (const m of MEALS) b.set(F.doc(col('meals'), m.id), m);
+    b.set(F.doc(col('settings'), 'main'), { portions: 2, template: TEMPLATE });
+    await b.commit().catch(onError);
+  }
+  F.onAuthStateChanged(auth, user => {
+    unsub.forEach(f => f()); unsub = [];
+    for (const c of COLS) state[c] = {};
+    onAuth(user ? 'in' : 'out');
+    if (!user) return;
+    unsub = COLS.map(c => F.onSnapshot(col(c), s => {
+      state[c] = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); onChange();
+    }, onError));
+    seedIfNew();
+  });
+  return {
+    // Δεν περιμένουμε τον server: η αλλαγή φαίνεται αμέσως και στέλνεται μόλις υπάρξει δίκτυο.
+    set(c, id, d) { F.setDoc(F.doc(col(c), id), d, { merge: true }).catch(onError); },
+    del(c, id) { F.deleteDoc(F.doc(col(c), id)).catch(onError); },
+    login: (e, p) => F.signInWithEmailAndPassword(auth, e, p),
+    logout: () => F.signOut(auth),
+  };
+}
+export const openStore = cb => synced ? cloudStore(cb) : Promise.resolve(localStore(cb));

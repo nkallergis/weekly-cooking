@@ -1,0 +1,13 @@
+// Πρώτα δίκτυο (έως 3″), αλλιώς το αποθηκευμένο αντίγραφο — ανοίγει και χωρίς σήμα.
+const CACHE = 'cooking-shell';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'seed.js', 'store.js', 'firebase-config.js', 'vendor/firebase.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  const net = fetch(e.request).then(async r => { if (r.ok) (await caches.open(CACHE)).put(e.request, r.clone()); return r; });
+  e.waitUntil(net.catch(() => {}));
+  const cached = () => caches.match(e.request, { ignoreSearch: true });
+  e.respondWith(Promise.race([net, new Promise(r => setTimeout(r, 3000))]).catch(() => null).then(async r => r || (await cached()) || net));
+});
