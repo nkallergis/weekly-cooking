@@ -14,7 +14,7 @@ await day(0);await p.click('[data-act=alt]');await p.fill('[data-form=found] [na
 assert(await p.getByText('λείπουν τα υλικά').isVisible());
 // πηγές
 await p.click('[data-act=settings]');await p.click('[data-act=srcon][data-id=argiro]');await p.fill('[name=site]','https://www.cookpad.com/gr');await p.click('[data-form=source] .primary');await p.getByText('cookpad.com, μόνο αναζήτηση').waitFor();
-await p.locator('[data-act=srcdel][data-id=gastronomos]').click();await p.locator('[data-act=srcdel][data-id=gastronomos]').click();
+await p.locator('[data-act=srcdel][data-id=gastronomos]').click();await p.click('[data-act=undo]');await p.waitForSelector('[data-act=srcdel][data-id=gastronomos]');await p.locator('[data-act=srcdel][data-id=gastronomos]').click();
 await p.locator('[data-form=source]').scrollIntoViewIfNeeded();await p.waitForTimeout(200);await p.screenshot({path:S+'a4.png'});
 await p.reload();s=await st();assert(!s.sources.gastronomos);assert.equal(s.sources.argiro.on,false);assert.equal(Object.keys(s.sources).length,3);
 await day(0);await p.click('[data-act=alt]');const h=await p.locator('#sheet h2').allTextContents();assert(h.includes('cookpad.com')&&h.includes('Άκης Πετρετζίκης')&&!h.some(x=>/Αργυρώ|Γαστρον/.test(x)));

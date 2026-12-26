@@ -46,6 +46,17 @@ export const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
 export const mealDay = m => ({ kind: 'meal', meal: m.id, text: m.name });
 export const leftDay = { kind: 'left', meal: null, text: '' };
 
+// Σε ποιες εβδομάδες/μέρες από την from και μετά είναι προγραμματισμένο ένα φαγητό (i = 0–6 ή 'sweet').
+export function plannedIn(weeks, id, from) {
+  const out = [];
+  for (const w of Object.keys(weeks).sort()) {
+    if (w < from) continue;
+    for (let i = 0; i < 7; i++) { const d = dayOf(weeks[w], i); if (isMeal(d) && d.meal === id) out.push({ w, i }); }
+    if (weeks[w].sweet === id) out.push({ w, i: 'sweet' });
+  }
+  return out;
+}
+
 export function fillWeek({ week, template, meals, weeks, weekId, rnd }) {
   const days = { ...(week?.days || {}) }, added = {};
   const exclude = Object.values(days).filter(isMeal).map(d => d.meal);

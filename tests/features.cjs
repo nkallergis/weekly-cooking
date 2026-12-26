@@ -15,7 +15,7 @@ await p.click('[data-tab=list]');assert(await p.getByText('κουβερτούρ�
 await p.evaluate(()=>navigator.clipboard.writeText('☐ γάλα\n☑ χαρτί κουζίνας\n- καφές'));await p.focus('#extra');await p.keyboard.press('Control+V');
 await p.getByText('Μπήκαν 3 είδη').waitFor();await p.screenshot({path:S+'f3.png'});
 await p.evaluate(()=>{navigator.share=async d=>{window.__s=d.text}});await p.click('[data-act=share]');const t=await p.evaluate(()=>window.__s);assert(t.startsWith('γάλα\nχαρτί κουζίνας\nκαφές\n'));console.log(t.split('\n').slice(0,8).join(' | '));
-await p.click('[data-tab=meals]');await p.click('[data-act=meal]:not([data-id])');await p.fill('[name=name]','Τεστ');await p.fill('[name=url]','https://example.com/x');await p.selectOption('[name=cat]','sweet');assert.match(await p.textContent('#ingh'),/δόση/);await p.click('[data-form=meal] .primary');
+await p.click('[data-tab=meals]');await p.click('[data-act=meal]:not([data-id])');await p.fill('[name=name]','Τεστ');await p.fill('[name=url]','https://example.com/x');await p.selectOption('[name=cat]','sweet');assert.match(await p.textContent('#ingh'),/δόση/);await p.click('[data-form=meal] .primary');await p.locator('[data-act=place][data-i=sweet]').nth(1).waitFor();await p.screenshot({path:S+'f5.png'});await p.click('.plain[data-act=close]');
 s=await st();assert(Object.values(s.meals).some(m=>m.url==='https://example.com/x'&&m.cat==='sweet'));
 await p.evaluate(()=>scrollTo(0,document.body.scrollHeight));await p.waitForTimeout(200);await p.screenshot({path:S+'f4.png'});
 await p.setViewportSize({width:320,height:640});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

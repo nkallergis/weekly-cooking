@@ -37,10 +37,18 @@ const tile = c => `<span class="tile" style="--c:var(--${I[c] ? c : 'free'})">${
 let store, auth = null, email = '', tab = 'week', weekId = L.weekOf(new Date()), syncError = '';
 
 let toastT;
-function toast(msg, ms = 3500) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+// Όσο είναι ανοιχτό ένα παράθυρο, ό,τι βρίσκεται έξω του κρύβεται και δεν πατιέται· το μήνυμα μπαίνει μέσα.
+const T = $('#toast'), placeToast = () => (sheet.open ? sheet : document.body).append(T);
+let undoFn = null;
+function toast(msg, ms = 3500, undo = null) {
+  undoFn = undo; T.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button data-act="undo">Αναίρεση</button>' : ''}`;
+  placeToast(); T.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(hideToast, undo ? 8000 : ms);
+}
+function hideToast() { T.classList.remove('on'); undoFn = null; }
+sheet.addEventListener('close', placeToast);
 
 const week = () => state.weeks[weekId];
-const setDay = (i, d) => store.set('weeks', weekId, { days: { [i]: d } });
+const setDay = (i, d, wk = weekId) => store.set('weeks', wk, { days: { [i]: d } });
 const EMPTY = { kind: '', meal: null, text: '' };
 
 /* ---------- Εβδομάδα ---------- */
@@ -62,8 +70,8 @@ function dayRow(i) {
   let name, sub, color, swap = false;
   if (d?.kind === 'meal') {
     const m = state.meals[d.meal], n = L.daysCovered(w, i, state.meals);
-    name = esc(m?.name || d.text); color = m?.cat; swap = !!m;
-    sub = m ? CATS[m.cat] + (n > 1 ? `, για ${n} μέρες` : '') + (m.ingredients?.length ? '' : ', λείπουν τα υλικά') : 'Έχει διαγραφεί από τα φαγητά';
+    name = esc(m?.name || d.text); color = m?.cat; swap = !!m || !!CATS[tpl] || tpl === 'mix';
+    sub = m ? CATS[m.cat] + (n > 1 ? `, για ${n} μέρες` : '') + (m.ingredients?.length ? '' : ', λείπουν τα υλικά') : '<span class="gone">Διαγράφηκε, τα υλικά του δεν είναι στα ψώνια</span>';
   } else if (d?.kind === 'left') {
     const s = L.leftoverSource(w, i, state.meals);
     name = 'Περίσσευμα'; color = 'left';
@@ -214,7 +222,7 @@ async function addShared(s) {
 }
 
 /* ---------- Παράθυρα ---------- */
-function openSheet(html) { sheet.innerHTML = `<div class="sheet">${html}</div>`; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
+function openSheet(html) { document.body.append(T); sheet.innerHTML = `<div class="sheet">${html}</div>`; if (!sheet.open) sheet.showModal(); placeToast(); sheet.scrollTop = 0; }
 const head = (t, s = '') => `<header class="bar"><div><h1>${t}</h1>${s && `<p class="soft">${s}</p>`}</div><button class="icon" data-act="close" aria-label="Κλείσιμο">${I.x}</button></header>`;
 
 function daySheet(i, cat) {
@@ -254,6 +262,23 @@ function mealSheet(id, draft) {
       <button type="button" class="plain" data-act="parse">Μετέτρεψέ τα σε υλικά</button></details>
     <button class="primary">Αποθήκευση</button>
     ${id ? `<button type="button" class="plain danger" data-act="delmeal" data-id="${esc(id)}">Διαγραφή φαγητού</button>` : ''}</form>`);
+}
+/* ---------- Διάλεξε μέρα ---------- */
+const dayText = (w, i) => { const d = state.weeks[w]?.days?.[i]; return d?.kind === 'left' ? 'Περίσσευμα' : d?.kind ? state.meals[d.meal]?.name || d.text : ''; };
+const dateText = (w, i) => i === 'sweet' ? `γλυκό ${fmt(w)}` : `${SHORT[i]} ${fmt(L.addDays(w, i))}`;
+// Οι μέρες δύο εβδομάδων ως κουμπιά. Όσες πέρασαν παραλείπονται.
+function dayPicks(act, first, attrs, skip = () => false) {
+  const now = L.weekOf(new Date()), today = L.iso(new Date());
+  return [first, L.addDays(first, 7)].map(w => {
+    const rows = DAYS.map((d, i) => L.addDays(w, i) < today && w === now || skip(w, i) ? '' : `<button class="pick" data-act="${act}" data-w="${w}" data-i="${i}" ${attrs}><b>${d} ${fmt(L.addDays(w, i))}</b><span class="soft">${esc(dayText(w, i)) || 'Κενή'}</span></button>`).join('');
+    return rows && `<h2>${w === now ? 'Αυτή η εβδομάδα' : w === L.addDays(now, 7) ? 'Επόμενη εβδομάδα' : `Εβδομάδα ${fmt(w)}`}</h2><div class="rows">${rows}</div>`;
+  }).join('');
+}
+function placeSheet(m) {
+  const now = L.weekOf(new Date()), id = `data-id="${esc(m.id)}"`;
+  openSheet(head('Αποθηκεύτηκε', 'Θέλεις να μπει στο πρόγραμμα;') + (m.cat === 'sweet'
+    ? `<div class="rows">${[now, L.addDays(now, 7)].map((w, n) => `<button class="pick" data-act="place" data-w="${w}" data-i="sweet" ${id}><b>${n ? 'Επόμενη εβδομάδα' : 'Αυτή η εβδομάδα'}</b><span class="soft">${esc(state.meals[state.weeks[w]?.sweet]?.name) || 'Χωρίς γλυκό'}</span></button>`).join('')}</div>`
+    : dayPicks('place', now, id)) + '<button class="plain" data-act="close" style="margin-top:8px">Όχι τώρα</button>');
 }
 // i = 0–6 για μέρα ή 'sweet' για το γλυκό της εβδομάδας
 const slotMeal = i => state.meals[i === 'sweet' ? week()?.sweet : week()?.days?.[i]?.meal];
@@ -307,6 +332,13 @@ function settingsSheet() {
 /* ---------- Ενέργειες ---------- */
 let delArmed = false;
 const acts = {
+  undo() { const f = undoFn; hideToast(); f?.(); },
+  place({ w, i, id }) {
+    const m = state.meals[id], old = state.weeks[w]?.days?.[i], oldSweet = state.weeks[w]?.sweet || ''; if (!m) return;
+    i === 'sweet' ? store.set('weeks', w, { sweet: id }) : setDay(i, L.mealDay(m), w);
+    sheet.close(); weekId = w; tab = 'week'; render();
+    toast(`Μπήκε: ${dateText(w, i)}`, 0, () => i === 'sweet' ? store.set('weeks', w, { sweet: oldSweet }) : setDay(i, old || EMPTY, w));
+  },
   prev() { weekId = L.addDays(weekId, -7); render(); },
   next() { weekId = L.addDays(weekId, 7); render(); },
   settings: settingsSheet,
@@ -342,11 +374,14 @@ const acts = {
   },
   srcon({ id }, b) { const on = !state.sources[id].on; store.set('sources', id, { on }); b.setAttribute('aria-checked', on); },
   srcdel({ id }, b) {
-    if (!b.dataset.sure) { b.dataset.sure = 1; b.classList.add('danger'); toast('Πάτησε ξανά το × για να αφαιρεθεί.'); return; }
-    store.del('sources', id); b.closest('.src').remove();
+    const old = state.sources[id]; store.del('sources', id); b.closest('.src').remove();
+    toast(`Αφαιρέθηκε: ${old.name}`, 0, () => { store.set('sources', id, old); if ($('.src', sheet)) { const y = sheet.scrollTop; settingsSheet(); sheet.scrollTop = y; } });
   },
   sweets: sweetSheet,
-  sweet({ id }) { store.set('weeks', weekId, { sweet: id }); sheet.close(); },
+  sweet({ id }) {
+    const wk = weekId, old = week()?.sweet; store.set('weeks', wk, { sweet: id }); sheet.close();
+    if (!id) toast('Αφαιρέθηκε το γλυκό', 0, () => store.set('weeks', wk, { sweet: old }));
+  },
   async share() {
     const left = list().filter(i => !i.done && i.aisle !== 'Ντουλάπι').map(i => [i.name, num(i.qty), i.qty ? i.unit : ''].filter(Boolean).join(' '));
     const text = [...Object.values(state.extras).filter(e => !e.done).map(e => e.name), ...left].join('\n');
@@ -354,14 +389,24 @@ const acts = {
     try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Αντιγράφηκε'); } }
     catch (e) { if (e.name !== 'AbortError') toast('Η κοινοποίηση απέτυχε.'); }
   },
-  cleard({ i }) { setDay(i, EMPTY); sheet.close(); },
+  cleard({ i }) { const wk = weekId, old = week().days[i]; setDay(i, EMPTY); sheet.close(); toast('Η μέρα άδειασε', 0, () => setDay(i, old, wk)); },
   check({ id }) { const it = list().find(x => x.key === id); if (it) store.set('weeks', weekId, { checked: { [id]: it.done ? false : it.qty } }); },
   extra({ id }) { store.set('extras', id, { done: !state.extras[id].done }); },
-  clean() { for (const [id, e] of Object.entries(state.extras)) if (e.done) store.del('extras', id); },
+  clean() {
+    const old = Object.entries(state.extras).filter(([, e]) => e.done); for (const [id] of old) store.del('extras', id);
+    toast(old.length === 1 ? 'Σβήστηκε 1 είδος' : `Σβήστηκαν ${old.length} είδη`, 0, () => old.forEach(([id, e]) => store.set('extras', id, e)));
+  },
   meal({ id }) { delArmed = false; mealSheet(id); },
   adding() { $('#ings').insertAdjacentHTML('beforeend', ingRow()); $('#ings').lastElementChild.querySelector('.n').focus(); },
   rming(_, b) { b.closest('.ing').remove(); },
-  delmeal({ id }, b) { if (!delArmed) { delArmed = true; b.textContent = 'Πάτησε ξανά για οριστική διαγραφή'; return; } store.del('meals', id); sheet.close(); },
+  delmeal({ id }, b) {
+    if (!delArmed) {
+      const at = L.plannedIn(state.weeks, id, L.weekOf(new Date())).map(x => dateText(x.w, x.i));
+      delArmed = true; b.textContent = at.length ? `Είναι στο πρόγραμμα (${at.join(', ')}). Πάτησε ξανά για διαγραφή` : 'Πάτησε ξανά για διαγραφή'; return;
+    }
+    const old = state.meals[id]; store.del('meals', id); sheet.close();
+    toast(`Διαγράφηκε: ${old.name}`, 0, () => store.set('meals', id, old));
+  },
   por({ d }) { store.set('settings', 'main', { portions: Math.min(12, Math.max(1, settings().portions + +d)) }); settingsSheet(); },
   look({ themeV, accentV }) {
     Look.set(themeV ? { theme: themeV } : { accent: accentV });
@@ -417,8 +462,9 @@ const forms = {
     }).filter(g => g.name);
     const name = f.elements.name.value.trim(); if (!name) return;
     const id = f.dataset.id || uid();
-    store.set('meals', id, { id, name, cat: f.elements.cat.value, note: f.elements.note.value.trim(), url: L.safeUrl(f.elements.url.value.trim()), ingredients });
-    sheet.close(); toast('Αποθηκεύτηκε');
+    const m = { id, name, cat: f.elements.cat.value, note: f.elements.note.value.trim(), url: L.safeUrl(f.elements.url.value.trim()), ingredients };
+    store.set('meals', id, m);
+    if (f.dataset.id) { sheet.close(); toast('Αποθηκεύτηκε'); } else placeSheet(m);
   },
   found(f) {
     const name = f.elements.name.value.trim(), url = L.safeUrl(f.elements.url.value.trim()), i = f.dataset.i;

@@ -16,7 +16,7 @@ await p.click('[data-act=settings]');await p.fill('[name=key]','AIzaTESTTESTTEST
 // ζωντανή κοινοποίηση ενώ η εφαρμογή είναι ανοιχτή
 await p.evaluate(h=>{location.hash=h},new URL(H({title:'Ρεβίθια',url:'https://a.gr/rev',text:'λ'.repeat(400)})).hash);
 await p.getByText('Διαβάζω τη συνταγή').waitFor();await p.screenshot({path:S+'s1.png'});await p.waitForSelector('[data-form=meal]');await p.waitForTimeout(200);await p.screenshot({path:S+'s2.png'});
-assert.equal(sent.headers()['x-goog-api-key'],'AIzaTESTTESTTESTTESTTEST');assert.equal(await p.inputValue('[name=name]'),'Ρεβίθια λεμονάτα <b>');await p.click('[data-form=meal] .primary:not([type=button])');
+assert.equal(sent.headers()['x-goog-api-key'],'AIzaTESTTESTTESTTESTTEST');assert.equal(await p.inputValue('[name=name]'),'Ρεβίθια λεμονάτα <b>');await p.click('[data-form=meal] .primary:not([type=button])');await p.locator('[data-act=place]').first().waitFor();await p.click('.plain[data-act=close]');
 let m=Object.values((await st()).meals).find(x=>x.url==='https://a.gr/rev');assert.equal(m.cat,'legumes');assert.equal(m.ingredients[0].qty,250);
 // ξανά η ίδια, από το web share target
 await p.goto(U+'?title=x&text='+encodeURIComponent('Δες https://a.gr/rev'));await p.getByText('Την έχετε ήδη').waitFor();await p.click('[data-act=close]');assert.equal(new URL(p.url()).search,'');

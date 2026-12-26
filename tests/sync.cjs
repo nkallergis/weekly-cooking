@@ -3,8 +3,6 @@ const { chromium, devices } = require('playwright'); const fs=require('fs'), ass
 const URL0='http://localhost:8123/', S=__dirname+'/shots/';
 (async()=>{
  const b=await chromium.launch();
- const ic=await b.newPage();
- for(const n of [180,192,512]){await ic.setViewportSize({width:n,height:n});await ic.setContent(`<body style="margin:0"><svg viewBox="0 0 100 100" width="${n}" height="${n}" style="display:block"><rect width="100" height="100" fill="#ff7a66"/><path d="M24 46h52v16a12 12 0 0 1-12 12H36a12 12 0 0 1-12-12z" fill="#35100a"/><path d="M20 40h60M44 33h12M16 52h8M76 52h8" stroke="#35100a" stroke-width="5" stroke-linecap="round"/></svg>`);await ic.screenshot({path:`/home/user/weekly-cooking-repo/icons/icon-${n}.png`});}
  const errs=[];
  const mk=async(dark)=>{const c=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,locale:'el-GR',colorScheme:dark?'dark':'light'});await c.route('**/firebase-config.js',r=>r.fulfill({contentType:'text/javascript',body:'export default {apiKey:\"\"}'}));const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.setDefaultTimeout(8000);return p};
  // τοπική λειτουργία

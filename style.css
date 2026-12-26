@@ -107,8 +107,15 @@ form label input,form label select,form label textarea{color:var(--ink);font-siz
 .step button{width:44px;background:var(--tint);color:var(--accent-ink);border-radius:14px;font-size:22px}
 .tpl{display:grid;grid-template-columns:96px 1fr;align-items:center;padding:6px 14px}
 .tpl select{border:0;background:none}
-#toast{position:fixed;left:16px;right:16px;bottom:calc(74px + env(safe-area-inset-bottom));max-width:568px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;opacity:0;transform:translateY(8px);pointer-events:none;transition:.2s}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(74px + env(safe-area-inset-bottom));max-width:568px;margin:auto;z-index:2;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;opacity:0;transform:translateY(8px);pointer-events:none;transition:.2s}
 #toast.on{opacity:1;transform:none}
+#toast span{flex:1;min-width:0;overflow-wrap:anywhere}
+#toast button{flex:none;margin:-8px -8px -8px 0;padding:0 12px;font-weight:700;text-decoration:underline;text-underline-offset:4px;pointer-events:none}
+#toast.on button{pointer-events:auto}
+#toast:not(.on) button{visibility:hidden}
+dialog #toast{bottom:calc(16px + env(safe-area-inset-bottom))}
+.gone{color:var(--warn)}
+.today .gone{color:inherit}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 .recipe{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:16px;background:var(--tint);color:var(--accent-ink);font-weight:700;text-decoration:none}
 .recipe svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
