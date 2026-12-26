@@ -151,6 +151,13 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .like span{display:grid;place-items:center;min-height:44px;border-radius:12px;font-weight:600;text-align:center}
 .like input:checked+span{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0003}
 .like input:focus-visible+span{outline:3px solid var(--accent-ink)}
+.alt small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+.filebtn{position:relative;display:grid;place-items:center;margin:0;text-align:center;cursor:pointer}
+.filebtn input{position:absolute;inset:0;opacity:0;min-height:0;height:100%;padding:0;cursor:pointer}
+.filebtn:focus-within{outline:3px solid var(--accent-ink)}
+.rows>.sw{width:100%;padding-right:14px}
+.steps .item{align-items:flex-start;padding-block:14px;font-size:18px}
+.steps b{flex:none;width:28px;color:var(--accent-ink);font-variant-numeric:tabular-nums}
 .login{display:grid;justify-items:center;gap:14px;text-align:center;padding-top:14vh}
 .login img{border-radius:22px}
 .login .primary{max-width:320px;margin-top:8px}

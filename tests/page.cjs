@@ -7,7 +7,7 @@ exports.open = async (name, test) => {
     await c.route('**/firebase-config.js', r => r.fulfill({ contentType: 'text/javascript', body: 'export default {apiKey:""}' }));
     const p = await c.newPage(), errs = []; p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message));
     await p.clock.setFixedTime(new Date('2026-12-26T10:00:00+02:00'));
-    await p.goto('http://localhost:8123/');
+    await p.goto(`http://localhost:${process.env.PORT||8123}/`);
     await test({ p, c, st: () => p.evaluate(() => JSON.parse(localStorage.getItem('cooking-v1'))), shot: n => p.screenshot({ path: `${__dirname}/shots/${n}.png` }) });
     assert.deepEqual(errs, []); console.log(name + ' ok');
   } catch (e) { console.error(e); process.exitCode = 1; }

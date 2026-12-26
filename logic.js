@@ -90,14 +90,21 @@ export function fillWeek({ week, template, meals, weeks, weekId, rnd }) {
 const norm = s => s.trim().toLocaleLowerCase('el');
 export const roundQty = (q, unit) => (unit === 'γρ' || unit === 'ml') ? Math.ceil(q / 10 - 1e-9) * 10 : Math.ceil(q * 2 - 1e-9) / 2;
 
-export function shoppingList({ week, meals, portions }) {
+// Κοινό «κλειδί» για το ίδιο υλικό σε ενικό/πληθυντικό και με άλλους τόνους: λεμόνια = λεμόνι, ντομάτες = ντομάτα, αυγό = αυγά.
+// Ο τόνος μετράει πριν φύγει, αλλιώς το πιπέρι θα γινόταν ένα με την πιπεριά.
+export const canon = name => name.trim().toLocaleLowerCase('el').normalize('NFC').replace(/αβγ/g, 'αυγ').split(/\s+/).map(w =>
+  fold(w.length < 4 ? w : w.replace(/ια$/, 'ι').replace(/ες$/, 'α').replace(/ές$/, 'ά').replace(/ο$/, 'α').replace(/ό$/, 'ά'))).join(' ');
+
+// Κάθε υλικό μία φορά, με μία ποσότητα ανά μονάδα (parts). home = το έχουμε πάντα σπίτι, δεν μετράει στα ψώνια.
+export function shoppingList({ week, meals, portions, staples = {} }) {
   const items = {};
   const add = (m, factor) => {
     for (const g of m.ingredients || []) {
       if (!g.name?.trim()) continue;
-      const key = norm(g.name) + '|' + (g.unit || '');
-      const it = items[key] ||= { key, name: g.name.trim(), unit: g.unit || '', aisle: g.aisle, qty: 0, for: [] };
-      it.qty += (Number(g.qty) || 0) * factor;
+      const key = canon(g.name), unit = g.unit || '';
+      const it = items[key] ||= { key, name: g.name.trim(), aisle: g.aisle, units: {}, for: [], old: new Set() };
+      it.units[unit] = (it.units[unit] || 0) + (Number(g.qty) || 0) * factor;
+      it.old.add(norm(g.name));
       if (!it.for.includes(m.name)) it.for.push(m.name);
     }
   };
@@ -106,11 +113,17 @@ export function shoppingList({ week, meals, portions }) {
     if (m) add(m, portionsFor(week, i, meals, portions) / 2);
   }
   if (meals[week?.sweet]) add(meals[week.sweet], 1);
-  return Object.values(items).map(it => {
-    it.qty = roundQty(it.qty, it.unit);
-    const c = week?.checked?.[it.key];
+  const ticks = week?.checked || {};
+  return Object.values(items).map(({ units, old, ...it }) => {
+    const all = Object.entries(units).map(([unit, q]) => ({ unit, qty: roundQty(q, unit) }));
+    it.parts = all.some(p => p.qty) ? all.filter(p => p.qty) : all.slice(0, 1);
     // Αν μετά το «το πήρα» χρειαστεί μεγαλύτερη ποσότητα, το υλικό ξαναεμφανίζεται.
-    it.done = c != null && c !== false && c >= it.qty;
+    it.done = it.parts.every(p => {
+      const c = ticks[it.key + '|' + p.unit] ?? [...old].map(n => ticks[n + '|' + p.unit]).find(x => x != null);
+      return c != null && c !== false && c >= p.qty;
+    });
+    const s = staples[it.key];
+    it.home = (s != null ? s !== false : it.aisle === 'Ντουλάπι') && !week?.need?.[it.key];
     return it;
   }).sort((a, b) => a.name.localeCompare(b.name, 'el'));
 }

@@ -9,7 +9,7 @@ const server = http.createServer((q, r) => {
 });
 const run = (name, cmd, args) => new Promise(done => {
   let out = '';
-  const p = spawn(cmd, args, { cwd: __dirname, env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } });
+  const p = spawn(cmd, args, { cwd: __dirname, env: { ...process.env, PORT: process.env.PORT || '8123', PATH: bin + path.delimiter + process.env.PATH } });
   const t = setTimeout(() => p.kill(), 120e3);
   for (const s of [p.stdout, p.stderr]) s.on('data', d => { out += d; });
   const end = ok => { clearTimeout(t); console.log(`${ok ? '✓' : '✗'} ${name}`); if (!ok) console.log(out.slice(-3000)); done(ok); };
@@ -22,7 +22,7 @@ const all = { features: node('features'), alternatives: node('alternatives'), lo
   sync: () => run('sync', 'firebase', ['emulators:exec', '--project', 'demo-cooking', 'node sync.cjs']) };
 for (const f of ['test', 'test-alt', 'test-cal', 'test-ai']) all[f] = () => run(f, process.execPath, [path.join(root, f + '.mjs')]);
 const pick = process.argv.slice(2);
-server.listen(8123, async () => {
+server.listen(process.env.PORT || 8123, async () => {
   const ok = await Promise.all(Object.keys(all).filter(n => !pick.length || pick.includes(n)).map(n => all[n]()));
   server.close(); process.exit(ok.every(Boolean) ? 0 : 1);
 }).on('error', e => { console.error(e.message); process.exit(1); });

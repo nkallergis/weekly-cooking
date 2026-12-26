@@ -17,11 +17,11 @@ assert.equal(L.daysCovered(w, 0, meals), 3);
 assert.equal(L.daysCovered(w, 3, meals), 1);
 const q = (list, n) => list.find(i => i.name === n);
 let l = L.shoppingList({ week: w, meals, portions: 2 });
-assert.equal(q(l, 'μοσχάρι για κοκκινιστό').qty, 1200);
-assert.equal(q(l, 'κρεμμύδι').qty, 4); // 3 + 1 από φακές
-assert.equal(q(L.shoppingList({ week: w, meals, portions: 4 }), 'φακές').qty, 400);
+assert.equal(q(l, 'μοσχάρι για κοκκινιστό').parts[0].qty, 1200);
+assert.equal(q(l, 'κρεμμύδι').parts[0].qty, 4); // 3 + 1 από φακές
+assert.equal(q(L.shoppingList({ week: w, meals, portions: 4 }), 'φακές').parts[0].qty, 400);
 // «το πήρα» και μετά χρειάζεται περισσότερο
-const k = q(l, 'κρεμμύδι').key; w.checked = { [k]: 4 };
+const k = q(l, 'κρεμμύδι').key; w.checked = { [k + '|τεμ']: 4 };
 assert(q(L.shoppingList({ week: w, meals, portions: 2 }), 'κρεμμύδι').done);
 assert(!q(L.shoppingList({ week: w, meals, portions: 3 }), 'κρεμμύδι').done);
 // γέμισμα: 200 εβδομάδες, χωρίς διπλά ή επανάληψη από την προηγούμενη
@@ -38,7 +38,7 @@ for (let n = 0; n < 200; n++) {
 // δεν πειράζει ό,τι έχει ήδη διαλεχτεί
 assert(!('3' in L.fillWeek({ week: w, template: TEMPLATE, meals, weeks: {}, weekId: id })));
 // γλυκό: μία δόση, ανεξάρτητα από μερίδες· ποτέ σε πρόταση μέρας
-assert.equal(q(L.shoppingList({ week: { sweet: 'mpiskotoglyko' }, meals, portions: 6 }), 'κουβερτούρα').qty, 200);
+assert.equal(q(L.shoppingList({ week: { sweet: 'mpiskotoglyko' }, meals, portions: 6 }), 'κουβερτούρα').parts[0].qty, 200);
 for (const wk of Object.values(weeks)) for (const d of Object.values(wk.days)) assert(meals[d.meal]?.cat !== 'sweet');
 // το 'mix' φέρνει και τις δύο κατηγορίες
 assert.deepEqual([...new Set(Object.values(weeks).map(wk => meals[wk.days[1].meal].cat))].sort(), ['comfort', 'oven']);
@@ -50,7 +50,7 @@ assert.equal(L.safeUrl('javascript:alert(1)'), '');
 // μερίδες ανά μέρα, και στα περισσεύματα
 const wp = { days: { 0: { ...D('kokkinisto'), portions: 4 }, 2: { ...L.leftDay, portions: 1 }, 3: D('fakes') } };
 assert.equal(L.portionsFor(wp, 0, meals, 2), 5);
-assert.equal(q(L.shoppingList({ week: wp, meals, portions: 2 }), 'μοσχάρι για κοκκινιστό').qty, 1000);
+assert.equal(q(L.shoppingList({ week: wp, meals, portions: 2 }), 'μοσχάρι για κοκκινιστό').parts[0].qty, 1000);
 // αναζήτηση χωρίς τόνους, κεφαλαία και τελικό σίγμα· και σε υλικά
 assert.equal(L.searchMeals(meals, 'ΦΑΚΕΣ')[0].id, 'fakes');
 assert(L.searchMeals(meals, 'τονος').some(m => m.id === 'salata'));
@@ -59,4 +59,18 @@ assert.equal(L.searchMeals(meals, 'φακες σολομος').length, 0); asser
 { const ms = { ...meals, fakes: { ...meals.fakes, like: 1 }, fasolada: { ...meals.fasolada, like: -1 } }, ws = {}, n = {}; let id = '2026-01-03';
   for (let k = 0; k < 300; k++) { const days = L.fillWeek({ week: null, template: TEMPLATE, meals: ms, weeks: ws, weekId: id }); ws[id] = { days }; id = L.addDays(id, 7); n[days[3].meal] = (n[days[3].meal] || 0) + 1; }
   assert(!n.fasolada); const rest = Object.entries(n).filter(([k]) => k !== 'fakes').map(x => x[1]); assert(n.fakes > 1.3 * Math.max(...rest), JSON.stringify(n)); }
+// ίδιο υλικό με άλλη γραφή ή μονάδα → μία γραμμή· διαφορετικά υλικά μένουν χωριστά
+{ const g = (name, qty, unit, aisle = 'Μανάβικο') => ({ name, qty, unit, aisle });
+  const ms = { a: { id: 'a', cat: 'wok', name: 'Α', ingredients: [g('λεμόνι', 1, 'τεμ'), g('αλεύρι', 100, 'γρ'), g('πιπεριές', 2, 'τεμ'), g('ντομάτα', 2, 'τεμ')] },
+    b: { id: 'b', cat: 'wok', name: 'Β', ingredients: [g('Λεμόνια', 2, 'τεμ'), g('αλεύρι', null, ''), g('πιπέρι', null, ''), g('ντομάτες', 300, 'γρ'), g('ντοματίνια', 100, 'γρ')] } };
+  const wk = { days: { 0: L.mealDay(ms.a), 1: L.mealDay(ms.b) } }, get = (x = {}) => L.shoppingList({ week: wk, meals: ms, portions: 2, ...x }), by = n => get().find(i => i.name === n);
+  assert.equal(get().length, 6); assert.equal(by('λεμόνι').parts[0].qty, 3); assert.deepEqual(by('λεμόνι').for, ['Α', 'Β']);
+  assert.deepEqual(by('αλεύρι').parts, [{ unit: 'γρ', qty: 100 }]); assert.equal(by('ντομάτα').parts.length, 2);
+  // τσεκαρίσματα της προηγούμενης έκδοσης μετράνε ακόμα· ένα νέο ξετσεκάρισμα τα υπερισχύει
+  wk.checked = { 'λεμόνι|τεμ': 3 }; assert(by('λεμόνι').done); wk.checked['λεμονι|τεμ'] = false; assert(!by('λεμόνι').done);
+  wk.checked = { 'ντοματα|τεμ': 2 }; assert(!by('ντομάτα').done); wk.checked['ντοματα|γρ'] = 300; assert(by('ντομάτα').done);
+  // «το έχουμε σπίτι»: δικό μας ή από το Ντουλάπι, εκτός αν τελείωσε αυτή την εβδομάδα
+  assert(!by('αλεύρι').home); assert(get({ staples: { αλευρι: 'αλεύρι' } }).find(i => i.name === 'αλεύρι').home);
+  ms.a.ingredients.push(g('ρίγανη', null, '', 'Ντουλάπι')); assert(by('ρίγανη').home); assert(!get({ staples: { ριγανη: false } }).find(i => i.name === 'ρίγανη').home);
+  wk.need = { ριγανη: true }; assert(!by('ρίγανη').home); }
 console.log('ok', MEALS.length);

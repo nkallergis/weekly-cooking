@@ -3,7 +3,7 @@ const {chromium,devices}=require('playwright'),assert=require('assert');const S=
 (async()=>{const b=await chromium.launch();const c=await b.newContext({...devices['Pixel 7'],defaultBrowserType:undefined,locale:'el-GR'});
 await c.route('**/firebase-config.js',r=>r.fulfill({contentType:'text/javascript',body:'export default {apiKey:""}'}));
 const p=await c.newPage();p.setDefaultTimeout(6000);const errs=[];p.on('pageerror',e=>errs.push(e.message));
-const U='http://localhost:8123/',H=o=>U+'#share='+Buffer.from(JSON.stringify(o)).toString('base64url');
+const U=`http://localhost:${process.env.PORT||8123}/`,H=o=>U+'#share='+Buffer.from(JSON.stringify(o)).toString('base64url');
 const st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('cooking-v1')));
 let mode='ok',sent;const rec={found:true,name:'Ρεβίθια λεμονάτα <b>',cat:'legumes',servings:4,note:'40 λεπτά',ingredients:[{name:'ρεβίθια',qty:500,unit:'γρ',aisle:'Ράφι'},{name:'λεμόνι',qty:2,unit:'τεμ',aisle:'Μανάβικο'}]};
 await c.route('https://generativelanguage.googleapis.com/**',async r=>{const h={'access-control-allow-origin':'*','access-control-allow-headers':'*'};if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:h});sent=r.request();await new Promise(x=>setTimeout(x,300));

@@ -1,8 +1,8 @@
 import config from './firebase-config.js';
 import { MEALS, TEMPLATE, SEED } from './seed.js';
 import { SOURCES } from './sources.js';
+import { COLS } from './backup.js';
 
-const COLS = ['meals', 'weeks', 'extras', 'settings', 'sources'];
 const emu = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu');
 export const synced = emu || !!config.apiKey;
 export const state = { meals: {}, weeks: {}, extras: {}, settings: {}, sources: {} };
@@ -33,6 +33,7 @@ function localStore({ onChange, onAuth }) {
   return {
     set(col, id, d) { state[col][id] = merge(state[col][id], d); save(); },
     del(col, id) { delete state[col][id]; save(); },
+    async replace(data) { for (const c of COLS) state[c] = data[c]; save(); },
   };
 }
 
@@ -72,6 +73,12 @@ async function cloudStore({ onChange, onAuth, onError }) {
     // Δεν περιμένουμε τον server: η αλλαγή φαίνεται αμέσως και στέλνεται μόλις υπάρξει δίκτυο.
     set(c, id, d) { F.setDoc(F.doc(col(c), id), d, { merge: true }).catch(onError); },
     del(c, id) { F.deleteDoc(F.doc(col(c), id)).catch(onError); },
+    // Επαναφορά αντιγράφου: πρώτα γράφονται όλα και μετά σβήνονται όσα δεν υπάρχουν σε αυτό.
+    async replace(data) {
+      const ops = [...COLS.flatMap(c => Object.entries(data[c]).map(([id, d]) => b => b.set(F.doc(col(c), id), d))),
+        ...COLS.flatMap(c => Object.keys(state[c]).filter(id => !data[c][id]).map(id => b => b.delete(F.doc(col(c), id))))];
+      for (let i = 0; i < ops.length; i += 400) { const b = F.writeBatch(db); ops.slice(i, i + 400).forEach(f => f(b)); b.commit().catch(onError); }
+    },
     login() {
       // Στον τοπικό εξομοιωτή δεν υπάρχει παράθυρο της Google· ο λογαριασμός δίνεται στη διεύθυνση.
       if (emu) { const email = new URLSearchParams(location.search).get('emu'); return F.signInWithCredential(auth, F.GoogleAuthProvider.credential(JSON.stringify({ sub: email, email, email_verified: true }))); }

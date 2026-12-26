@@ -1,6 +1,6 @@
 // Δύο κινητά στον τοπικό εξομοιωτή Firebase: συγχρονισμός, χωρίς σήμα, πρόσβαση, ημερολόγιο (ψεύτικο).
 const { chromium, devices } = require('playwright'); const fs=require('fs'), assert=require('assert');
-const URL0='http://localhost:8123/', S=__dirname+'/shots/';
+const URL0=`http://localhost:${process.env.PORT||8123}/`, S=__dirname+'/shots/';
 (async()=>{
  const b=await chromium.launch();
  const errs=[];
