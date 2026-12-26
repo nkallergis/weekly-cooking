@@ -15,7 +15,16 @@ const I = {
   swap: svg('<path d="M4 11a8 8 0 0 1 14-5l2 2M20 4v4h-4M20 13a8 8 0 0 1-14 5l-2-2M4 20v-4h4"/>'),
   gear: svg('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>'),
   x: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  batch: svg('<path d="M5 11h14v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM2.5 11h19M8 7.500h8M12 7.500V5"/>'),
+  pasta: svg('<path d="M4 13h16a8 8 0 0 1-16 0zM7 13V5M10.5 13V5M14 13V5M5 7h15"/>'),
+  wok: svg('<path d="M3 10h13a6.5 6.5 0 0 1-13 0zM16 11l5.5-3M7 6.500c0-1.5 1.5-1.5 1.5-3M11 6.500c0-1.5 1.5-1.5 1.5-3"/>'),
+  legumes: svg('<path d="M3 12h18a9 9 0 0 1-5.5 8h-7A9 9 0 0 1 3 12z"/><circle cx="9" cy="8" r="1.5"/><circle cx="13" cy="6" r="1.5"/><circle cx="16" cy="9" r="1.2"/>'),
+  eggs: svg('<path d="M12 3c3.5 0 6.5 5.5 6.5 10a6.5 6.5 0 0 1-13 0C5.5 8.5 8.5 3 12 3z"/><path d="M9 13a3 3 0 0 0 3 3"/>'),
+  oven: svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 9h16M8 6.500h.01M12 6.500h.01M8 13h8v3.500H8z"/>'),
+  left: svg('<path d="M5 10h14l-1.5 9.500h-11zM4 7h16v3H4zM9 14h6"/>'),
+  free: svg('<path d="M8 4v7M5.5 4v4a2.5 2.5 0 0 0 5 0V4M8 11v9M16 20v-7M16 13c-2 0-2.5-2-2.5-4s1-5 2.5-5 2.5 3 2.5 5-.500 4-2.5 4z"/>'),
 };
+const tile = c => `<span class="tile" style="--c:var(--${I[c] ? c : 'free'})">${I[c] || I.free}</span>`;
 let store, auth = null, tab = 'week', weekId = L.weekOf(new Date()), syncError = '';
 
 let toastT;
@@ -52,9 +61,10 @@ function dayRow(i) {
     sub = s < 0 ? 'Δεν υπάρχει μαγειρευτό πιο πριν' : esc(state.meals[w.days[s].meal].name);
   } else if (d?.kind === 'free') { name = esc(d.text); sub = 'Εκτός λίστας'; color = 'free'; }
   else { name = '<span class="unset">Διάλεξε φαγητό</span>'; sub = tpl === 'left' ? 'Περίσσευμα' : CATS[tpl] || 'Ελεύθερη μέρα'; color = tpl; swap = !!CATS[tpl]; }
-  return `<div class="day${date === L.iso(new Date()) ? ' today' : ''}">
+  const today = L.iso(new Date());
+  return `<div class="day${date === today ? ' today' : date < today ? ' past' : ''}">
     <button class="open" data-act="day" data-i="${i}"><span class="date">${SHORT[i]}<b>${L.fromIso(date).getDate()}</b></span>
-    <span><span class="name">${name}</span><span class="cat" style="--c:var(--${color})">${sub}</span></span></button>
+    ${tile(color)}<span class="txt"><span class="name">${name}</span><span class="cat">${sub}</span></span></button>
     ${swap ? `<button class="icon" data-act="swap" data-i="${i}" aria-label="Άλλη πρόταση για ${DAYS[i]}">${I.swap}</button>` : ''}</div>`;
 }
 function renderWeek() {
@@ -71,6 +81,8 @@ function renderList() {
   const items = list(), extras = Object.entries(state.extras).sort((a, b) => a[1].at - b[1].at);
   const itemRow = it => row('check', it.key, it.done, it.name, it.for.join(', '), [num(it.qty), it.qty ? it.unit : ''].join(' ').trim());
   let h = weekBar('Ψώνια') + status() + `<form class="add" data-form="extra"><input id="extra" aria-label="Πρόσθεσε κάτι άλλο" placeholder="Πρόσθεσε κάτι άλλο" autocomplete="off" enterkeyhint="done"><button class="primary">Βάλε</button></form>`;
+  const total = items.length + extras.length, got = items.filter(i => i.done).length + extras.filter(([, e]) => e.done).length;
+  if (total) h += `<div class="progress"><progress max="${total}" value="${got}" aria-label="Πρόοδος"></progress><span class="soft">${got === total ? 'Τα πήραμε όλα' : `${got} από ${total}`}</span></div>`;
   if (extras.length) h += `<h2>Εκτός προγράμματος</h2><div class="rows">${extras.map(([id, e]) => row('extra', id, e.done, e.name, '', '')).join('')}</div>`
     + (extras.some(([, e]) => e.done) ? '<button class="plain" data-act="clean">Σβήσε όσα πήραμε</button>' : '');
   for (const a of AISLES) {
@@ -91,7 +103,7 @@ function renderMeals() {
     <button class="icon" data-act="settings" aria-label="Ρυθμίσεις">${I.gear}</button></header>${status()}
     <button class="primary" data-act="meal">Νέο φαγητό</button>` + Object.entries(CATS).map(([c, label]) => {
     const ms = all.filter(m => m.cat === c).sort((a, b) => a.name.localeCompare(b.name, 'el'));
-    return `<h2><span class="cat" style="--c:var(--${c});color:inherit;font-size:inherit">${label}</span></h2><div class="rows">${ms.map(m => `<button class="pick" data-act="meal" data-id="${esc(m.id)}">${esc(m.name)}</button>`).join('') || '<p class="empty">Κανένα ακόμα</p>'}</div>`;
+    return `<h2 class="cath">${tile(c)}${label}</h2><div class="rows">${ms.map(m => `<button class="pick" data-act="meal" data-id="${esc(m.id)}">${esc(m.name)}</button>`).join('') || '<p class="empty">Κανένα ακόμα</p>'}</div>`;
   }).join('');
 }
 
@@ -149,7 +161,12 @@ function mealSheet(id) {
 }
 function settingsSheet() {
   const s = settings(), o = { ...CATS, left: 'Περίσσευμα', none: 'Ελεύθερη μέρα' };
-  openSheet(head('Ρυθμίσεις') + `<div class="rows"><div class="step"><span>Μερίδες ανά γεύμα</span><button data-act="por" data-d="-1" aria-label="Λιγότερες">−</button><b>${s.portions}</b><button data-act="por" data-d="1" aria-label="Περισσότερες">+</button></div></div>
+  const k = Look.get();
+  openSheet(head('Ρυθμίσεις') + `<h2 style="margin-top:0">Εμφάνιση</h2>
+    <div class="seg" role="group" aria-label="Θέμα">${[['auto', 'Αυτόματο'], ['light', 'Φωτεινό'], ['dark', 'Σκούρο']].map(([v, l]) => `<button data-act="look" data-theme-v="${v}" aria-pressed="${k.theme === v}">${l}</button>`).join('')}</div>
+    <div class="swatches" role="group" aria-label="Χρώμα">${Object.entries(Look.ACCENTS).map(([v, a]) => `<button data-act="look" data-accent-v="${v}" aria-pressed="${k.accent === v}" style="--s:${a.fill};--o:${a.on}"><i></i>${a.label}</button>`).join('')}</div>
+    <p class="soft">Ισχύει μόνο σε αυτό το κινητό.</p>
+    <h2>Μερίδες</h2><div class="rows"><div class="step"><span>Μερίδες ανά γεύμα</span><button data-act="por" data-d="-1" aria-label="Λιγότερες">−</button><b>${s.portions}</b><button data-act="por" data-d="1" aria-label="Περισσότερες">+</button></div></div>
     <h2>Τι τρώμε κάθε μέρα</h2><p class="soft" style="margin-bottom:8px">Από εδώ βγαίνουν οι προτάσεις για τις κενές μέρες.</p>
     <div class="rows">${DAYS.map((d, i) => `<label class="tpl">${d}<select data-tpl="${i}">${Object.entries(o).map(([k, l]) => `<option value="${k}"${s.template[i] === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`).join('')}</div>
     <p class="soft" style="margin:18px 0 4px">${synced ? 'Το πρόγραμμα είναι κοινό για εσάς τους δύο.' : 'Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Ο συγχρονισμός ενεργοποιείται με το Firebase.'}</p>
@@ -187,6 +204,11 @@ const acts = {
   rming(_, b) { b.closest('.ing').remove(); },
   delmeal({ id }, b) { if (!delArmed) { delArmed = true; b.textContent = 'Πάτησε ξανά για οριστική διαγραφή'; return; } store.del('meals', id); sheet.close(); },
   por({ d }) { store.set('settings', 'main', { portions: Math.min(12, Math.max(1, settings().portions + +d)) }); settingsSheet(); },
+  look({ themeV, accentV }) {
+    Look.set(themeV ? { theme: themeV } : { accent: accentV });
+    const k = Look.get();
+    for (const b of sheet.querySelectorAll('[data-act=look]')) b.setAttribute('aria-pressed', String(b.dataset.themeV ? b.dataset.themeV === k.theme : b.dataset.accentV === k.accent));
+  },
   async logout() { sheet.close(); await store.logout(); },
 };
 document.addEventListener('click', e => {

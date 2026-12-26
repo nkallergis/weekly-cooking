@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Τι τρώμε</title>
-<meta name="theme-color" content="#f4f6f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#161a17" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbf6f4">
+<script src="theme.js"></script>
 <meta name="apple-mobile-web-app-title" content="Τι τρώμε">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,9 +16,9 @@
 <body>
 <main id="view"><p class="empty">Φόρτωση…</p></main>
 <nav id="tabs" hidden>
-  <button data-tab="week">Εβδομάδα</button>
-  <button data-tab="list">Ψώνια <span id="count"></span></button>
-  <button data-tab="meals">Φαγητά</button>
+  <button data-tab="week"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Εβδομάδα</button>
+  <button data-tab="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.6 9.2a2 2 0 0 1-2 1.8H7.600a2 2 0 0 1-2-1.800zM8 9l3-5M16 9l-3-5"/></svg>Ψώνια<span id="count"></span></button>
+  <button data-tab="meals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM3 11h18M9 7V4M12 7V4M15 7V4"/></svg>Φαγητά</button>
 </nav>
 <dialog id="sheet"></dialog>
 <div id="toast" role="status"></div>
