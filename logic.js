@@ -30,14 +30,19 @@ export function lastUsed(weeks, weekId) {
   return out;
 }
 // Πρόταση: τυχαία ανάμεσα στα 2 που έχουμε να φάμε περισσότερο καιρό.
+export const GROUPS = { mix: ['oven', 'comfort'] };
 export function suggest(cat, { meals, weeks, weekId, exclude = [], rnd = Math.random }) {
-  const pool = Object.values(meals).filter(m => m.cat === cat && !exclude.includes(m.id));
+  const cats = GROUPS[cat] || [cat];
+  const pool = Object.values(meals).filter(m => cats.includes(m.cat) && !exclude.includes(m.id));
   if (!pool.length) return null;
   const used = lastUsed(weeks, weekId);
   const never = pool.filter(m => !used[m.id]);
   const pick = never.length ? never : pool.sort((a, b) => used[a.id].localeCompare(used[b.id])).slice(0, 2);
   return pick[Math.floor(rnd() * pick.length)];
 }
+// «γάλα\n- ψωμί» από άλλη εφαρμογή → ξεχωριστά είδη, χωρίς κουκκίδες, τσεκ ή διπλά.
+export const splitItems = t => [...new Set(t.split(/\r?\n/).map(s => s.replace(/^\s*(?:[-*•◦–☐☑✓✔]|\[[ xX]?\])\s*/, '').trim()).filter(Boolean))];
+export const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
 export const mealDay = m => ({ kind: 'meal', meal: m.id, text: m.name });
 export const leftDay = { kind: 'left', meal: null, text: '' };
 
@@ -63,10 +68,7 @@ export const roundQty = (q, unit) => (unit === 'γρ' || unit === 'ml') ? Math.c
 
 export function shoppingList({ week, meals, portions }) {
   const items = {};
-  for (let i = 0; i < 7; i++) {
-    const d = dayOf(week, i); const m = isMeal(d) && meals[d.meal];
-    if (!m) continue;
-    const factor = portions / 2 * daysCovered(week, i, meals);
+  const add = (m, factor) => {
     for (const g of m.ingredients || []) {
       if (!g.name?.trim()) continue;
       const key = norm(g.name) + '|' + (g.unit || '');
@@ -74,7 +76,12 @@ export function shoppingList({ week, meals, portions }) {
       it.qty += (Number(g.qty) || 0) * factor;
       if (!it.for.includes(m.name)) it.for.push(m.name);
     }
+  };
+  for (let i = 0; i < 7; i++) {
+    const d = dayOf(week, i), m = isMeal(d) && meals[d.meal];
+    if (m) add(m, portions / 2 * daysCovered(week, i, meals));
   }
+  if (meals[week?.sweet]) add(meals[week.sweet], 1);
   return Object.values(items).map(it => {
     it.qty = roundQty(it.qty, it.unit);
     const c = week?.checked?.[it.key];

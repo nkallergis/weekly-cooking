@@ -1,5 +1,5 @@
 import config from './firebase-config.js';
-import { MEALS, TEMPLATE } from './seed.js';
+import { MEALS, TEMPLATE, SEED } from './seed.js';
 
 const COLS = ['meals', 'weeks', 'extras', 'settings'];
 const emu = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu');
@@ -17,7 +17,14 @@ function localStore({ onChange, onAuth }) {
   const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); onChange(); };
   const data = load();
   if (data) Object.assign(state, data);
-  else { for (const m of MEALS) state.meals[m.id] = m; state.settings.main = { portions: 2, template: TEMPLATE }; localStorage.setItem(KEY, JSON.stringify(state)); }
+  const s = state.settings.main;
+  if (!s || (s.seed || 1) < SEED) {
+    // Μόνο ό,τι λείπει: δεν πειράζουμε φαγητά που έχουν ήδη αλλάξει.
+    for (const m of MEALS) if (!state.meals[m.id] && (!s || m.url)) state.meals[m.id] = m;
+    const old = !s || s.template?.join() === 'batch,oven,left,legumes,pasta,eggs,wok';
+    state.settings.main = { portions: 2, ...s, template: old ? TEMPLATE : s.template, seed: SEED };
+    localStorage.setItem(KEY, JSON.stringify(state));
+  }
   addEventListener('storage', e => { if (e.key === KEY) { Object.assign(state, load() || {}); onChange(); } });
   onAuth('local');
   return {
@@ -44,7 +51,7 @@ async function cloudStore({ onChange, onAuth, onError }) {
     if (snap.exists()) return;
     const b = F.writeBatch(db);
     for (const m of MEALS) b.set(F.doc(col('meals'), m.id), m);
-    b.set(F.doc(col('settings'), 'main'), { portions: 2, template: TEMPLATE });
+    b.set(F.doc(col('settings'), 'main'), { portions: 2, template: TEMPLATE, seed: SEED });
     await b.commit().catch(onError);
   }
   F.onAuthStateChanged(auth, user => {

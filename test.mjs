@@ -36,4 +36,14 @@ for (let n = 0; n < 200; n++) {
 }
 // δεν πειράζει ό,τι έχει ήδη διαλεχτεί
 assert(!('3' in L.fillWeek({ week: w, template: TEMPLATE, meals, weeks: {}, weekId: id })));
-console.log('ok');
+// γλυκό: μία δόση, ανεξάρτητα από μερίδες· ποτέ σε πρόταση μέρας
+assert.equal(q(L.shoppingList({ week: { sweet: 'mpiskotoglyko' }, meals, portions: 6 }), 'κουβερτούρα').qty, 200);
+for (const wk of Object.values(weeks)) for (const d of Object.values(wk.days)) assert(meals[d.meal]?.cat !== 'sweet');
+// το 'mix' φέρνει και τις δύο κατηγορίες
+assert.deepEqual([...new Set(Object.values(weeks).map(wk => meals[wk.days[1].meal].cat))].sort(), ['comfort', 'oven']);
+// κάθε φαγητό των links εμφανίζεται κάποτε
+const seen = new Set(Object.values(weeks).flatMap(wk => Object.values(wk.days).map(d => d.meal)));
+for (const m of MEALS) if (m.cat !== 'sweet') assert(seen.has(m.id), m.id);
+assert.deepEqual(L.splitItems('☐ γάλα\n- ψωμί \n\n[x] αυγά\nγάλα'), ['γάλα', 'ψωμί', 'αυγά']);
+assert.equal(L.safeUrl('javascript:alert(1)'), '');
+console.log('ok', MEALS.length);

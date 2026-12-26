@@ -1,4 +1,4 @@
-import { CATS, CAT_TIME, AISLES, UNITS, KNOWN } from './seed.js';
+import { CATS, DAY_CATS, CAT_TIME, AISLES, UNITS, KNOWN } from './seed.js';
 import * as L from './logic.js';
 import { openStore, state, settings, synced } from './store.js';
 
@@ -21,9 +21,14 @@ const I = {
   legumes: svg('<path d="M3 12h18a9 9 0 0 1-5.5 8h-7A9 9 0 0 1 3 12z"/><circle cx="9" cy="8" r="1.5"/><circle cx="13" cy="6" r="1.5"/><circle cx="16" cy="9" r="1.2"/>'),
   eggs: svg('<path d="M12 3c3.5 0 6.5 5.5 6.5 10a6.5 6.5 0 0 1-13 0C5.5 8.5 8.5 3 12 3z"/><path d="M9 13a3 3 0 0 0 3 3"/>'),
   oven: svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 9h16M8 6.500h.01M12 6.500h.01M8 13h8v3.500H8z"/>'),
+  comfort: svg('<path d="M12 21L3.5 6.500a18 18 0 0 1 17 0zM5 9a15 15 0 0 1 14 0"/><circle cx="10" cy="12" r="1.2"/><circle cx="13.5" cy="13.5" r="1.2"/>'),
+  sweet: svg('<path d="M5 12h14l-2 8H7zM5 12a3.5 3.5 0 0 1 2-6 5 5 0 0 1 10 0 3.5 3.5 0 0 1 2 6M10 15v2.500M14 15v2.5"/>'),
   left: svg('<path d="M5 10h14l-1.5 9.500h-11zM4 7h16v3H4zM9 14h6"/>'),
   free: svg('<path d="M8 4v7M5.5 4v4a2.5 2.5 0 0 0 5 0V4M8 11v9M16 20v-7M16 13c-2 0-2.5-2-2.5-4s1-5 2.5-5 2.5 3 2.5 5-.500 4-2.5 4z"/>'),
 };
+const link = svg('<path d="M13 5h6v6M19 5l-8 8M10 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-4"/>');
+const recipe = m => L.safeUrl(m?.url) ? `<a class="recipe" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${link}Άνοιξε τη συνταγή</a>` : '';
+const MIX = 'Air Fryer ή Comfort';
 const tile = c => `<span class="tile" style="--c:var(--${I[c] ? c : 'free'})">${I[c] || I.free}</span>`;
 let store, auth = null, tab = 'week', weekId = L.weekOf(new Date()), syncError = '';
 
@@ -54,13 +59,13 @@ function dayRow(i) {
   if (d?.kind === 'meal') {
     const m = state.meals[d.meal], n = L.daysCovered(w, i, state.meals);
     name = esc(m?.name || d.text); color = m?.cat; swap = !!m;
-    sub = m ? CATS[m.cat] + (n > 1 ? `, για ${n} μέρες` : '') : 'Έχει διαγραφεί από τα φαγητά';
+    sub = m ? CATS[m.cat] + (n > 1 ? `, για ${n} μέρες` : '') + (m.ingredients?.length ? '' : ', λείπουν τα υλικά') : 'Έχει διαγραφεί από τα φαγητά';
   } else if (d?.kind === 'left') {
     const s = L.leftoverSource(w, i, state.meals);
     name = 'Περίσσευμα'; color = 'left';
     sub = s < 0 ? 'Δεν υπάρχει μαγειρευτό πιο πριν' : esc(state.meals[w.days[s].meal].name);
   } else if (d?.kind === 'free') { name = esc(d.text); sub = 'Εκτός λίστας'; color = 'free'; }
-  else { name = '<span class="unset">Διάλεξε φαγητό</span>'; sub = tpl === 'left' ? 'Περίσσευμα' : CATS[tpl] || 'Ελεύθερη μέρα'; color = tpl; swap = !!CATS[tpl]; }
+  else { name = '<span class="unset">Διάλεξε φαγητό</span>'; sub = tpl === 'left' ? 'Περίσσευμα' : CATS[tpl] || (tpl === 'mix' ? MIX : 'Ελεύθερη μέρα'); color = tpl === 'mix' ? 'comfort' : tpl; swap = !!CATS[tpl] || tpl === 'mix'; }
   const today = L.iso(new Date());
   return `<div class="day${date === today ? ' today' : date < today ? ' past' : ''}">
     <button class="open" data-act="day" data-i="${i}"><span class="date">${SHORT[i]}<b>${L.fromIso(date).getDate()}</b></span>
@@ -68,8 +73,10 @@ function dayRow(i) {
     ${swap ? `<button class="icon" data-act="swap" data-i="${i}" aria-label="Άλλη πρόταση για ${DAYS[i]}">${I.swap}</button>` : ''}</div>`;
 }
 function renderWeek() {
+  const sweet = state.meals[week()?.sweet];
   const missing = DAYS.some((_, i) => !week()?.days?.[i]?.kind);
   view.innerHTML = weekBar() + status() + `<div class="rows">${DAYS.map((_, i) => dayRow(i)).join('')}</div>
+    <div class="rows" style="margin-top:14px"><div class="day"><button class="open" data-act="sweets">${tile('sweet')}<span class="txt"><span class="name">${sweet ? esc(sweet.name) : '<span class="unset">Και κάτι γλυκό;</span>'}</span><span class="cat">Γλυκό της εβδομάδας</span></span></button></div></div>
     <div class="after">${missing ? '<button class="primary" data-act="fill">Γέμισε τις κενές μέρες</button>' : ''}</div>`;
 }
 
@@ -91,6 +98,7 @@ function renderList() {
   }
   const done = items.filter(i => i.done);
   if (done.length) h += `<h2>Τα πήραμε</h2><div class="rows">${done.map(itemRow).join('')}</div>`;
+  if (total && got < total) h += '<button class="plain" data-act="share" style="margin-top:18px">Κοινοποίησε όσα λείπουν</button>';
   if (!items.length) h += '<p class="empty">Μόλις βάλεις φαγητά στην εβδομάδα, τα υλικά τους εμφανίζονται εδώ.</p>';
   view.innerHTML = h;
   if (keep) { $('#extra').value = keep.v; if (keep.f) $('#extra').focus(); }
@@ -130,11 +138,11 @@ const head = (t, s = '') => `<header class="bar"><div><h1>${t}</h1>${s && `<p cl
 
 function daySheet(i, cat) {
   const d = week()?.days?.[i];
-  cat ||= state.meals[d?.meal]?.cat || (CATS[settings().template[i]] ? settings().template[i] : 'batch');
+  cat ||= state.meals[d?.meal]?.cat || (DAY_CATS.includes(settings().template[i]) ? settings().template[i] : settings().template[i] === 'mix' ? 'oven' : 'batch');
   const used = L.lastUsed(state.weeks, weekId);
   const ms = Object.values(state.meals).filter(m => m.cat === cat).sort((a, b) => (used[a.id] || '').localeCompare(used[b.id] || '') || a.name.localeCompare(b.name, 'el'));
-  openSheet(head(DAYS[i], fmt(L.addDays(weekId, i))) +
-    `<div class="chips">${Object.entries(CATS).map(([c, l]) => `<button data-act="daycat" data-i="${i}" data-c="${c}" aria-pressed="${c === cat}">${l}</button>`).join('')}</div>
+  openSheet(head(DAYS[i], fmt(L.addDays(weekId, i))) + recipe(state.meals[d?.meal]) +
+    `<div class="chips">${DAY_CATS.map(c => [c, CATS[c]]).map(([c, l]) => `<button data-act="daycat" data-i="${i}" data-c="${c}" aria-pressed="${c === cat}">${l}</button>`).join('')}</div>
     <p class="soft" style="margin-bottom:8px">${CAT_TIME[cat]}</p>
     <div class="rows">${ms.map(m => `<button class="pick" data-act="pick" data-i="${i}" data-id="${esc(m.id)}" aria-current="${d?.meal === m.id}"><b>${esc(m.name)}</b><span class="soft">${used[m.id] ? 'Τελευταία φορά ' + fmt(used[m.id]) : 'Όχι πρόσφατα'}${m.note ? '. ' + esc(m.note) : ''}</span></button>`).join('')}</div>
     <h2>Ή κάτι άλλο</h2><div class="rows"><button class="pick" data-act="left" data-i="${i}">Περίσσευμα από το μαγειρευτό</button></div>
@@ -146,6 +154,7 @@ const opts = (arr, v) => arr.map(o => `<option${o === v ? ' selected' : ''}>${es
 const ingRow = (g = { name: '', qty: '', unit: 'γρ', aisle: 'Μανάβικο' }) => `<div class="ing"><input class="n" list="known" aria-label="Υλικό" placeholder="Υλικό" value="${esc(g.name)}"><button type="button" class="icon" data-act="rming" aria-label="Αφαίρεση υλικού">${I.x}</button>
   <input class="q" inputmode="decimal" aria-label="Ποσότητα" placeholder="Ποσότητα" value="${g.qty ? String(g.qty).replace('.', ',') : ''}"><select class="u" aria-label="Μονάδα">${opts(UNITS, g.unit)}</select><span></span>
   <select class="a" aria-label="Τμήμα">${opts(AISLES, g.aisle)}</select></div>`;
+const ingTitle = c => c === 'sweet' ? 'Υλικά για όλη τη δόση' : 'Υλικά για 2 μερίδες';
 const known = () => { const k = { ...KNOWN }; for (const m of Object.values(state.meals)) for (const g of m.ingredients || []) k[g.name] = g.aisle; return k; };
 function mealSheet(id) {
   const m = state.meals[id] || { name: '', cat: 'batch', note: '', ingredients: [undefined] };
@@ -153,14 +162,20 @@ function mealSheet(id) {
     <label>Όνομα<input name="name" required value="${esc(m.name)}" autocomplete="off"></label>
     <label>Κατηγορία<select name="cat">${Object.entries(CATS).map(([c, l]) => `<option value="${c}"${c === m.cat ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
     <label>Σημείωση<textarea name="note" rows="2">${esc(m.note)}</textarea></label>
-    <h2>Υλικά για 2 μερίδες</h2><datalist id="known">${Object.keys(known()).sort().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <label>Link συνταγής<input name="url" type="url" inputmode="url" placeholder="https://" value="${esc(m.url)}" autocomplete="off"></label>${recipe(m)}
+    <h2 id="ingh">${ingTitle(m.cat)}</h2><datalist id="known">${Object.keys(known()).sort().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <div class="rows" id="ings">${(m.ingredients || []).map(g => ingRow(g)).join('')}</div>
     <button type="button" class="plain" data-act="adding">Πρόσθεσε υλικό</button>
     <button class="primary">Αποθήκευση</button>
     ${id ? `<button type="button" class="plain danger" data-act="delmeal" data-id="${esc(id)}">Διαγραφή φαγητού</button>` : ''}</form>`);
 }
+function sweetSheet() {
+  const cur = week()?.sweet;
+  openSheet(head('Γλυκό της εβδομάδας') + recipe(state.meals[cur]) + `<div class="rows">${Object.values(state.meals).filter(m => m.cat === 'sweet').map(m => `<button class="pick" data-act="sweet" data-id="${esc(m.id)}" aria-current="${cur === m.id}"><b>${esc(m.name)}</b><span class="soft">${esc(m.note)}</span></button>`).join('') || '<p class="empty">Πρόσθεσε γλυκά από τα Φαγητά.</p>'}</div>
+    ${cur ? '<button class="plain danger" data-act="sweet" data-id="">Χωρίς γλυκό</button>' : ''}`);
+}
 function settingsSheet() {
-  const s = settings(), o = { ...CATS, left: 'Περίσσευμα', none: 'Ελεύθερη μέρα' };
+  const s = settings(), o = { ...Object.fromEntries(DAY_CATS.map(c => [c, CATS[c]])), mix: MIX, left: 'Περίσσευμα', none: 'Ελεύθερη μέρα' };
   const k = Look.get();
   openSheet(head('Ρυθμίσεις') + `<h2 style="margin-top:0">Εμφάνιση</h2>
     <div class="seg" role="group" aria-label="Θέμα">${[['auto', 'Αυτόματο'], ['light', 'Φωτεινό'], ['dark', 'Σκούρο']].map(([v, l]) => `<button data-act="look" data-theme-v="${v}" aria-pressed="${k.theme === v}">${l}</button>`).join('')}</div>
@@ -195,6 +210,15 @@ const acts = {
   daycat({ i, c }) { daySheet(+i, c); },
   pick({ i, id }) { setDay(i, L.mealDay(state.meals[id])); sheet.close(); },
   left({ i }) { setDay(i, L.leftDay); sheet.close(); },
+  sweets: sweetSheet,
+  sweet({ id }) { store.set('weeks', weekId, { sweet: id }); sheet.close(); },
+  async share() {
+    const left = list().filter(i => !i.done && i.aisle !== 'Ντουλάπι').map(i => [i.name, num(i.qty), i.qty ? i.unit : ''].filter(Boolean).join(' '));
+    const text = [...Object.values(state.extras).filter(e => !e.done).map(e => e.name), ...left].join('\n');
+    if (!text) return toast('Δεν λείπει τίποτα.');
+    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Αντιγράφηκε'); } }
+    catch (e) { if (e.name !== 'AbortError') toast('Η κοινοποίηση απέτυχε.'); }
+  },
   cleard({ i }) { setDay(i, EMPTY); sheet.close(); },
   check({ id }) { const it = list().find(x => x.key === id); if (it) store.set('weeks', weekId, { checked: { [id]: it.done ? false : it.qty } }); },
   extra({ id }) { store.set('extras', id, { done: !state.extras[id].done }); },
@@ -219,7 +243,15 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.dataset.tpl) { const t = [...settings().template]; t[e.target.dataset.tpl] = e.target.value; store.set('settings', 'main', { template: t }); }
+  if (e.target.name === 'cat') $('#ingh').textContent = ingTitle(e.target.value);
   if (e.target.matches('.ing .n')) { const a = known()[e.target.value.trim()]; if (a) $('.a', e.target.closest('.ing')).value = a; }
+});
+document.addEventListener('paste', e => {
+  if (e.target.id !== 'extra') return;
+  const parts = L.splitItems(e.clipboardData.getData('text')); if (parts.length < 2) return;
+  e.preventDefault();
+  parts.forEach((name, i) => store.set('extras', uid(), { name, done: false, at: Date.now() + i }));
+  toast(`Μπήκαν ${parts.length} είδη`);
 });
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const forms = {
@@ -232,7 +264,7 @@ const forms = {
     }).filter(g => g.name);
     const name = f.elements.name.value.trim(); if (!name) return;
     const id = f.dataset.id || uid();
-    store.set('meals', id, { id, name, cat: f.elements.cat.value, note: f.elements.note.value.trim(), ingredients });
+    store.set('meals', id, { id, name, cat: f.elements.cat.value, note: f.elements.note.value.trim(), url: L.safeUrl(f.elements.url.value.trim()), ingredients });
     sheet.close(); toast('Αποθηκεύτηκε');
   },
   async login(f) {
