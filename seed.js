@@ -27,7 +27,7 @@ export const KNOWN = {};
 for (const [a, list] of Object.entries(byAisle)) for (const n of list.split(',')) KNOWN[n] = a;
 
 // Αυξάνεται όταν προστίθενται φαγητά, ώστε να τα πάρουν και όσοι έχουν ήδη δεδομένα στη συσκευή.
-export const SEED = 2;
+export const SEED = 3;
 // όνομα | ποσότητα | μονάδα
 const M = (id, cat, name, ing, note = '', url = '') => ({
   id, cat, name, note, url,

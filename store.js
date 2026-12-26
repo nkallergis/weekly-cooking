@@ -1,10 +1,11 @@
 import config from './firebase-config.js';
 import { MEALS, TEMPLATE, SEED } from './seed.js';
+import { SOURCES } from './sources.js';
 
-const COLS = ['meals', 'weeks', 'extras', 'settings'];
+const COLS = ['meals', 'weeks', 'extras', 'settings', 'sources'];
 const emu = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu');
 export const synced = emu || !!config.apiKey;
-export const state = { meals: {}, weeks: {}, extras: {}, settings: {} };
+export const state = { meals: {}, weeks: {}, extras: {}, settings: {}, sources: {} };
 export const settings = () => ({ portions: 2, template: TEMPLATE, ...(state.settings.main || {}) });
 
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -18,9 +19,11 @@ function localStore({ onChange, onAuth }) {
   const data = load();
   if (data) Object.assign(state, data);
   const s = state.settings.main;
-  if (!s || (s.seed || 1) < SEED) {
+  const seed = s ? s.seed || 1 : 0;
+  if (seed < 3) state.sources = Object.fromEntries(SOURCES.map(x => [x.id, x]));
+  if (seed < SEED) {
     // Μόνο ό,τι λείπει: δεν πειράζουμε φαγητά που έχουν ήδη αλλάξει.
-    for (const m of MEALS) if (!state.meals[m.id] && (!s || m.url)) state.meals[m.id] = m;
+    for (const m of MEALS) if (!state.meals[m.id] && (!s || (seed < 2 && m.url))) state.meals[m.id] = m;
     const old = !s || s.template?.join() === 'batch,oven,left,legumes,pasta,eggs,wok';
     state.settings.main = { portions: 2, ...s, template: old ? TEMPLATE : s.template, seed: SEED };
     localStorage.setItem(KEY, JSON.stringify(state));
@@ -51,6 +54,7 @@ async function cloudStore({ onChange, onAuth, onError }) {
     if (snap.exists()) return;
     const b = F.writeBatch(db);
     for (const m of MEALS) b.set(F.doc(col('meals'), m.id), m);
+    for (const x of SOURCES) b.set(F.doc(col('sources'), x.id), x);
     b.set(F.doc(col('settings'), 'main'), { portions: 2, template: TEMPLATE, seed: SEED });
     await b.commit().catch(onError);
   }
