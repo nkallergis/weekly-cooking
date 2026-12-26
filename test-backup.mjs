@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { SEED } from './seed.js';
 import { makeBackup, readBackup, COLS } from './backup.js';
 const meal = { id: 'a', name: 'Φακές', cat: 'legumes', note: 'ν', url: 'https://a.gr/f', like: 1, steps: 'ένα\nδύο', ingredients: [{ name: 'φακές', qty: 200, unit: 'γρ', aisle: 'Ράφι' }, { name: 'δάφνη', qty: null, unit: '', aisle: 'Ντουλάπι' }] };
 const state = { meals: { a: meal }, extras: { e: { name: 'γάλα', done: true, at: 5 } },
@@ -21,5 +22,5 @@ const h = readBackup(raw), d = h.data; assert.deepEqual(COLS.map(c => Object.key
 assert.equal(d.meals.a.url, ''); assert.equal(d.meals.a.like, 1); assert(!('evil' in d.meals.a)); assert.equal({}.p, undefined);
 assert.deepEqual(d.meals.a.ingredients, ['x', 'y', 'z'].map(name => ({ name, qty: null, unit: '', aisle: 'Ράφι' })));
 assert.deepEqual(d.weeks['2026-12-26'], { days: { 1: { kind: '', meal: null, text: '', portions: null } }, checked: {}, need: {}, sweet: '' });
-assert.deepEqual(d.settings.main, { portions: 2, seed: 1, staples: {} }); assert.deepEqual(d.sources.t.recipes, []); assert.equal(d.extras.e.at, 0);
+assert.deepEqual(d.settings.main, { portions: 2, seed: SEED, staples: {} }); assert.deepEqual(d.sources.t.recipes, []); assert.equal(d.extras.e.at, 0);
 console.log('backup ok');

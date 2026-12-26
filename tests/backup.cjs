@@ -3,7 +3,7 @@ const { open } = require('./page.cjs'), assert = require('assert'), fs = require
 open('backup', async ({ p, st, shot }) => {
   const KEY = 'AIzaTESTTESTTESTTESTTEST', empty = v => v == null || v === '' || typeof v === 'object' && !Object.keys(v).length,
     sort = v => Array.isArray(v) ? v.map(sort) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().filter(k => !empty(v[k]) && !(k === 'like' && !v[k])).map(k => [k, sort(v[k])])) : v, same = (a, b) => assert.deepEqual(sort(a), sort(b));
-  const cfg = () => p.click('[data-act=settings]'), pick = b => p.setInputFiles('[data-file=restore]', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(b) });
+  const cfg = async () => { await p.click('[data-act=settings]'); await Promise.all([p.waitForEvent('filechooser'), p.click('[data-act=choose][data-k=restore]')]); }, pick = b => p.setInputFiles('[data-file=restore]', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(b) });
   await p.click('[data-act=fill]'); await p.click('[data-tab=list]'); await p.locator('[data-act=check]').first().click(); await p.fill('#extra', 'γάλα'); await p.click('[data-form=extra] button');
   await p.click('[data-tab=meals]'); await p.click('[data-act=meal][data-id=fakes]'); await p.fill('[name=steps]', 'ένα\nδύο'); await p.click('[data-form=meal] .primary:not([type=button])');
   await cfg(); await p.fill('[name=key]', KEY); await p.click('[data-form=aikey] .primary'); const first = await st();

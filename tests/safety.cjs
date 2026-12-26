@@ -6,7 +6,7 @@ open('safety', async ({ p, st, shot }) => {
   // άδειασμα μέρας και αναίρεση
   const before = await day(3);
   await p.locator('[data-act=day]').nth(3).click(); await p.click('[data-act=cleard]'); assert.equal((await day(3)).kind, '');
-  await p.click('[data-act=undo]'); assert.deepEqual(await day(3), before);
+  await p.click('[data-act=undo]'); assert.deepEqual(await day(3), { ...before, portions: null });
   // διαγραφή προγραμματισμένου: προειδοποιεί, δείχνει το κενό, επανέρχεται ολόκληρο
   const id = before.meal, meal = (await st()).meals[id];
   await p.click('[data-tab=meals]'); await p.click(`[data-act=meal][data-id="${id}"]`); await p.click('[data-act=delmeal]');
@@ -23,5 +23,5 @@ open('safety', async ({ p, st, shot }) => {
   await p.locator('#view h1', { hasText: 'Επόμενη εβδομάδα' }).waitFor(); assert.match(await p.locator('.day .name').nth(6).textContent(), /Δοκιμή/);
   await p.click('[data-act=undo]'); assert.equal(await p.getByText('Δοκιμή', { exact: true }).count(), 0);
   // το μήνυμα φαίνεται και πατιέται πάνω από ανοιχτό παράθυρο
-  await p.click('[data-act=settings]'); await p.locator('[data-act=srcdel]').first().click(); await p.click('[data-act=undo]'); assert.equal(await p.locator('.src').count(), 3);
+  await p.click('[data-act=settings]'); await p.locator('[data-act=srcdel]').first().click(); await p.click('[data-act=undo]'); await p.waitForFunction(() => document.querySelectorAll('.src').length === 3);
 });

@@ -54,7 +54,8 @@ export function suggest(cat, { meals, weeks, weekId, exclude = [], rnd = Math.ra
   return pick[Math.floor(rnd() * pick.length)];
 }
 // «γάλα\n- ψωμί» από άλλη εφαρμογή → ξεχωριστά είδη, χωρίς κουκκίδες, τσεκ ή διπλά.
-export const splitItems = t => [...new Set(t.split(/\r?\n/).map(s => s.replace(/^\s*(?:[-*•◦–☐☑✓✔]|\[[ xX]?\])\s*/, '').trim()).filter(Boolean))];
+export const splitItems = t => [...new Set(lines(t))];
+export const lines = t => t.split(/\r?\n/).map(s => s.replace(/^\s*(?:[-*•◦–☐☑✓✔]|\[[ xX]?\])\s*/, '').trim()).filter(Boolean);
 export const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
 export const mealDay = m => ({ kind: 'meal', meal: m.id, text: m.name });
 export const leftDay = { kind: 'left', meal: null, text: '' };
@@ -93,19 +94,19 @@ export const roundQty = (q, unit) => (unit === 'γρ' || unit === 'ml') ? Math.c
 // Κοινό «κλειδί» για το ίδιο υλικό σε ενικό/πληθυντικό και με άλλους τόνους: λεμόνια = λεμόνι, ντομάτες = ντομάτα, αυγό = αυγά.
 // Ο τόνος μετράει πριν φύγει, αλλιώς το πιπέρι θα γινόταν ένα με την πιπεριά. Λέξη χωρίς τόνο (π.χ. κεφαλαία) δεν μαντεύεται:
 // μια διπλή γραμμή είναι μικρότερο κακό από ένα υλικό που χάνεται.
-const SPELL = { τομάτα: 'ντομάτα', τομάτες: 'ντομάτα', ξίδι: 'ξύδι', μπίρα: 'μπύρα', μπίρες: 'μπύρα', σπαγέτι: 'σπαγγέτι' };
+const SPELL = new Map(Object.entries({ τομάτα: 'ντομάτα', τομάτες: 'ντομάτα', ξίδι: 'ξύδι', μπίρα: 'μπύρα', μπίρες: 'μπύρα', σπαγέτι: 'σπαγγέτι' }));
 const stem = w => w.length < 4 || w === 'φέτες' ? w : (/[άέήίόύώΐΰ]/.test(w) ? w.replace(/ι(α|ες|ο)$/, 'ι') : w)
   .replace(/^(τυρ|ψωμ|κρασ|αρν)ιά$/, '$1ί').replace(/(ες|ος|ο)$/, 'α').replace(/(ές|ός|ό)$/, 'ά');
-export const canon = name => name.trim().toLocaleLowerCase('el').normalize('NFC').replace(/αβγ/g, 'αυγ').split(/\s+/).map(w => fold(stem(SPELL[w] || w))).join(' ');
+export const canon = name => name.trim().toLocaleLowerCase('el').normalize('NFC').replace(/αβγ/g, 'αυγ').split(/\s+/).map(w => fold(stem(SPELL.get(w) || w))).join(' ');
 
 // Κάθε υλικό μία φορά, με μία ποσότητα ανά μονάδα (parts). home = το έχουμε πάντα σπίτι, δεν μετράει στα ψώνια.
 export function shoppingList({ week, meals, portions, staples = {} }) {
-  const items = {};
+  const items = Object.create(null); // αλλιώς ένα υλικό με όνομα «constructor» θα έσπαγε τη λίστα
   const add = (m, factor) => {
     for (const g of m.ingredients || []) {
       if (!g.name?.trim()) continue;
       const key = canon(g.name), unit = g.unit || '';
-      const it = items[key] ||= { key, name: g.name.trim(), aisle: g.aisle, units: {}, for: [], old: new Set() };
+      const it = items[key] ||= { key, name: g.name.trim(), aisle: g.aisle, units: Object.create(null), for: [], old: new Set() };
       it.units[unit] = (it.units[unit] || 0) + (Number(g.qty) || 0) * factor;
       if (it.aisle === 'Ντουλάπι') it.aisle = g.aisle; // «σπίτι» μόνο αν το λένε έτσι όλα τα φαγητά
       it.old.add(norm(g.name));
@@ -127,7 +128,7 @@ export function shoppingList({ week, meals, portions, staples = {} }) {
       const c = ticks[it.key + '|' + p.unit] ?? (before.length ? before.reduce((a, x) => a + Number(x), 0) || false : null);
       return c != null && c !== false && c >= p.qty;
     });
-    const s = staples[it.key];
+    const s = Object.hasOwn(staples, it.key) ? staples[it.key] : null;
     it.home = (s != null ? s !== false : it.aisle === 'Ντουλάπι') && !week?.need?.[it.key];
     return it;
   }).sort((a, b) => a.name.localeCompare(b.name, 'el'));

@@ -17,7 +17,7 @@ export function fromText({ title, text, url, ings, servings, image }) {
   const found = safeUrl(s(url)) || (s(text).match(/https?:\/\/[^\s<>"]+/) || [''])[0].replace(/[).,;]+$/, '');
   return { title: s(title).slice(0, 200), url: safeUrl(found) || '', text: s(text).replace(found, '').trim().slice(0, 30000),
     ings: Array.isArray(ings) ? ings.filter(x => typeof x === 'string').slice(0, 80) : [], servings: Number(servings) > 0 ? Number(servings) : 0,
-    image: typeof image === 'string' && image.length < 4e6 && /^[A-Za-z0-9+/]+=*$/.test(image) ? image : '' };
+    images: [image].flat().filter(x => typeof x === 'string' && x.length < 4e6 && /^[A-Za-z0-9+/]+=*$/.test(x)).slice(0, 8) };
 }
 const video = url => /^https?:\/\/((www|m)\.)?(youtube\.com\/(watch|shorts)|youtu\.be\/)/.test(url);
 
@@ -37,7 +37,8 @@ const PROMPT = `Είσαι βοηθός που διαβάζει συνταγές
 // Δεν εμπιστευόμαστε το σχήμα της απάντησης: κρατάμε μόνο ό,τι καταλαβαίνει η εφαρμογή, σε 2 μερίδες.
 export function cleanRecipe(r, share) {
   if (!r || r.found === false || !Array.isArray(r.ingredients)) return null;
-  const cat = CATS[r.cat] ? r.cat : 'batch', servings = Number(r.servings) > 0 ? Number(r.servings) : share.servings || 0;
+  // share.cat: φαγητό που έχει ήδη κατηγορία. Από αυτήν εξαρτάται αν οι ποσότητες είναι για 2 μερίδες ή για όλη τη δόση.
+  const cat = share.cat || (Object.hasOwn(CATS, r.cat || '') ? r.cat : 'batch'), servings = Number(r.servings) > 0 ? Number(r.servings) : share.servings || 0;
   const f = cat === 'sweet' ? 1 : 2 / (servings || 4);
   const ingredients = r.ingredients.filter(g => g && typeof g.name === 'string' && g.name.trim()).slice(0, 60).map(g => {
     const q = Number(g.qty) > 0 ? Math.round(g.qty * f * 100) / 100 : null;
@@ -52,9 +53,9 @@ export function parseJson(t) { try { return JSON.parse(t.slice(t.indexOf('{'), t
 export async function readRecipe(key, share, fetchFn = (...a) => fetch(...a)) {
   const long = share.ings.length || share.text.length > 200;
   const body = { contents: [{ role: 'user', parts: [] }], systemInstruction: { parts: [{ text: PROMPT }] } }, parts = body.contents[0].parts;
-  if (share.image) {
+  if (share.images?.length) {
     body.generationConfig = { responseMimeType: 'application/json' };
-    parts.push({ inlineData: { mimeType: 'image/jpeg', data: share.image } }, { text: `Διάβασε τη συνταγή από την εικόνα.\n${share.title}\n${share.text}` });
+    parts.push(...share.images.map(data => ({ inlineData: { mimeType: 'image/jpeg', data } })), { text: `Διάβασε τη συνταγή από την εικόνα. Αν είναι πολλές, είναι συνεχόμενα κομμάτια της ίδιας σελίδας.\n${share.title}\n${share.text}` });
   } else if (long) {
     body.generationConfig = { responseMimeType: 'application/json' };
     parts.push({ text: `Τίτλος: ${share.title}\nΜερίδες: ${share.servings || 'δες στο κείμενο'}\nΥλικά:\n${share.ings.join('\n') || 'δες στο κείμενο'}\n\nΚείμενο σελίδας:\n${share.text}` });

@@ -25,7 +25,7 @@ function localStore({ onChange, onAuth }) {
   if (seed < SEED) {
     // Μόνο ό,τι λείπει: δεν πειράζουμε φαγητά που έχουν ήδη αλλάξει.
     for (const m of MEALS) if (!state.meals[m.id] && (!s || (seed < 2 && m.url))) state.meals[m.id] = m;
-    if (s) for (const [c, id, p] of upgrades(state)) state[c][id] = { ...state[c][id], ...p };
+    if (s) for (const [id, p] of upgrades(state.meals)) state.meals[id] = { ...state.meals[id], ...p };
     const old = !s || s.template?.join() === 'batch,oven,left,legumes,pasta,eggs,wok';
     state.settings.main = { portions: 2, ...s, template: old ? TEMPLATE : s.template, seed: SEED };
     localStorage.setItem(KEY, JSON.stringify(state));
@@ -35,7 +35,8 @@ function localStore({ onChange, onAuth }) {
   return {
     set(col, id, d) { state[col][id] = merge(state[col][id], d); save(); },
     del(col, id) { delete state[col][id]; save(); },
-    async replace(data) { for (const c of COLS) state[c] = data[c]; save(); },
+    // Πρώτα στον δίσκο: αν δεν χωράει, δεν αλλάζει τίποτα.
+    async replace(data) { localStorage.setItem(KEY, JSON.stringify(data)); for (const c of COLS) state[c] = data[c]; onChange(); },
   };
 }
 
@@ -57,11 +58,9 @@ async function cloudStore({ onChange, onAuth, onError }) {
     const b = F.writeBatch(db);
     if (snap.exists()) {
       if ((snap.data().seed || 1) >= SEED) return;
-      const have = {};
-      try {
-        for (const c in upgradeIds) have[c] = Object.fromEntries((await Promise.all(upgradeIds[c].map(id => F.getDocFromServer(F.doc(col(c), id))))).filter(d => d.exists()).map(d => [d.id, d.data()]));
-      } catch { return; } // χωρίς σήμα: θα ξαναδοκιμάσει στο επόμενο άνοιγμα
-      for (const [c, id, p] of upgrades(have)) b.update(F.doc(col(c), id), p);
+      let docs; try { docs = await Promise.all(upgradeIds.map(id => F.getDocFromServer(F.doc(col('meals'), id)))); }
+      catch { return; } // χωρίς σήμα: θα ξαναδοκιμάσει στο επόμενο άνοιγμα
+      for (const [id, p] of upgrades(Object.fromEntries(docs.filter(d => d.exists()).map(d => [d.id, d.data()])))) b.update(F.doc(col('meals'), id), p);
       b.set(F.doc(col('settings'), 'main'), { seed: SEED }, { merge: true });
       return b.commit().catch(e => console.error(e));
     }
@@ -88,7 +87,9 @@ async function cloudStore({ onChange, onAuth, onError }) {
     async replace(data) {
       const ops = [...COLS.flatMap(c => Object.entries(data[c]).map(([id, d]) => b => b.set(F.doc(col(c), id), d))),
         ...COLS.flatMap(c => Object.keys(state[c]).filter(id => !data[c][id]).map(id => b => b.delete(F.doc(col(c), id))))];
-      for (let i = 0; i < ops.length; i += 400) { const b = F.writeBatch(db); ops.slice(i, i + 400).forEach(f => f(b)); b.commit().catch(onError); }
+      // Ετοιμάζονται όλες οι ομάδες πριν σταλεί η πρώτη, ώστε ένα λάθος στα δεδομένα να μην αφήσει μισή επαναφορά.
+      const batches = []; for (let i = 0; i < ops.length; i += 400) { const b = F.writeBatch(db); ops.slice(i, i + 400).forEach(f => f(b)); batches.push(b); }
+      for (const b of batches) b.commit().catch(onError);
     },
     login() {
       // Στον τοπικό εξομοιωτή δεν υπάρχει παράθυρο της Google· ο λογαριασμός δίνεται στη διεύθυνση.

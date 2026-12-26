@@ -8,9 +8,6 @@ const list = (domain, text) => {
   }
   return out;
 };
-// Links που άλλαξαν ή δεν υπάρχουν πια (''), για όσους έχουν ήδη τα παλιά στη βάση τους.
-export const MOVED = {
-};
 export const SOURCES = [
   { id: 'gastronomos', name: 'Γαστρονόμος', domain: 'gastronomos.gr', on: true, at: 1, recipes: [] },
   { id: 'akis', name: 'Άκης Πετρετζίκης', domain: 'akispetretzikis.com', on: true, at: 2, recipes: list('akispetretzikis.com', `

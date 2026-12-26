@@ -16,6 +16,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--accent-ink);outline-offset:2px}
 h1{font-size:28px;line-height:1.15;margin:0;font-weight:750;letter-spacing:-.015em}
+h1:focus{outline:none}
 h2{font-size:18px;font-weight:700;margin:28px 0 8px}
 p{margin:0}
 .soft{color:var(--soft);font-size:15px}
@@ -152,9 +153,6 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .like input:checked+span{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0003}
 .like input:focus-visible+span{outline:3px solid var(--accent-ink)}
 .alt small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
-.filebtn{position:relative;display:grid;place-items:center;margin:0;text-align:center;cursor:pointer}
-.filebtn input{position:absolute;inset:0;opacity:0;min-height:0;height:100%;padding:0;cursor:pointer}
-.filebtn:focus-within{outline:3px solid var(--accent-ink)}
 .rows>.sw{width:100%;padding-right:14px}
 .steps .item{align-items:flex-start;padding-block:14px;font-size:18px}
 .steps b{flex:none;width:28px;color:var(--accent-ink);font-variant-numeric:tabular-nums}

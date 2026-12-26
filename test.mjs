@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import * as L from './logic.js';
 import { MEALS, KNOWN, TEMPLATE, CATS } from './seed.js';
+import { upgrades } from './upgrade.js';
 const meals = Object.fromEntries(MEALS.map(m => [m.id, m]));
 const D = id => L.mealDay(meals[id]);
 for (const m of MEALS) { assert(CATS[m.cat]); for (const g of m.ingredients) { assert(KNOWN[g.name], g.name); assert(!Number.isNaN(g.qty)); } }
@@ -45,6 +46,11 @@ assert.deepEqual([...new Set(Object.values(weeks).map(wk => meals[wk.days[1].mea
 // κάθε φαγητό των links εμφανίζεται κάποτε
 const seen = new Set(Object.values(weeks).flatMap(wk => Object.values(wk.days).map(d => d.meal)));
 for (const m of MEALS) if (m.cat !== 'sweet') assert(seen.has(m.id), m.id);
+// αναβάθμιση: συμπληρώνει μόνο ό,τι λείπει και είναι ακόμα όπως το βάλαμε
+{ const old = { fakes: { ...meals.fakes, url: '' }, cacio: { ...meals.cacio, url: 'https://x.gr' }, carbonara: { ...meals.carbonara, url: '', name: 'Δική μας' }, nata: { ...meals.nata, ingredients: [], note: 'Λείπουν τα υλικά: άνοιξε' }, dikomou: { id: 'dikomou', name: 'x', ingredients: [] } };
+  const up = Object.fromEntries(upgrades(old)); assert.deepEqual(Object.keys(up).sort(), ['fakes', 'nata']); assert.equal(up.fakes.url, meals.fakes.url); assert(up.nata.ingredients.length); }
+{ const g = [{ name: 'constructor', qty: 1, unit: 'τεμ', aisle: 'Ράφι' }, { name: '__proto__', qty: 1, unit: '', aisle: 'Ράφι' }]; assert.equal(L.shoppingList({ week: { days: { 0: { kind: 'meal', meal: 'a' } } }, meals: { a: { id: 'a', name: 'a', cat: 'wok', ingredients: g } }, portions: 2 }).length, 2); }
+assert.deepEqual(L.lines('α\nβ\nα'), ['α', 'β', 'α']);
 assert.deepEqual(L.splitItems('☐ γάλα\n- ψωμί \n\n[x] αυγά\nγάλα'), ['γάλα', 'ψωμί', 'αυγά']);
 assert.equal(L.safeUrl('javascript:alert(1)'), '');
 // μερίδες ανά μέρα, και στα περισσεύματα

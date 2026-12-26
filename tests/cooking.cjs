@@ -1,5 +1,6 @@
 // Οθόνη μαγειρέματος, συμπλήρωση με AI, συνταγή από φωτογραφία, ειδοποίηση νέου APK. Το Gemini είναι ψεύτικο.
 const { open } = require('./page.cjs'), assert = require('assert');
+const APK = +require('fs').readFileSync(__dirname + '/../version.js', 'utf8').match(/APK = (\d+)/)[1];
 const U = `http://localhost:${process.env.PORT || 8123}/`, KEY = 'AIzaTESTTESTTESTTESTTEST';
 open('cooking', async ({ p, c, st, shot }) => {
   const W = '2026-12-26', set = f => p.evaluate(f).then(() => p.reload()), qty = n => p.locator('.sheet .item', { hasText: n }).locator('.q').textContent();
@@ -24,7 +25,7 @@ open('cooking', async ({ p, c, st, shot }) => {
   await p.click('[data-act=close]');
   // γλυκό: όλη η δόση· φαγητό έξω από το πρόγραμμα: οι κανονικές μερίδες
   await p.click('[data-act=sweets]'); await p.click('[data-act=cook]'); await p.getByText('Για όλη τη δόση').waitFor(); assert.equal(await qty('ζάχαρη άχνη'), '130 γρ'); await p.getByText('Δεν έχει βήματα').waitFor(); await p.click('[data-act=close]');
-  await p.click('[data-tab=meals]'); await p.click('[data-act=meal][data-id=lemonato]'); await p.click('[data-form=meal] [data-act=cook]'); await p.getByText('Για 2 μερίδες').waitFor(); assert.equal(await qty('πατάτες'), '600 γρ'); await p.click('[data-act=close]');
+  await p.click('[data-tab=meals]'); await p.click('[data-act=meal][data-id=lemonato]'); await p.fill('[name=steps]', 'Ανακάτεψε\nΒάλε λεμόνι\nΑνακάτεψε'); await p.click('[data-act=savecook]'); assert.equal(await p.locator('.steps .item').count(), 3); assert.equal((await st()).meals.lemonato.steps.split('\n').length, 3); await p.getByText('Για 2 μερίδες').waitFor(); assert.equal(await qty('πατάτες'), '600 γρ'); await p.click('[data-act=close]');
   // φωτογραφία χωρίς κλειδί
   const img = (w, h) => p.evaluate(([w, h]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = 'red'; x.fillRect(0, 0, w / 2, h); return c.toDataURL('image/png').split(',')[1]; }, [w, h]).then(b => Buffer.from(b, 'base64'));
   const big = await img(6000, 3000), pick = (buffer, name = 'a.png', mimeType = 'image/png') => p.setInputFiles('[data-file=photo]', { name, mimeType, buffer });
@@ -38,8 +39,15 @@ open('cooking', async ({ p, c, st, shot }) => {
     assert.equal(await p.inputValue('[name=steps]'), 'Βράσε\nΣέρβιρε <b>ζεστό</b>'); assert.equal(await p.inputValue('.ing .q'), '250'); await p.click('[data-act=close]');
   }
   await pick(await img(300, 200)); await p.waitForSelector('[data-form=meal]'); assert.deepEqual(await size(sent.contents[0].parts[0].inlineData.data), [300, 200]); await p.click('[data-act=close]');
+  // μακρύ screenshot: σε κομμάτια που διαβάζονται
+  await pick(await img(600, 6000)); await p.waitForSelector('[data-form=meal]'); { const ps = sent.contents[0].parts.filter(x => x.inlineData); assert.equal(ps.length, 5); assert.deepEqual(await size(ps[4].inlineData.data), [600, 1200]); } await p.click('[data-act=close]');
+  // αργοπορημένη απάντηση του AI δεν πειράζει άλλη φόρμα
+  await pick(big); await p.getByText('Από τη φωτογραφία').waitFor(); await p.click('[data-act=close]'); await p.click('[data-act=meal][data-id=cacio]'); await p.fill('[name=note]', 'μη χαθώ'); await p.waitForTimeout(700); assert.equal(await p.inputValue('[name=note]'), 'μη χαθώ'); await p.click('[data-act=close]');
+  // το κουμπί ανοίγει πραγματικά την επιλογή αρχείου
+  await Promise.all([p.waitForEvent('filechooser'), p.click('[data-act=choose][data-k=photo]')]);
+  const before = calls;
   // χαλασμένο αρχείο και σφάλμα του AI
-  await pick(Buffer.from('δεν είναι εικόνα'), 'a.jpg', 'image/jpeg'); await p.getByText('Αυτή η εικόνα δεν ανοίγει').waitFor(); assert.equal(calls, 3);
+  await pick(Buffer.from('δεν είναι εικόνα'), 'a.jpg', 'image/jpeg'); await p.getByText('Αυτή η εικόνα δεν ανοίγει').waitFor(); assert.equal(calls, before);
   mode = '429'; await pick(big); await p.getByText('δωρεάν όριο').waitFor(); await p.click('[data-act=close]'); mode = 'ok';
   // εικόνα από το Android app, ενώ η εφαρμογή είναι ανοιχτή
   const share = o => U + '#share=' + Buffer.from(JSON.stringify(o)).toString('base64url'), small = (await img(20, 20)).toString('base64');
@@ -61,5 +69,5 @@ open('cooking', async ({ p, c, st, shot }) => {
   const note = async (q, n) => { const t = await c.newPage(); await t.goto(U + q); await t.locator('.day').first().waitFor(); assert.equal(await t.getByText('Νέα έκδοση του Android app').count(), n, q || 'browser'); return t; };
   const old = await note('?apk=1', 1); await old.screenshot({ path: __dirname + '/shots/c4.png' }); assert((await c.request.get(U + await old.getByText('Νέα έκδοση του Android app').getAttribute('href'))).ok());
   await old.click('[data-act=settings]'); await old.getByText('Android app 1').waitFor(); await old.goto(U); await old.getByText('Νέα έκδοση του Android app').waitFor(); // μένει όσο ζει το παράθυρο
-  await note('', 0); await note('?apk=2', 0); await note('', 0);
+  await note('', 0); await note('?apk=' + APK, 0); await note('', 0);
 });

@@ -53,6 +53,16 @@ const URL0=`http://localhost:${process.env.PORT||8123}/`, S=__dirname+'/shots/';
   await B.click('[data-act=settings]');await B.click('[data-act=srcon][data-id=argiro]');await B.click('[data-act=close]');
  await A.click('[data-act=settings]');await A.waitForFunction(()=>document.querySelectorAll('.src').length===3); await A.waitForTimeout(700); await A.click('[data-act=close]');await A.click('[data-act=settings]');
  assert.equal(await A.getAttribute('[data-act=srcon][data-id=argiro]','aria-checked'),'false'); assert.equal(await A.getAttribute('[data-act=srcon][data-id=akis]','aria-checked'),'true'); console.log('sources sync');
+ // βάση με παλιά αρχικά δεδομένα: παίρνει τα links χωρίς να πειράξει δικές τους αλλαγές
+ const D='http://127.0.0.1:8080/v1/projects/demo-cooking/databases/(default)/documents/homes/home/',adm=(path,fields)=>fetch(D+path+'?'+Object.keys(fields).map(k=>'updateMask.fieldPaths='+k).join('&'),{method:'PATCH',headers:{Authorization:'Bearer owner','Content-Type':'application/json'},body:JSON.stringify({fields})}).then(r=>assert(r.ok)),get=async path=>(await(await fetch(D+path,{headers:{Authorization:'Bearer owner'}})).json()).fields;
+ await adm('meals/kokkinisto',{url:{stringValue:''},note:{stringValue:'δικό μας'}});await adm('settings/main',{seed:{integerValue:'3'}});await A.reload();
+ for(let i=0;i<40&&(await get('settings/main')).seed.integerValue!=='4';i++)await A.waitForTimeout(100);
+ const k=await get('meals/kokkinisto');assert.match(k.url.stringValue,/^https:/);assert.equal(k.note.stringValue,'δικό μας');assert.equal((await get('meals/cacio')),undefined);console.log('upgrade ok');
+ // επαναφορά αντιγράφου: ό,τι μπήκε μετά φεύγει και από τα δύο κινητά, το κλειδί AI μένει
+ await adm('settings/main',{aiKey:{stringValue:'SECRET'}});await B.waitForTimeout(400);await B.click('[data-act=settings]');const [dl]=await Promise.all([B.waitForEvent('download'),B.click('[data-act=backup]')]);const bk=fs.readFileSync(await dl.path(),'utf8');assert(!bk.includes('SECRET'));await B.click('[data-act=close]');
+ await A.click('[data-tab=list]');await A.fill('#extra','μετά το αντίγραφο');await A.click('.add button');await B.click('[data-tab=list]');await B.getByText('μετά το αντίγραφο').waitFor();
+ await B.setInputFiles('[data-file=restore]',{name:'b.json',mimeType:'application/json',buffer:Buffer.from(bk)});await B.click('[data-act=restore]');await A.waitForFunction(()=>!document.body.innerText.includes('μετά το αντίγραφο'));assert.equal((await get('settings/main')).aiKey.stringValue,'SECRET');
+ await B.click('[data-act=undo]');await A.getByText('μετά το αντίγραφο').waitFor();console.log('restore syncs');
  const r=await fetch('http://127.0.0.1:8080/v1/projects/demo-cooking/databases/(default)/documents/homes/home/meals'); assert.equal(r.status,403); console.log('anonymous blocked');
  assert.deepEqual(errs,[]); await b.close(); console.log('ALL OK');
 })().catch(e=>{console.error(e);process.exit(1)});

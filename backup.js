@@ -1,5 +1,5 @@
 // Αντίγραφο ασφαλείας: όλα τα δεδομένα σε ένα αρχείο JSON. Χωρίς DOM.
-import { CATS, AISLES, UNITS } from './seed.js';
+import { CATS, AISLES, UNITS, SEED } from './seed.js';
 import { safeUrl } from './logic.js';
 const APP = 'weekly-cooking';
 export const COLS = ['meals', 'weeks', 'extras', 'settings', 'sources'];
@@ -14,12 +14,13 @@ export function makeBackup(state, now = new Date()) {
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null;
 const str = (v, n = 300) => typeof v === 'string' ? v.slice(0, n) : '';
 const num = (v, max = 1e6) => Number.isFinite(v) && v > 0 && v <= max ? v : null;
+const isCat = c => typeof c === 'string' && Object.hasOwn(CATS, c);
 const okId = k => k && k.length < 200 && !k.includes('/') && !/^(\.\.?|__.*__)$/.test(k);
 const each = (v, f) => Object.fromEntries(Object.entries(obj(v) || {}).filter(([k]) => okId(k)).map(([k, x]) => [k, obj(x) && f(x, k)]).filter(([, x]) => x));
-const flat = (v, ok) => Object.fromEntries(Object.entries(obj(v) || {}).filter(([, x]) => ok(x)));
+const flat = (v, ok) => Object.fromEntries(Object.entries(obj(v) || {}).filter(([k, x]) => k && !/^__.*__$/.test(k) && ok(x)));
 
 const CLEAN = {
-  meals: (m, id) => str(m.name).trim() && CATS[m.cat] && {
+  meals: (m, id) => str(m.name).trim() && isCat(m.cat) && {
     id, name: str(m.name), cat: m.cat, note: str(m.note, 2000), url: safeUrl(str(m.url, 2000)), like: Math.sign(m.like) || 0, steps: str(m.steps, 20000),
     ingredients: (Array.isArray(m.ingredients) ? m.ingredients : []).filter(g => obj(g) && str(g.name).trim()).slice(0, 200)
       .map(g => ({ name: str(g.name), qty: num(g.qty), unit: UNITS.includes(g.unit) ? g.unit : '', aisle: AISLES.includes(g.aisle) ? g.aisle : 'Ράφι' })),
@@ -31,13 +32,13 @@ const CLEAN = {
     sweet: str(w.sweet), ...(str(w.calId) && { calId: str(w.calId), cal: str(w.cal, 20000) }),
   },
   extras: e => str(e.name).trim() && { name: str(e.name), done: !!e.done, at: num(e.at, 1e15) || 0 },
-  sources: (x, id) => /^[a-z0-9.-]+$/.test(x.domain) && {
+  sources: (x, id) => typeof x.domain === 'string' && /^[a-z0-9.-]+$/.test(x.domain) && {
     id, name: str(x.name) || x.domain, domain: x.domain, on: !!x.on, at: num(x.at, 1e15) || 0,
-    recipes: (Array.isArray(x.recipes) ? x.recipes : []).filter(r => obj(r) && str(r.t) && safeUrl(r.u) && CATS[r.c]).slice(0, 1000).map(r => ({ t: str(r.t), u: str(r.u, 2000), c: r.c })),
+    recipes: (Array.isArray(x.recipes) ? x.recipes : []).filter(r => obj(r) && str(r.t) && safeUrl(r.u) && isCat(r.c)).slice(0, 1000).map(r => ({ t: str(r.t), u: str(r.u, 2000), c: r.c })),
   },
   settings: (s, id) => id === 'main' && {
-    portions: num(s.portions, 12) || 2, seed: num(s.seed) || 1, staples: flat(s.staples, x => x === false || typeof x === 'string'),
-    ...(Array.isArray(s.template) && s.template.length === 7 && s.template.every(t => CATS[t] || ['mix', 'left', 'none'].includes(t)) && { template: s.template }),
+    portions: num(s.portions, 12) || 2, seed: num(s.seed) || SEED, staples: flat(s.staples, x => x === false || typeof x === 'string'),
+    ...(Array.isArray(s.template) && s.template.length === 7 && s.template.every(t => isCat(t) || ['mix', 'left', 'none'].includes(t)) && { template: s.template }),
     ...(obj(s.cal) && str(s.cal.id) && { cal: { id: str(s.cal.id), name: str(s.cal.name) } }),
   },
 };
