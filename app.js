@@ -476,12 +476,13 @@ const acts = {
     try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Αντιγράφηκε'); } }
     catch (e) { if (e.name !== 'AbortError') toast('Η κοινοποίηση απέτυχε.'); }
   },
-  cleard({ i }) { const wk = weekId, old = week().days[i]; setDay(i, EMPTY); sheet.close(); toast('Η μέρα άδειασε', 0, () => setDay(i, old, wk)); },
+  cleard({ i }) { const wk = weekId, old = { portions: null, ...week().days[i] }; setDay(i, { ...EMPTY, portions: null }); sheet.close(); toast('Η μέρα άδειασε', 0, () => setDay(i, old, wk)); },
   check({ id }) { const it = list().find(x => x.key === id); if (it) store.set('weeks', weekId, { checked: Object.fromEntries(it.parts.map(p => [id + '|' + p.unit, it.done ? false : p.qty])) }); },
   ranout({ id }) {
     const wk = weekId, it = list().find(x => x.key === id); if (!it) return;
-    const put = on => store.set('weeks', wk, { need: { [id]: on }, checked: Object.fromEntries(it.parts.map(p => [id + '|' + p.unit, false])) });
-    put(true); toast(`Μπήκε στα ψώνια: ${it.name}`, 0, () => put(false));
+    const keys = it.parts.map(p => id + '|' + p.unit), old = Object.fromEntries(keys.map(k => [k, week()?.checked?.[k] ?? false]));
+    const put = (on, checked) => store.set('weeks', wk, { need: { [id]: on }, checked });
+    put(true, Object.fromEntries(keys.map(k => [k, false]))); toast(`Μπήκε στα ψώνια: ${it.name}`, 0, () => put(false, old));
   },
   staples: staplesSheet,
   staple({ id, name }, b) {

@@ -73,4 +73,7 @@ assert.equal(L.searchMeals(meals, 'φακες σολομος').length, 0); asser
   assert(!by('αλεύρι').home); assert(get({ staples: { αλευρι: 'αλεύρι' } }).find(i => i.name === 'αλεύρι').home);
   ms.a.ingredients.push(g('ρίγανη', null, '', 'Ντουλάπι')); assert(by('ρίγανη').home); assert(!get({ staples: { ριγανη: false } }).find(i => i.name === 'ρίγανη').home);
   wk.need = { ριγανη: true }; assert(!by('ρίγανη').home); }
+for (const [a, b] of [['Ντομάτες', 'ντομάτα'], ['αβγό', 'αυγά'], ['ελιές', 'ελιά'], ['μαϊντανό', 'μαϊντανός'], ['τομάτες', 'ντομάτα'], ['τυριά', 'τυρί']]) assert.equal(L.canon(a), L.canon(b), a);
+for (const [a, b] of [['πιπέρι', 'πιπεριά'], ['πιπέρι', 'ΠΙΠΕΡΙΑ'], ['ντομάτα', 'ντοματίνια'], ['φέτα', 'φέτες'], ['κρεμμύδι', 'κρεμμυδάκι'], ['κολοκύθι', 'κολοκύθα']]) assert.notEqual(L.canon(a), L.canon(b), a);
+assert.equal(new Set(Object.keys(KNOWN).map(L.canon)).size, Object.keys(KNOWN).length);
 console.log('ok', MEALS.length);

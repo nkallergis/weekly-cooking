@@ -91,9 +91,12 @@ const norm = s => s.trim().toLocaleLowerCase('el');
 export const roundQty = (q, unit) => (unit === 'γρ' || unit === 'ml') ? Math.ceil(q / 10 - 1e-9) * 10 : Math.ceil(q * 2 - 1e-9) / 2;
 
 // Κοινό «κλειδί» για το ίδιο υλικό σε ενικό/πληθυντικό και με άλλους τόνους: λεμόνια = λεμόνι, ντομάτες = ντομάτα, αυγό = αυγά.
-// Ο τόνος μετράει πριν φύγει, αλλιώς το πιπέρι θα γινόταν ένα με την πιπεριά.
-export const canon = name => name.trim().toLocaleLowerCase('el').normalize('NFC').replace(/αβγ/g, 'αυγ').split(/\s+/).map(w =>
-  fold(w.length < 4 ? w : w.replace(/ια$/, 'ι').replace(/ες$/, 'α').replace(/ές$/, 'ά').replace(/ο$/, 'α').replace(/ό$/, 'ά'))).join(' ');
+// Ο τόνος μετράει πριν φύγει, αλλιώς το πιπέρι θα γινόταν ένα με την πιπεριά. Λέξη χωρίς τόνο (π.χ. κεφαλαία) δεν μαντεύεται:
+// μια διπλή γραμμή είναι μικρότερο κακό από ένα υλικό που χάνεται.
+const SPELL = { τομάτα: 'ντομάτα', τομάτες: 'ντομάτα', ξίδι: 'ξύδι', μπίρα: 'μπύρα', μπίρες: 'μπύρα', σπαγέτι: 'σπαγγέτι' };
+const stem = w => w.length < 4 || w === 'φέτες' ? w : (/[άέήίόύώΐΰ]/.test(w) ? w.replace(/ι(α|ες|ο)$/, 'ι') : w)
+  .replace(/^(τυρ|ψωμ|κρασ|αρν)ιά$/, '$1ί').replace(/(ες|ος|ο)$/, 'α').replace(/(ές|ός|ό)$/, 'ά');
+export const canon = name => name.trim().toLocaleLowerCase('el').normalize('NFC').replace(/αβγ/g, 'αυγ').split(/\s+/).map(w => fold(stem(SPELL[w] || w))).join(' ');
 
 // Κάθε υλικό μία φορά, με μία ποσότητα ανά μονάδα (parts). home = το έχουμε πάντα σπίτι, δεν μετράει στα ψώνια.
 export function shoppingList({ week, meals, portions, staples = {} }) {
@@ -104,6 +107,7 @@ export function shoppingList({ week, meals, portions, staples = {} }) {
       const key = canon(g.name), unit = g.unit || '';
       const it = items[key] ||= { key, name: g.name.trim(), aisle: g.aisle, units: {}, for: [], old: new Set() };
       it.units[unit] = (it.units[unit] || 0) + (Number(g.qty) || 0) * factor;
+      if (it.aisle === 'Ντουλάπι') it.aisle = g.aisle; // «σπίτι» μόνο αν το λένε έτσι όλα τα φαγητά
       it.old.add(norm(g.name));
       if (!it.for.includes(m.name)) it.for.push(m.name);
     }
@@ -119,7 +123,8 @@ export function shoppingList({ week, meals, portions, staples = {} }) {
     it.parts = all.some(p => p.qty) ? all.filter(p => p.qty) : all.slice(0, 1);
     // Αν μετά το «το πήρα» χρειαστεί μεγαλύτερη ποσότητα, το υλικό ξαναεμφανίζεται.
     it.done = it.parts.every(p => {
-      const c = ticks[it.key + '|' + p.unit] ?? [...old].map(n => ticks[n + '|' + p.unit]).find(x => x != null);
+      const before = [...old].map(n => ticks[n + '|' + p.unit]).filter(x => x != null);
+      const c = ticks[it.key + '|' + p.unit] ?? (before.length ? before.reduce((a, x) => a + Number(x), 0) || false : null);
       return c != null && c !== false && c >= p.qty;
     });
     const s = staples[it.key];
