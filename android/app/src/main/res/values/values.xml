@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="app_name">Τι τρώμε</string>
-  <string name="share_name">Weekly Cooking</string>
+  <string name="app_name">Weekly Cooking</string>
   <string name="reading">Ανοίγω τη συνταγή…</string>
   <string name="nothing">Δεν βρήκα συνταγή σε αυτό που κοινοποίησες.</string>
   <string name="url" translatable="false">https://nkallergis.github.io/weekly-cooking/</string>

@@ -6,9 +6,14 @@ if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
 android {
   namespace 'io.github.nkallergis.weeklycooking'
   compileSdk 36
-  defaultConfig { applicationId 'io.github.nkallergis.weeklycooking'; minSdk 24; targetSdk 35; versionCode 1; versionName '1.0' }
+  defaultConfig { applicationId 'io.github.nkallergis.weeklycooking'; minSdk 24; targetSdk 35; versionCode 2; versionName '1.1' }
   signingConfigs { if (signingFile.exists()) release { storeFile file(signing.storeFile); storePassword signing.storePassword; keyAlias signing.keyAlias; keyPassword signing.storePassword } }
-  buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'); if (signingFile.exists()) signingConfig signingConfigs.release } }
+  buildTypes { release { if (signingFile.exists()) signingConfig signingConfigs.release } }
+  testOptions { unitTests { includeAndroidResources = true } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
 }
-dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }
+dependencies {
+  implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.robolectric:robolectric:4.14.1'
+}

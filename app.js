@@ -167,7 +167,7 @@ function renderMeals() {
 
 function renderLogin() {
   const denied = auth === 'denied';
-  view.innerHTML = `<div class="login"><img src="icons/icon-192.png" alt="" width="88" height="88"><h1>Τι τρώμε</h1>
+  view.innerHTML = `<div class="login"><img src="icons/icon-192.png" alt="" width="88" height="88"><h1>Weekly Cooking</h1>
     <p class="soft">${denied ? `Ο λογαριασμός ${esc(email)} δεν έχει πρόσβαση σε αυτό το πρόγραμμα.` : 'Συνδέσου για να βλέπετε το ίδιο πρόγραμμα.'}</p>
     <button class="primary" data-act="${denied ? 'other' : 'login'}">${denied ? 'Σύνδεση με άλλον λογαριασμό' : 'Σύνδεση με Google'}</button><p class="danger" id="lerr" role="alert"></p></div>`;
 }
