@@ -5,16 +5,17 @@ import * as C from './calendar.js';
 import * as R from './ai.js';
 import * as B from './backup.js';
 import { VERSION, APK } from './version.js';
+import { t, tn, unitText, setLang, langChoice, lang, locale } from './lang.js';
 import { SOURCES } from './sources.js';
 import { openStore, state, settings, synced } from './store.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), sheet = $('#sheet');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const DAYS = ['Σάββατο', 'Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή'];
-const SHORT = ['Σάβ', 'Κυρ', 'Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ'];
-const fmt = s => L.fromIso(s).toLocaleDateString('el-GR', { day: 'numeric', month: 'short' });
-const num = q => q ? q.toLocaleString('el-GR', { maximumFractionDigits: 1 }) : '';
+const DAYS = () => [t('Σάββατο'), t('Κυριακή'), t('Δευτέρα'), t('Τρίτη'), t('Τετάρτη'), t('Πέμπτη'), t('Παρασκευή')];
+const SHORT = () => [t('Σάβ'), t('Κυρ'), t('Δευ'), t('Τρί'), t('Τετ'), t('Πέμ'), t('Παρ')];
+const fmt = s => L.fromIso(s).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+const num = q => q ? q.toLocaleString(locale, { maximumFractionDigits: 1 }) : '';
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const I = {
   prev: svg('<path d="M15 5l-7 7 7 7"/>'), next: svg('<path d="M9 5l7 7-7 7"/>'),
@@ -33,10 +34,10 @@ const I = {
   free: svg('<path d="M8 4v7M5.5 4v4a2.5 2.5 0 0 0 5 0V4M8 11v9M16 20v-7M16 13c-2 0-2.5-2-2.5-4s1-5 2.5-5 2.5 3 2.5 5-.500 4-2.5 4z"/>'),
 };
 const link = svg('<path d="M13 5h6v6M19 5l-8 8M10 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-4"/>');
-const heart = '<svg class="heart" viewBox="0 0 24 24" role="img" aria-label="Αγαπημένο"><path d="M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z"/></svg>';
-const liked = m => m?.like > 0 ? heart : '';
-const recipe = m => L.safeUrl(m?.url) ? `<a class="recipe" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${link}Άνοιξε τη συνταγή</a>` : '';
-const MIX = 'Air Fryer ή Comfort';
+const heart = () => `<svg class="heart" viewBox="0 0 24 24" role="img" aria-label="${t('Αγαπημένο')}"><path d="M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z"/></svg>`;
+const liked = m => m?.like > 0 ? heart() : '';
+const recipe = m => L.safeUrl(m?.url) ? `<a class="recipe" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${link}${t('Άνοιξε τη συνταγή')}</a>` : '';
+const MIX = () => t('Air Fryer ή Comfort');
 const tile = c => `<span class="tile" style="--c:var(--${I[c] ? c : 'free'})">${I[c] || I.free}</span>`;
 let store, auth = null, email = '', tab = 'week', weekId = L.weekOf(new Date()), syncError = '';
 
@@ -45,7 +46,7 @@ let toastT;
 const T = $('#toast'), placeToast = () => (sheet.open ? sheet : document.body).append(T);
 let undoFn = null;
 function toast(msg, ms = 3500, undo = null) {
-  undoFn = undo; T.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button data-act="undo">Αναίρεση</button>' : ''}`;
+  undoFn = undo; T.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button data-act="undo">${t('Αναίρεση')}</button>` : ''}`;
   placeToast(); T.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(hideToast, undo ? 8000 : ms);
 }
 function hideToast() { T.classList.remove('on'); undoFn = null; }
@@ -58,15 +59,15 @@ const EMPTY = { kind: '', meal: null, text: '' };
 /* ---------- Εβδομάδα ---------- */
 function weekBar(title) {
   const now = L.weekOf(new Date());
-  const rel = weekId === now ? 'Αυτή η εβδομάδα' : weekId === L.addDays(now, 7) ? 'Επόμενη εβδομάδα' : weekId < now ? 'Παλιότερη εβδομάδα' : 'Μελλοντική εβδομάδα';
-  return `<header class="bar"><button class="icon" data-act="prev" aria-label="Προηγούμενη εβδομάδα">${I.prev}</button>
+  const rel = weekId === now ? t('Αυτή η εβδομάδα') : weekId === L.addDays(now, 7) ? t('Επόμενη εβδομάδα') : weekId < now ? t('Παλιότερη εβδομάδα') : t('Μελλοντική εβδομάδα');
+  return `<header class="bar"><button class="icon" data-act="prev" aria-label="${t('Προηγούμενη εβδομάδα')}">${I.prev}</button>
     <div><h1>${title || rel}</h1><p class="soft">${fmt(weekId)} – ${fmt(L.addDays(weekId, 6))}</p></div>
-    <button class="icon" data-act="next" aria-label="Επόμενη εβδομάδα">${I.next}</button>
-    <button class="icon" data-act="settings" aria-label="Ρυθμίσεις">${I.gear}</button></header>`;
+    <button class="icon" data-act="next" aria-label="${t('Επόμενη εβδομάδα')}">${I.next}</button>
+    <button class="icon" data-act="settings" aria-label="${t('Ρυθμίσεις')}">${I.gear}</button></header>`;
 }
 function status() {
-  if (syncError) return `<p class="soft danger" style="margin-bottom:12px">${esc(syncError)}</p>`;
-  if (synced && !navigator.onLine) return '<p class="soft" style="margin-bottom:12px">Χωρίς σύνδεση. Οι αλλαγές θα σταλούν μόλις επανέλθει.</p>';
+  if (syncError) return `<p class="soft danger" style="margin-bottom:12px">${esc(t('Πρόβλημα συγχρονισμού ({code}).', { code: syncError }))}</p>`;
+  if (synced && !navigator.onLine) return `<p class="soft" style="margin-bottom:12px">${t('Χωρίς σύνδεση. Οι αλλαγές θα σταλούν μόλις επανέλθει.')}</p>`;
   return '';
 }
 function dayRow(i) {
@@ -75,26 +76,26 @@ function dayRow(i) {
   if (d?.kind === 'meal') {
     const m = state.meals[d.meal], n = L.daysCovered(w, i, state.meals);
     name = esc(m?.name || d.text) + liked(m); color = m?.cat; swap = !!m || !!CATS[tpl] || tpl === 'mix';
-    sub = m ? CATS[m.cat] + (n > 1 ? `, για ${n} μέρες` : '') + (m.ingredients?.length ? '' : ', λείπουν τα υλικά') : '<span class="gone">Διαγράφηκε, τα υλικά του δεν είναι στα ψώνια</span>';
+    sub = m ? t(CATS[m.cat]) + (n > 1 ? ', ' + t('για {n} μέρες', { n }) : '') + (m.ingredients?.length ? '' : ', ' + t('λείπουν τα υλικά')) : `<span class="gone">${t('Διαγράφηκε, τα υλικά του δεν είναι στα ψώνια')}</span>`;
   } else if (d?.kind === 'left') {
     const s = L.leftoverSource(w, i, state.meals);
-    name = 'Περίσσευμα'; color = 'left';
-    sub = s < 0 ? 'Δεν υπάρχει μαγειρευτό πιο πριν' : esc(state.meals[w.days[s].meal].name);
-  } else if (d?.kind === 'free') { name = esc(d.text); sub = 'Εκτός λίστας'; color = 'free'; }
-  else { name = '<span class="unset">Διάλεξε φαγητό</span>'; sub = tpl === 'left' ? 'Περίσσευμα' : CATS[tpl] || (tpl === 'mix' ? MIX : 'Ελεύθερη μέρα'); color = tpl === 'mix' ? 'comfort' : tpl; swap = !!CATS[tpl] || tpl === 'mix'; }
-  if (own && (d.kind === 'meal' || d.kind === 'left')) sub += `, ${own === 1 ? '1 μερίδα' : own + ' μερίδες'}`;
+    name = t('Περίσσευμα'); color = 'left';
+    sub = s < 0 ? t('Δεν υπάρχει μαγειρευτό πιο πριν') : esc(state.meals[w.days[s].meal].name);
+  } else if (d?.kind === 'free') { name = esc(d.text); sub = t('Εκτός λίστας'); color = 'free'; }
+  else { name = `<span class="unset">${t('Διάλεξε φαγητό')}</span>`; sub = tpl === 'left' ? t('Περίσσευμα') : CATS[tpl] ? t(CATS[tpl]) : (tpl === 'mix' ? MIX() : t('Ελεύθερη μέρα')); color = tpl === 'mix' ? 'comfort' : tpl; swap = !!CATS[tpl] || tpl === 'mix'; }
+  if (own && (d.kind === 'meal' || d.kind === 'left')) sub += ', ' + tn(own, '1 μερίδα', '{n} μερίδες');
   const today = L.iso(new Date());
   return `<div class="day${date === today ? ' today' : date < today ? ' past' : ''}">
-    <button class="open" data-act="day" data-i="${i}"><span class="date">${SHORT[i]}<b>${L.fromIso(date).getDate()}</b></span>
+    <button class="open" data-act="day" data-i="${i}"><span class="date">${SHORT()[i]}<b>${L.fromIso(date).getDate()}</b></span>
     ${tile(color)}<span class="txt"><span class="name">${name}</span><span class="cat">${sub}</span></span></button>
-    ${swap ? `<button class="icon" data-act="swap" data-i="${i}" aria-label="Άλλη πρόταση για ${DAYS[i]}">${I.swap}</button>` : ''}</div>`;
+    ${swap ? `<button class="icon" data-act="swap" data-i="${i}" aria-label="${t('Άλλη πρόταση για {day}', { day: DAYS()[i] })}">${I.swap}</button>` : ''}</div>`;
 }
 function renderWeek() {
   const sweet = state.meals[week()?.sweet];
-  const missing = DAYS.some((_, i) => !week()?.days?.[i]?.kind);
-  view.innerHTML = weekBar() + newApk() + status() + `<div class="rows">${DAYS.map((_, i) => dayRow(i)).join('')}</div>
-    <div class="rows" style="margin-top:14px"><div class="day"><button class="open" data-act="sweets">${tile('sweet')}<span class="txt"><span class="name">${sweet ? esc(sweet.name) : '<span class="unset">Και κάτι γλυκό;</span>'}</span><span class="cat">Γλυκό της εβδομάδας</span></span></button></div></div>
-    <div class="after">${missing ? '<button class="primary" data-act="fill">Γέμισε τις κενές μέρες</button>' : ''}${calButton()}</div>`;
+  const missing = DAYS().some((_, i) => !week()?.days?.[i]?.kind);
+  view.innerHTML = weekBar() + newApk() + status() + `<div class="rows">${DAYS().map((_, i) => dayRow(i)).join('')}</div>
+    <div class="rows" style="margin-top:14px"><div class="day"><button class="open" data-act="sweets">${tile('sweet')}<span class="txt"><span class="name">${sweet ? esc(sweet.name) : `<span class="unset">${t('Και κάτι γλυκό;')}</span>`}</span><span class="cat">${t('Γλυκό της εβδομάδας')}</span></span></button></div></div>
+    <div class="after">${missing ? `<button class="primary" data-act="fill">${t('Γέμισε τις κενές μέρες')}</button>` : ''}${calButton()}</div>`;
 }
 
 /* ---------- Google Calendar ---------- */
@@ -104,15 +105,15 @@ function calButton() {
   const ev = calEvents(), sent = week()?.cal;
   if (!synced || (!ev.length && !sent)) return '';
   const same = sent && sent === C.signature(settings().cal?.id, ev);
-  return `<button class="${same ? 'plain' : 'primary quiet'}" data-act="cal" ${calBusy ? 'disabled' : ''}>${calBusy ? 'Στέλνω…' : same ? 'Είναι στο ημερολόγιο ✓' : sent ? 'Ενημέρωσε το ημερολόγιο' : 'Στείλε στο ημερολόγιο'}</button>`;
+  return `<button class="${same ? 'plain' : 'primary quiet'}" data-act="cal" ${calBusy ? 'disabled' : ''}>${calBusy ? t('Στέλνω…') : same ? t('Είναι στο ημερολόγιο ✓') : sent ? t('Ενημέρωσε το ημερολόγιο') : t('Στείλε στο ημερολόγιο')}</button>`;
 }
-const CAL_ERR = {
-  'api-off': 'Το Google Calendar API δεν είναι ακόμα ενεργό στο project. Αν το άνοιξες μόλις τώρα, περίμενε λίγα λεπτά.',
-  scope: 'Η Google δεν έδωσε άδεια για το ημερολόγιο. Ξαναπροσπάθησε και τσέκαρε όλα τα κουτάκια.',
-  token: 'Η άδεια της Google έληξε. Πάτησέ το ξανά.', access: 'Δεν μπορώ να γράψω σε αυτό το ημερολόγιο. Διάλεξε άλλο από τις Ρυθμίσεις.',
-  'auth/popup-blocked': 'Ο browser μπλόκαρε το παράθυρο της Google. Επίτρεψέ το και ξαναπροσπάθησε.', 'auth/popup-closed-by-user': 'Το παράθυρο της Google έκλεισε πριν ολοκληρωθεί.',
-  'auth/user-mismatch': 'Διάλεξε τον λογαριασμό με τον οποίο είσαι συνδεδεμένος.', 'auth/network-request-failed': 'Δεν υπάρχει σύνδεση στο internet.',
-};
+const CAL_ERR = () => ({
+  'api-off': t('Το Google Calendar API δεν είναι ακόμα ενεργό στο project. Αν το άνοιξες μόλις τώρα, περίμενε λίγα λεπτά.'),
+  scope: t('Η Google δεν έδωσε άδεια για το ημερολόγιο. Ξαναπροσπάθησε και τσέκαρε όλα τα κουτάκια.'),
+  token: t('Η άδεια της Google έληξε. Πάτησέ το ξανά.'), access: t('Δεν μπορώ να γράψω σε αυτό το ημερολόγιο. Διάλεξε άλλο από τις Ρυθμίσεις.'),
+  'auth/popup-blocked': t('Ο browser μπλόκαρε το παράθυρο της Google. Επίτρεψέ το και ξαναπροσπάθησε.'), 'auth/popup-closed-by-user': t('Το παράθυρο της Google έκλεισε πριν ολοκληρωθεί.'),
+  'auth/user-mismatch': t('Διάλεξε τον λογαριασμό με τον οποίο είσαι συνδεδεμένος.'), 'auth/network-request-failed': t('Δεν υπάρχει σύνδεση στο internet.'),
+});
 // Το παράθυρο της Google πρέπει να ανοίξει κατευθείαν από πάτημα, γι' αυτό η άδεια ζητιέται πρώτη.
 async function withCalendar(job) {
   if (calBusy) return;
@@ -125,47 +126,47 @@ async function withCalendar(job) {
     await job(C.calendarApi(calToken.t));
   } catch (e) {
     if (e.code === 'token' || e.code === 'scope') calToken = null;
-    toast(CAL_ERR[e.code] || (navigator.onLine ? `Κάτι πήγε στραβά με το ημερολόγιο (${e.code || e.message}).` : CAL_ERR['auth/network-request-failed']), 7000);
+    toast(CAL_ERR()[e.code] || (navigator.onLine ? t('Κάτι πήγε στραβά με το ημερολόγιο ({code}).', { code: e.code || e.message }) : CAL_ERR()['auth/network-request-failed']), 7000);
   }
   calBusy = false; render();
 }
 async function sendWeek(api) {
   const { id, name } = settings().cal, wk = weekId, ev = calEvents(), old = week()?.calId;
   // Αν άλλαξε ημερολόγιο από την τελευταία φορά, μαζεύουμε τα παλιά από το προηγούμενο.
-  if (old && old !== id) await C.syncWeek(api, old, wk, []).catch(() => toast('Τα παλιά γεύματα έμειναν στο προηγούμενο ημερολόγιο. Σβήσε τα από εκεί.', 7000));
+  if (old && old !== id) await C.syncWeek(api, old, wk, []).catch(() => toast(t('Τα παλιά γεύματα έμειναν στο προηγούμενο ημερολόγιο. Σβήσε τα από εκεί.'), 7000));
   await C.syncWeek(api, id, wk, ev);
   store.set('weeks', wk, { cal: C.signature(id, ev), calId: id });
-  toast(`Το ημερολόγιο «${name}» ενημερώθηκε.`);
+  toast(t('Το ημερολόγιο «{name}» ενημερώθηκε.', { name }));
 }
 async function calSheet(api, send) {
   const cals = await C.writableCalendars(api), cur = settings().cal?.id;
-  openSheet(head('Σε ποιο ημερολόγιο;', 'Η επιλογή ισχύει και για τους δύο σας') + `<div class="rows">${cals.map(c => `<button class="pick" data-act="calpick" data-id="${esc(c.id)}" data-name="${esc(c.name)}" data-send="${send ? 1 : ''}" aria-current="${c.id === cur}"><b>${esc(c.name)}</b>${c.primary ? '<span class="soft">Το προσωπικό σου</span>' : ''}</button>`).join('')}</div>`);
+  openSheet(head(t('Σε ποιο ημερολόγιο;'), t('Η επιλογή ισχύει και για τους δύο σας')) + `<div class="rows">${cals.map(c => `<button class="pick" data-act="calpick" data-id="${esc(c.id)}" data-name="${esc(c.name)}" data-send="${send ? 1 : ''}" aria-current="${c.id === cur}"><b>${esc(c.name)}</b>${c.primary ? `<span class="soft">${t('Το προσωπικό σου')}</span>` : ''}</button>`).join('')}</div>`);
 }
 
 /* ---------- Ψώνια ---------- */
 const list = () => L.shoppingList({ week: week(), meals: state.meals, portions: settings().portions, staples: settings().staples });
-const qtyText = it => it.parts.filter(p => p.qty).map(p => [num(p.qty), p.unit].filter(Boolean).join(' ')).join(' + ');
+const qtyText = it => it.parts.filter(p => p.qty).map(p => [num(p.qty), unitText(p.unit, p.qty)].filter(Boolean).join(' ')).join(' + ');
 let homeOpen = false;
 const row = (act, id, done, name, small, q) => `<button class="item" data-act="${act}" data-id="${esc(id)}" aria-pressed="${!!done}"><span class="box"></span><span class="t">${esc(name)}${small ? `<small>${esc(small)}</small>` : ''}</span><span class="q">${esc(q)}</span></button>`;
 function renderList() {
   const old = $('#extra'), keep = old && { v: old.value, f: document.activeElement === old };
   const every = list(), items = every.filter(i => !i.home), home = every.filter(i => i.home), extras = Object.entries(state.extras).sort((a, b) => a[1].at - b[1].at);
   const itemRow = it => row('check', it.key, it.done, it.name, it.for.join(', '), qtyText(it));
-  let h = weekBar('Ψώνια') + status() + `<form class="add" data-form="extra"><input id="extra" aria-label="Πρόσθεσε κάτι άλλο" placeholder="Πρόσθεσε κάτι άλλο" autocomplete="off" enterkeyhint="done"><button class="primary">Βάλε</button></form>`;
+  let h = weekBar(t('Ψώνια')) + status() + `<form class="add" data-form="extra"><input id="extra" aria-label="${t('Πρόσθεσε κάτι άλλο')}" placeholder="${t('Πρόσθεσε κάτι άλλο')}" autocomplete="off" enterkeyhint="done"><button class="primary">${t('Βάλε')}</button></form>`;
   const total = items.length + extras.length, got = items.filter(i => i.done).length + extras.filter(([, e]) => e.done).length;
-  if (total) h += `<div class="progress"><progress max="${total}" value="${got}" aria-label="Πρόοδος"></progress><span class="soft">${got === total ? 'Τα πήραμε όλα' : `${got} από ${total}`}</span></div>`;
-  if (extras.length) h += `<h2>Εκτός προγράμματος</h2><div class="rows">${extras.map(([id, e]) => row('extra', id, e.done, e.name, '', '')).join('')}</div>`
-    + (extras.some(([, e]) => e.done) ? '<button class="plain" data-act="clean">Σβήσε όσα πήραμε</button>' : '');
+  if (total) h += `<div class="progress"><progress max="${total}" value="${got}" aria-label="${t('Πρόοδος')}"></progress><span class="soft">${got === total ? t('Τα πήραμε όλα') : t('{got} από {total}', { got, total })}</span></div>`;
+  if (extras.length) h += `<h2>${t('Εκτός προγράμματος')}</h2><div class="rows">${extras.map(([id, e]) => row('extra', id, e.done, e.name, '', '')).join('')}</div>`
+    + (extras.some(([, e]) => e.done) ? `<button class="plain" data-act="clean">${t('Σβήσε όσα πήραμε')}</button>` : '');
   for (const a of AISLES) {
     const g = items.filter(i => (AISLES.includes(i.aisle) ? i.aisle : 'Ράφι') === a && !i.done);
-    if (g.length) h += `<h2>${a}</h2><div class="rows">${g.map(itemRow).join('')}</div>`;
+    if (g.length) h += `<h2>${t(a)}</h2><div class="rows">${g.map(itemRow).join('')}</div>`;
   }
   const done = items.filter(i => i.done);
-  if (done.length) h += `<h2>Τα πήραμε</h2><div class="rows">${done.map(itemRow).join('')}</div>`;
-  if (home.length) h += `<details class="home"${homeOpen ? ' open' : ''}><summary>Τα έχετε σπίτι (${home.length})</summary><div class="rows">${home.map(it => `<div class="alt"><span>${esc(it.name)}<small>${esc(it.for.join(', '))}</small></span><button data-act="ranout" data-id="${esc(it.key)}" aria-label="Τελείωσε: ${esc(it.name)}">Τελείωσε</button></div>`).join('')}</div></details>`;
-  if (every.length) h += '<button class="plain" data-act="staples">Τι έχετε πάντα σπίτι;</button>';
-  if (total && got < total) h += '<button class="plain" data-act="share" style="margin-top:18px">Κοινοποίησε όσα λείπουν</button>';
-  if (!every.length) h += '<p class="empty">Μόλις βάλεις φαγητά στην εβδομάδα, τα υλικά τους εμφανίζονται εδώ.</p>';
+  if (done.length) h += `<h2>${t('Τα πήραμε')}</h2><div class="rows">${done.map(itemRow).join('')}</div>`;
+  if (home.length) h += `<details class="home"${homeOpen ? ' open' : ''}><summary>${t('Τα έχετε σπίτι ({n})', { n: home.length })}</summary><div class="rows">${home.map(it => `<div class="alt"><span>${esc(it.name)}<small>${esc(it.for.join(', '))}</small></span><button data-act="ranout" data-id="${esc(it.key)}" aria-label="${t('Τελείωσε: {name}', { name: esc(it.name) })}">${t('Τελείωσε')}</button></div>`).join('')}</div></details>`;
+  if (every.length) h += `<button class="plain" data-act="staples">${t('Τι έχετε πάντα σπίτι;')}</button>`;
+  if (total && got < total) h += `<button class="plain" data-act="share" style="margin-top:18px">${t('Κοινοποίησε όσα λείπουν')}</button>`;
+  if (!every.length) h += `<p class="empty">${t('Μόλις βάλεις φαγητά στην εβδομάδα, τα υλικά τους εμφανίζονται εδώ.')}</p>`;
   view.innerHTML = h;
   if (keep) { $('#extra').value = keep.v; if (keep.f) $('#extra').focus(); }
 }
@@ -173,39 +174,39 @@ function renderList() {
 function staplesSheet() {
   const seen = Object.fromEntries(list().map(it => [it.key, { name: it.name, on: it.home || !!week()?.need?.[it.key] }]));
   for (const [k, name] of Object.entries(settings().staples || {})) if (name && !seen[k]) seen[k] = { name, on: true };
-  openSheet(head('Τι έχετε πάντα σπίτι;', 'Όσα διαλέξεις δεν μπαίνουν στα ψώνια') + `<div class="rows">${Object.entries(seen).sort((a, b) => a[1].name.localeCompare(b[1].name, 'el')).map(([k, x]) => `<button class="sw" role="switch" aria-checked="${x.on}" data-act="staple" data-id="${esc(k)}" data-name="${esc(x.name)}"><span class="t">${esc(x.name)}</span><i></i></button>`).join('')}</div>`);
+  openSheet(head(t('Τι έχετε πάντα σπίτι;'), t('Όσα διαλέξεις δεν μπαίνουν στα ψώνια')) + `<div class="rows">${Object.entries(seen).sort((a, b) => a[1].name.localeCompare(b[1].name, locale)).map(([k, x]) => `<button class="sw" role="switch" aria-checked="${x.on}" data-act="staple" data-id="${esc(k)}" data-name="${esc(x.name)}"><span class="t">${esc(x.name)}</span><i></i></button>`).join('')}</div>`);
 }
 
 /* ---------- Φαγητά ---------- */
 let query = '';
-const finder = (v, attrs = '') => `<input class="find" type="search" ${attrs} aria-label="Αναζήτηση με όνομα ή υλικό" placeholder="Ψάξε όνομα ή υλικό" value="${esc(v)}" autocomplete="off" enterkeyhint="search">`;
-const NONE = '<p class="empty">Δεν βρέθηκε κάτι με αυτά τα λόγια.</p>';
+const finder = (v, attrs = '') => `<input class="find" type="search" ${attrs} aria-label="${t('Αναζήτηση με όνομα ή υλικό')}" placeholder="${t('Ψάξε όνομα ή υλικό')}" value="${esc(v)}" autocomplete="off" enterkeyhint="search">`;
+const NONE = () => `<p class="empty">${t('Δεν βρέθηκε κάτι με αυτά τα λόγια.')}</p>`;
 // Όσο γράφει κάποιος, αλλάζουν μόνο τα αποτελέσματα και όχι το πεδίο.
-const results = () => query.trim() ? `<div class="rows" style="margin-top:14px">${L.searchMeals(state.meals, query).map(mealRow).join('') || NONE}</div>` : byCat();
+const results = () => query.trim() ? `<div class="rows" style="margin-top:14px">${L.searchMeals(state.meals, query).map(mealRow).join('') || NONE()}</div>` : byCat();
 function renderMeals() {
   const all = Object.values(state.meals), old = $('#find'), at = document.activeElement === old && old ? old.selectionStart : -1;
-  view.innerHTML = `<header class="bar"><div><h1>Φαγητά</h1><p class="soft">${all.length} στη συλλογή σας</p></div>
-    <button class="icon" data-act="settings" aria-label="Ρυθμίσεις">${I.gear}</button></header>${status()}
-    <button class="primary" data-act="meal">Νέο φαγητό</button>
-    <form class="add" data-form="link" style="margin-top:10px"><input name="link" aria-label="Link συνταγής" placeholder="Ή επικόλλησε link συνταγής" autocomplete="off" autocapitalize="off"><button class="primary">Διάβασε</button></form>
-    <label class="plain filebtn"><input type="file" accept="image/*" data-file="photo">Από φωτογραφία ή screenshot</label>
+  view.innerHTML = `<header class="bar"><div><h1>${t('Φαγητά')}</h1><p class="soft">${t('{n} στη συλλογή σας', { n: all.length })}</p></div>
+    <button class="icon" data-act="settings" aria-label="${t('Ρυθμίσεις')}">${I.gear}</button></header>${status()}
+    <button class="primary" data-act="meal">${t('Νέο φαγητό')}</button>
+    <form class="add" data-form="link" style="margin-top:10px"><input name="link" aria-label="${t('Link συνταγής')}" placeholder="${t('Ή επικόλλησε link συνταγής')}" autocomplete="off" autocapitalize="off"><button class="primary">${t('Διάβασε')}</button></form>
+    <label class="plain filebtn"><input type="file" accept="image/*" data-file="photo">${t('Από φωτογραφία ή screenshot')}</label>
     ${finder(query, 'id="find"')}<div id="found">${results()}</div>`;
   if (at >= 0) { $('#find').focus(); $('#find').setSelectionRange(at, at); }
 }
 function byCat() {
   const all = Object.values(state.meals);
   return Object.entries(CATS).map(([c, label]) => {
-    const ms = all.filter(m => m.cat === c).sort((a, b) => a.name.localeCompare(b.name, 'el'));
-    return `<h2 class="cath">${tile(c)}${label}</h2><div class="rows">${ms.map(mealRow).join('') || '<p class="empty">Κανένα ακόμα</p>'}</div>`;
+    const ms = all.filter(m => m.cat === c).sort((a, b) => a.name.localeCompare(b.name, locale));
+    return `<h2 class="cath">${tile(c)}${t(label)}</h2><div class="rows">${ms.map(mealRow).join('') || `<p class="empty">${t('Κανένα ακόμα')}</p>`}</div>`;
   }).join('');
 }
-const mealRow = m => `<div class="mrow"><button class="pick${m.like < 0 ? ' off' : ''}" data-act="meal" data-id="${esc(m.id)}">${esc(m.name)}${liked(m)}${m.like < 0 ? '<span class="soft">Όχι ξανά</span>' : ''}</button>${L.safeUrl(m.url) ? `<a class="icon" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer" aria-label="Άνοιξε τη συνταγή: ${esc(m.name)}">${link}</a>` : '<span class="nolink">Χωρίς συνταγή</span>'}</div>`;
+const mealRow = m => `<div class="mrow"><button class="pick${m.like < 0 ? ' off' : ''}" data-act="meal" data-id="${esc(m.id)}">${esc(m.name)}${liked(m)}${m.like < 0 ? `<span class="soft">${t('Όχι ξανά')}</span>` : ''}</button>${L.safeUrl(m.url) ? `<a class="icon" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer" aria-label="${t('Άνοιξε τη συνταγή: {name}', { name: esc(m.name) })}">${link}</a>` : `<span class="nolink">${t('Χωρίς συνταγή')}</span>`}</div>`;
 
 function renderLogin() {
   const denied = auth === 'denied';
   view.innerHTML = `<div class="login"><img src="icons/icon-192.png" alt="" width="88" height="88"><h1>Weekly Cooking</h1>
-    <p class="soft">${denied ? `Ο λογαριασμός ${esc(email)} δεν έχει πρόσβαση σε αυτό το πρόγραμμα.` : 'Συνδέσου για να βλέπετε το ίδιο πρόγραμμα.'}</p>
-    <button class="primary" data-act="${denied ? 'other' : 'login'}">${denied ? 'Σύνδεση με άλλον λογαριασμό' : 'Σύνδεση με Google'}</button><p class="danger" id="lerr" role="alert"></p></div>`;
+    <p class="soft">${denied ? t('Ο λογαριασμός {email} δεν έχει πρόσβαση σε αυτό το πρόγραμμα.', { email: esc(email) }) : t('Συνδέσου για να βλέπετε το ίδιο πρόγραμμα.')}</p>
+    <button class="primary" data-act="${denied ? 'other' : 'login'}">${denied ? t('Σύνδεση με άλλον λογαριασμό') : t('Σύνδεση με Google')}</button><p class="danger" id="lerr" role="alert"></p></div>`;
 }
 
 function render() {
@@ -231,7 +232,7 @@ const android = (() => {
     return +sessionStorage.getItem('apk') || 0;
   } catch { return own; }
 })();
-const newApk = () => android && android < APK ? '<a class="recipe" href="weekly-cooking.apk" style="margin-bottom:14px">Νέα έκδοση του Android app: κατέβασέ την</a>' : '';
+const newApk = () => android && android < APK ? `<a class="recipe" href="weekly-cooking.apk" style="margin-bottom:14px">${t('Νέα έκδοση του Android app: κατέβασέ την')}</a>` : '';
 
 /* ---------- Κοινοποίηση συνταγής ---------- */
 // Κρατιέται μέχρι να ολοκληρωθεί η σύνδεση και να φορτώσουν τα δεδομένα.
@@ -242,99 +243,99 @@ function takeShare() {
   history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).has('emu') ? location.search : ''));
   if (s && (s.url || s.text || s.image)) { shared = s; render(); }
 }
-const AI_ERR = { key: 'Το κλειδί AI δεν έγινε δεκτό. Έλεγξέ το στις Ρυθμίσεις.', quota: 'Τελείωσε το δωρεάν όριο του AI για την ώρα. Ξαναπροσπάθησε αργότερα.' };
+const AI_ERR = () => ({ key: t('Το κλειδί AI δεν έγινε δεκτό. Έλεγξέ το στις Ρυθμίσεις.'), quota: t('Τελείωσε το δωρεάν όριο του AI για την ώρα. Ξαναπροσπάθησε αργότερα.') });
 async function addShared(s) {
   const have = s.url && Object.values(state.meals).find(m => m.url === s.url && m.ingredients?.length);
-  if (have) { delArmed = false; mealSheet(have.id); return toast('Την έχετε ήδη στα φαγητά σας.'); }
+  if (have) { delArmed = false; mealSheet(have.id); return toast(t('Την έχετε ήδη στα φαγητά σας.')); }
   const key = settings().aiKey, mine = ++reading;
-  if (s.image && !key) return toast('Για να διαβάσω φωτογραφία, βάλε πρώτα κλειδί AI στις Ρυθμίσεις.', 7000);
-  let r = null, why = s.image ? 'Δεν μπόρεσα να διαβάσω συνταγή στη φωτογραφία. Δοκίμασε πιο κοντινή ή πιο καθαρή.' : key ? 'Δεν μπόρεσα να διαβάσω τα υλικά. Αντίγραψέ τα από τη σελίδα.' : 'Για αυτόματη ανάγνωση, βάλε κλειδί AI στις Ρυθμίσεις.';
+  if (s.image && !key) return toast(t('Για να διαβάσω φωτογραφία, βάλε πρώτα κλειδί AI στις Ρυθμίσεις.'), 7000);
+  let r = null, why = s.image ? t('Δεν μπόρεσα να διαβάσω συνταγή στη φωτογραφία. Δοκίμασε πιο κοντινή ή πιο καθαρή.') : key ? t('Δεν μπόρεσα να διαβάσω τα υλικά. Αντίγραψέ τα από τη σελίδα.') : t('Για αυτόματη ανάγνωση, βάλε κλειδί AI στις Ρυθμίσεις.');
   if (key) {
-    openSheet(head('Διαβάζω τη συνταγή…', esc(s.title || s.url || 'Από τη φωτογραφία')) + '<progress class="busy" aria-label="Ανάγνωση"></progress><p class="soft">Παίρνει συνήθως μερικά δευτερόλεπτα.</p>');
+    openSheet(head(t('Διαβάζω τη συνταγή…'), esc(s.title || s.url || t('Από τη φωτογραφία'))) + `<progress class="busy" aria-label="${t('Ανάγνωση')}"></progress><p class="soft">${t('Παίρνει συνήθως μερικά δευτερόλεπτα.')}</p>`);
     try { r = await R.readRecipe(key, s); }
-    catch (e) { why = AI_ERR[e.code] || (navigator.onLine ? 'Το AI δεν απάντησε. Ξαναπροσπάθησε σε λίγο.' : 'Δεν υπάρχει σύνδεση στο internet.'); }
+    catch (e) { why = AI_ERR()[e.code] || (navigator.onLine ? t('Το AI δεν απάντησε. Ξαναπροσπάθησε σε λίγο.') : t('Δεν υπάρχει σύνδεση στο internet.')); }
     if (mine !== reading || !sheet.open) return;
   }
   delArmed = false;
-  if (r) { mealSheet(null, r); return toast(r.servings || r.cat === 'sweet' ? 'Έλεγξέ την και πάτησε Αποθήκευση.' : 'Δεν έγραφε μερίδες, υπέθεσα 4. Έλεγξε τις ποσότητες.', 6000); }
+  if (r) { mealSheet(null, r); return toast(r.servings || r.cat === 'sweet' ? t('Έλεγξέ την και πάτησε Αποθήκευση.') : t('Δεν έγραφε μερίδες, υπέθεσα 4. Έλεγξε τις ποσότητες.'), 6000); }
   // Χωρίς AI: ό,τι υλικά έδινε έτοιμα η σελίδα, αλλιώς μόνο όνομα και link.
   const ings = s.ings.length ? A.parseIngredients(s.ings.join('\n'), s.servings || 4, known()) : [];
   mealSheet(null, { name: s.title, cat: 'batch', note: '', url: s.url, ingredients: ings });
-  toast(ings.length && !key ? 'Έλεγξε υλικά και κατηγορία και πάτησε Αποθήκευση.' : why, 7000);
+  toast(ings.length && !key ? t('Έλεγξε υλικά και κατηγορία και πάτησε Αποθήκευση.') : why, 7000);
 }
 
 /* ---------- Παράθυρα ---------- */
 function openSheet(html) { document.body.append(T); sheet.innerHTML = `<div class="sheet">${html}</div>`; if (!sheet.open) sheet.showModal(); placeToast(); sheet.scrollTop = 0; }
-const head = (t, s = '') => `<header class="bar"><div><h1>${t}</h1>${s && `<p class="soft">${s}</p>`}</div><button class="icon" data-act="close" aria-label="Κλείσιμο">${I.x}</button></header>`;
+const head = (title, s = '') => `<header class="bar"><div><h1>${title}</h1>${s && `<p class="soft">${s}</p>`}</div><button class="icon" data-act="close" aria-label="${t('Κλείσιμο')}">${I.x}</button></header>`;
 
 function daySheet(i, cat) {
   const used = L.lastUsed(state.weeks, weekId);
   const d = week()?.days?.[i];
   cat ||= state.meals[d?.meal]?.cat || (DAY_CATS.includes(settings().template[i]) ? settings().template[i] : settings().template[i] === 'mix' ? 'oven' : 'batch');
-  const ms = Object.values(state.meals).filter(m => m.cat === cat).sort((a, b) => (a.like < 0) - (b.like < 0) || (used[a.id] || '').localeCompare(used[b.id] || '') || a.name.localeCompare(b.name, 'el'));
-  openSheet(head(DAYS[i], fmt(L.addDays(weekId, i))) + (canCook(state.meals[d?.meal]) ? `<button class="primary" data-act="cook" data-i="${i}" data-id="${esc(d.meal)}" style="margin-bottom:8px">Μαγείρεψέ το</button>` : '') + recipe(state.meals[d?.meal]) +
-    (state.meals[d?.meal] ? `<button class="plain" data-act="alt" data-i="${i}">Δεν θέλω αυτό, δείξε παρόμοια</button>` : '') +
-    (d?.kind === 'meal' || d?.kind === 'left' ? `<div class="rows"><div class="step"><span>Μερίδες αυτή τη μέρα</span><button data-act="dpor" data-i="${i}" data-d="-1" aria-label="Λιγότερες">−</button><b>${d.portions || settings().portions}</b><button data-act="dpor" data-i="${i}" data-d="1" aria-label="Περισσότερες">+</button></div></div>` : '') +
-    (d?.kind ? `<button class="plain" data-act="move" data-i="${i}">Μετακίνηση σε άλλη μέρα</button>` : '') +
-    finder('', `data-find="${i}"`) + `<div id="dfound"></div><div id="dcat"><div class="chips">${DAY_CATS.map(c => [c, CATS[c]]).map(([c, l]) => `<button data-act="daycat" data-i="${i}" data-c="${c}" aria-pressed="${c === cat}">${l}</button>`).join('')}</div>
-    <p class="soft" style="margin-bottom:8px">${CAT_TIME[cat]}</p>
+  const ms = Object.values(state.meals).filter(m => m.cat === cat).sort((a, b) => (a.like < 0) - (b.like < 0) || (used[a.id] || '').localeCompare(used[b.id] || '') || a.name.localeCompare(b.name, locale));
+  openSheet(head(DAYS()[i], fmt(L.addDays(weekId, i))) + (canCook(state.meals[d?.meal]) ? `<button class="primary" data-act="cook" data-i="${i}" data-id="${esc(d.meal)}" style="margin-bottom:8px">${t('Μαγείρεψέ το')}</button>` : '') + recipe(state.meals[d?.meal]) +
+    (state.meals[d?.meal] ? `<button class="plain" data-act="alt" data-i="${i}">${t('Δεν θέλω αυτό, δείξε παρόμοια')}</button>` : '') +
+    (d?.kind === 'meal' || d?.kind === 'left' ? `<div class="rows"><div class="step"><span>${t('Μερίδες αυτή τη μέρα')}</span><button data-act="dpor" data-i="${i}" data-d="-1" aria-label="${t('Λιγότερες')}">−</button><b>${d.portions || settings().portions}</b><button data-act="dpor" data-i="${i}" data-d="1" aria-label="${t('Περισσότερες')}">+</button></div></div>` : '') +
+    (d?.kind ? `<button class="plain" data-act="move" data-i="${i}">${t('Μετακίνηση σε άλλη μέρα')}</button>` : '') +
+    finder('', `data-find="${i}"`) + `<div id="dfound"></div><div id="dcat"><div class="chips">${DAY_CATS.map(c => [c, CATS[c]]).map(([c, l]) => `<button data-act="daycat" data-i="${i}" data-c="${c}" aria-pressed="${c === cat}">${t(l)}</button>`).join('')}</div>
+    <p class="soft" style="margin-bottom:8px">${CAT_TIME[cat] && t(CAT_TIME[cat])}</p>
     <div class="rows">${ms.map(m => pickRow(i, m, used)).join('')}</div></div>
-    <h2>Ή κάτι άλλο</h2><div class="rows"><button class="pick" data-act="left" data-i="${i}">Περίσσευμα από το μαγειρευτό</button></div>
-    <form class="add" data-form="free" data-i="${i}" style="margin-top:10px"><input name="text" aria-label="Κάτι άλλο" placeholder="π.χ. Έξω με φίλους" value="${d?.kind === 'free' ? esc(d.text) : ''}" autocomplete="off"><button class="primary">Βάλε</button></form>
-    ${d?.kind ? `<button class="plain danger" data-act="cleard" data-i="${i}">Άδειασε τη μέρα</button>` : ''}`);
+    <h2>${t('Ή κάτι άλλο')}</h2><div class="rows"><button class="pick" data-act="left" data-i="${i}">${t('Περίσσευμα από το μαγειρευτό')}</button></div>
+    <form class="add" data-form="free" data-i="${i}" style="margin-top:10px"><input name="text" aria-label="${t('Κάτι άλλο')}" placeholder="${t('π.χ. Έξω με φίλους')}" value="${d?.kind === 'free' ? esc(d.text) : ''}" autocomplete="off"><button class="primary">${t('Βάλε')}</button></form>
+    ${d?.kind ? `<button class="plain danger" data-act="cleard" data-i="${i}">${t('Άδειασε τη μέρα')}</button>` : ''}`);
 }
 
-const pickRow = (i, m, used) => `<button class="pick" data-act="pick" data-i="${i}" data-id="${esc(m.id)}" aria-current="${week()?.days?.[i]?.meal === m.id}"><b>${esc(m.name)}${liked(m)}</b><span class="soft">${m.like < 0 ? 'Όχι ξανά. ' : ''}${used[m.id] ? 'Τελευταία φορά ' + fmt(used[m.id]) : 'Όχι πρόσφατα'}${m.note ? '. ' + esc(m.note) : ''}</span></button>`;
+const pickRow = (i, m, used) => `<button class="pick" data-act="pick" data-i="${i}" data-id="${esc(m.id)}" aria-current="${week()?.days?.[i]?.meal === m.id}"><b>${esc(m.name)}${liked(m)}</b><span class="soft">${m.like < 0 ? t('Όχι ξανά') + '. ' : ''}${used[m.id] ? t('Τελευταία φορά {date}', { date: fmt(used[m.id]) }) : t('Όχι πρόσφατα')}${m.note ? '. ' + esc(m.note) : ''}</span></button>`;
 function daySearch(i, v) {
   const used = L.lastUsed(state.weeks, weekId), on = !!v.trim();
   $('#dcat').hidden = on;
-  $('#dfound').innerHTML = on ? `<div class="rows" style="margin-top:14px">${L.searchMeals(state.meals, v).filter(m => m.cat !== 'sweet').map(m => pickRow(i, m, used)).join('') || NONE}</div>` : '';
+  $('#dfound').innerHTML = on ? `<div class="rows" style="margin-top:14px">${L.searchMeals(state.meals, v).filter(m => m.cat !== 'sweet').map(m => pickRow(i, m, used)).join('') || NONE()}</div>` : '';
 }
 
-const opts = (arr, v) => arr.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('');
-const ingRow = (g = { name: '', qty: '', unit: 'γρ', aisle: 'Μανάβικο' }) => `<div class="ing"><input class="n" list="known" aria-label="Υλικό" placeholder="Υλικό" value="${esc(g.name)}"><button type="button" class="icon" data-act="rming" aria-label="Αφαίρεση υλικού">${I.x}</button>
-  <input class="q" inputmode="decimal" aria-label="Ποσότητα" placeholder="Ποσότητα" value="${g.qty ? String(g.qty).replace('.', ',') : ''}"><select class="u" aria-label="Μονάδα">${opts(UNITS, g.unit)}</select><span></span>
-  <select class="a" aria-label="Τμήμα">${opts(AISLES, g.aisle)}</select></div>`;
-const ingTitle = c => c === 'sweet' ? 'Υλικά για όλη τη δόση' : 'Υλικά για 2 μερίδες';
+const opts = (arr, v, label = t) => arr.map(o => `<option value="${esc(o)}"${o === v ? ' selected' : ''}>${esc(label(o))}</option>`).join('');
+const ingRow = (g = { name: '', qty: '', unit: 'γρ', aisle: 'Μανάβικο' }) => `<div class="ing"><input class="n" list="known" aria-label="${t('Υλικό')}" placeholder="${t('Υλικό')}" value="${esc(g.name)}"><button type="button" class="icon" data-act="rming" aria-label="${t('Αφαίρεση υλικού')}">${I.x}</button>
+  <input class="q" inputmode="decimal" aria-label="${t('Ποσότητα')}" placeholder="${t('Ποσότητα')}" value="${g.qty ? String(g.qty).replace('.', lang === 'el' ? ',' : '.') : ''}"><select class="u" aria-label="${t('Μονάδα')}">${opts(UNITS, g.unit, u => unitText(u))}</select><span></span>
+  <select class="a" aria-label="${t('Τμήμα')}">${opts(AISLES, g.aisle)}</select></div>`;
+const ingTitle = c => c === 'sweet' ? t('Υλικά για όλη τη δόση') : t('Υλικά για 2 μερίδες');
 const known = () => { const k = { ...KNOWN }; for (const m of Object.values(state.meals)) for (const g of m.ingredients || []) k[g.name] = g.aisle; return k; };
 function mealSheet(id, draft) {
   const m = draft || state.meals[id] || { name: '', cat: 'batch', note: '', ingredients: [undefined] };
-  openSheet(head(id ? 'Επεξεργασία' : draft ? 'Νέα συνταγή' : 'Νέο φαγητό') + `<form data-form="meal" data-id="${esc(id || '')}">
-    <label>Όνομα<input name="name" required value="${esc(m.name)}" autocomplete="off"></label>
-    <label>Κατηγορία<select name="cat">${Object.entries(CATS).map(([c, l]) => `<option value="${c}"${c === m.cat ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
-    <fieldset class="seg like"><legend>Πόσο σας αρέσει;</legend>${[[1, 'Αγαπημένο'], [0, 'Κανονικό'], [-1, 'Όχι ξανά']].map(([v, l]) => `<label><input type="radio" name="like" value="${v}"${(m.like || 0) === v ? ' checked' : ''}><span>${l}</span></label>`).join('')}</fieldset>
-    <label>Σημείωση<textarea name="note" rows="2">${esc(m.note)}</textarea></label>
-    <label>Link συνταγής<input name="url" type="url" inputmode="url" placeholder="https://" value="${esc(m.url)}" autocomplete="off"></label>${recipe(m)}
-    ${id && !L.safeUrl(m.url) ? A.activeSources(state.sources).map(s => `<a class="pick more" href="${esc(A.nameSearch(s, m.name))}" target="_blank" rel="noopener noreferrer">${link}Βρες την στο ${esc(s.domain)}</a>`).join('') : ''}
-    ${id && settings().aiKey && L.safeUrl(m.url) && (!m.steps || !m.ingredients?.length) ? `<button type="button" class="plain" data-act="reread">Διάβασε με AI ό,τι λείπει</button>` : ''}
+  openSheet(head(id ? t('Επεξεργασία') : draft ? t('Νέα συνταγή') : t('Νέο φαγητό')) + `<form data-form="meal" data-id="${esc(id || '')}">
+    <label>${t('Όνομα')}<input name="name" required value="${esc(m.name)}" autocomplete="off"></label>
+    <label>${t('Κατηγορία')}<select name="cat">${Object.entries(CATS).map(([c, l]) => `<option value="${c}"${c === m.cat ? ' selected' : ''}>${t(l)}</option>`).join('')}</select></label>
+    <fieldset class="seg like"><legend>${t('Πόσο σας αρέσει;')}</legend>${[[1, t('Αγαπημένο')], [0, t('Κανονικό')], [-1, t('Όχι ξανά')]].map(([v, l]) => `<label><input type="radio" name="like" value="${v}"${(m.like || 0) === v ? ' checked' : ''}><span>${l}</span></label>`).join('')}</fieldset>
+    <label>${t('Σημείωση')}<textarea name="note" rows="2">${esc(m.note)}</textarea></label>
+    <label>${t('Link συνταγής')}<input name="url" type="url" inputmode="url" placeholder="https://" value="${esc(m.url)}" autocomplete="off"></label>${recipe(m)}
+    ${id && !L.safeUrl(m.url) ? A.activeSources(state.sources).map(s => `<a class="pick more" href="${esc(A.nameSearch(s, m.name))}" target="_blank" rel="noopener noreferrer">${link}${t('Βρες την στο {site}', { site: esc(s.domain) })}</a>`).join('') : ''}
+    ${id && settings().aiKey && L.safeUrl(m.url) && (!m.steps || !m.ingredients?.length) ? `<button type="button" class="plain" data-act="reread">${t('Διάβασε με AI ό,τι λείπει')}</button>` : ''}
     <h2 id="ingh">${ingTitle(m.cat)}</h2><datalist id="known">${Object.keys(known()).sort().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <div class="rows" id="ings">${(m.ingredients || []).map(g => ingRow(g)).join('')}</div>
-    <button type="button" class="plain" data-act="adding">Πρόσθεσε υλικό</button>
-    <details${(id || draft) && !m.ingredients?.length ? ' open' : ''}><summary>Επικόλληση υλικών από συνταγή</summary>
-      <label>Υλικά, ένα σε κάθε γραμμή<textarea id="ptext" rows="5" placeholder="400 γρ. ριγκατόνι"></textarea></label>
-      <label id="pserv"${m.cat === 'sweet' ? ' hidden' : ''}>Για πόσες μερίδες είναι η συνταγή;<input id="pn" inputmode="numeric" value="4"></label>
-      <button type="button" class="plain" data-act="parse">Μετέτρεψέ τα σε υλικά</button></details>
-    <h2>Εκτέλεση</h2><label>Ένα βήμα σε κάθε γραμμή<textarea name="steps" rows="6">${esc(m.steps)}</textarea></label>
-    <button class="primary">Αποθήκευση</button>
-    ${id && canCook(state.meals[id]) ? `<button type="button" class="plain" data-act="cook" data-id="${esc(id)}">Οθόνη μαγειρέματος</button>` : ''}
-    ${id ? `<button type="button" class="plain danger" data-act="delmeal" data-id="${esc(id)}">Διαγραφή φαγητού</button>` : ''}</form>`);
+    <button type="button" class="plain" data-act="adding">${t('Πρόσθεσε υλικό')}</button>
+    <details${(id || draft) && !m.ingredients?.length ? ' open' : ''}><summary>${t('Επικόλληση υλικών από συνταγή')}</summary>
+      <label>${t('Υλικά, ένα σε κάθε γραμμή')}<textarea id="ptext" rows="5" placeholder="${t('400 γρ. ριγκατόνι')}"></textarea></label>
+      <label id="pserv"${m.cat === 'sweet' ? ' hidden' : ''}>${t('Για πόσες μερίδες είναι η συνταγή;')}<input id="pn" inputmode="numeric" value="4"></label>
+      <button type="button" class="plain" data-act="parse">${t('Μετέτρεψέ τα σε υλικά')}</button></details>
+    <h2>${t('Εκτέλεση')}</h2><label>${t('Ένα βήμα σε κάθε γραμμή')}<textarea name="steps" rows="6">${esc(m.steps)}</textarea></label>
+    <button class="primary">${t('Αποθήκευση')}</button>
+    ${id && canCook(state.meals[id]) ? `<button type="button" class="plain" data-act="cook" data-id="${esc(id)}">${t('Οθόνη μαγειρέματος')}</button>` : ''}
+    ${id ? `<button type="button" class="plain danger" data-act="delmeal" data-id="${esc(id)}">${t('Διαγραφή φαγητού')}</button>` : ''}</form>`);
 }
 /* ---------- Διάλεξε μέρα ---------- */
-const dayText = (w, i) => { const d = state.weeks[w]?.days?.[i]; return d?.kind === 'left' ? 'Περίσσευμα' : d?.kind ? state.meals[d.meal]?.name || d.text : ''; };
-const dateText = (w, i) => i === 'sweet' ? `γλυκό ${fmt(w)}` : `${SHORT[i]} ${fmt(L.addDays(w, i))}`;
+const dayText = (w, i) => { const d = state.weeks[w]?.days?.[i]; return d?.kind === 'left' ? t('Περίσσευμα') : d?.kind ? state.meals[d.meal]?.name || d.text : ''; };
+const dateText = (w, i) => i === 'sweet' ? t('γλυκό {date}', { date: fmt(w) }) : `${SHORT()[i]} ${fmt(L.addDays(w, i))}`;
 // Οι μέρες δύο εβδομάδων ως κουμπιά. Όσες πέρασαν παραλείπονται.
 function dayPicks(act, first, attrs, skip = () => false) {
   const now = L.weekOf(new Date()), today = L.iso(new Date());
   return [first, L.addDays(first, 7)].map(w => {
-    const rows = DAYS.map((d, i) => L.addDays(w, i) < today && w === now || skip(w, i) ? '' : `<button class="pick" data-act="${act}" data-w="${w}" data-i="${i}" ${attrs}><b>${d} ${fmt(L.addDays(w, i))}</b><span class="soft">${esc(dayText(w, i)) || 'Κενή'}</span></button>`).join('');
-    return rows && `<h2>${w === now ? 'Αυτή η εβδομάδα' : w === L.addDays(now, 7) ? 'Επόμενη εβδομάδα' : `Εβδομάδα ${fmt(w)}`}</h2><div class="rows">${rows}</div>`;
+    const rows = DAYS().map((d, i) => L.addDays(w, i) < today && w === now || skip(w, i) ? '' : `<button class="pick" data-act="${act}" data-w="${w}" data-i="${i}" ${attrs}><b>${d} ${fmt(L.addDays(w, i))}</b><span class="soft">${esc(dayText(w, i)) || t('Κενή')}</span></button>`).join('');
+    return rows && `<h2>${w === now ? t('Αυτή η εβδομάδα') : w === L.addDays(now, 7) ? t('Επόμενη εβδομάδα') : t('Εβδομάδα {date}', { date: fmt(w) })}</h2><div class="rows">${rows}</div>`;
   }).join('');
 }
 function placeSheet(m) {
   const now = L.weekOf(new Date()), id = `data-id="${esc(m.id)}"`;
-  openSheet(head('Αποθηκεύτηκε', 'Θέλεις να μπει στο πρόγραμμα;') + (m.cat === 'sweet'
-    ? `<div class="rows">${[now, L.addDays(now, 7)].map((w, n) => `<button class="pick" data-act="place" data-w="${w}" data-i="sweet" ${id}><b>${n ? 'Επόμενη εβδομάδα' : 'Αυτή η εβδομάδα'}</b><span class="soft">${esc(state.meals[state.weeks[w]?.sweet]?.name) || 'Χωρίς γλυκό'}</span></button>`).join('')}</div>`
-    : dayPicks('place', now, id)) + '<button class="plain" data-act="close" style="margin-top:8px">Όχι τώρα</button>');
+  openSheet(head(t('Αποθηκεύτηκε'), t('Θέλεις να μπει στο πρόγραμμα;')) + (m.cat === 'sweet'
+    ? `<div class="rows">${[now, L.addDays(now, 7)].map((w, n) => `<button class="pick" data-act="place" data-w="${w}" data-i="sweet" ${id}><b>${n ? t('Επόμενη εβδομάδα') : t('Αυτή η εβδομάδα')}</b><span class="soft">${esc(state.meals[state.weeks[w]?.sweet]?.name) || t('Χωρίς γλυκό')}</span></button>`).join('')}</div>`
+    : dayPicks('place', now, id)) + `<button class="plain" data-act="close" style="margin-top:8px">${t('Όχι τώρα')}</button>`);
 }
 /* ---------- Μαγείρεμα ---------- */
 const canCook = m => !!m && !!(m.steps || m.ingredients?.length);
@@ -342,10 +343,10 @@ let wake = null;
 function cookSheet(id, portions) {
   const m = state.meals[id]; if (!canCook(m)) return;
   const sweet = m.cat === 'sweet', f = sweet ? 1 : portions / 2, steps = L.splitItems(m.steps || '');
-  openSheet(head(esc(m.name), sweet ? 'Για όλη τη δόση' : portions === 1 ? 'Για 1 μερίδα' : `Για ${portions} μερίδες`) + recipe(m)
-    + (m.ingredients?.length ? `<h2>Υλικά</h2><div class="rows">${m.ingredients.map(g => `<button class="item" data-act="tick" aria-pressed="false"><span class="box"></span><span class="t">${esc(g.name)}</span><span class="q">${esc(g.qty ? [num(L.roundQty(g.qty * f, g.unit)), g.unit].filter(Boolean).join(' ') : '')}</span></button>`).join('')}</div>` : '')
-    + `<h2>Εκτέλεση</h2>${steps.length ? `<div class="rows steps">${steps.map((s, n) => `<button class="item" data-act="tick" aria-pressed="false"><b>${n + 1}</b><span class="t">${esc(s)}</span></button>`).join('')}</div>` : `<p class="soft">Δεν έχει βήματα ακόμα. ${L.safeUrl(m.url) ? 'Δες τα στη συνταγή ή πρόσθεσέ τα' : 'Πρόσθεσέ τα'} από την επεξεργασία.</p>`}
-    ${m.note ? `<h2>Σημείωση</h2><p>${esc(m.note)}</p>` : ''}<button class="plain" data-act="meal" data-id="${esc(id)}" style="margin-top:8px">Επεξεργασία</button>`);
+  openSheet(head(esc(m.name), sweet ? t('Για όλη τη δόση') : tn(portions, 'Για 1 μερίδα', 'Για {n} μερίδες')) + recipe(m)
+    + (m.ingredients?.length ? `<h2>${t('Υλικά')}</h2><div class="rows">${m.ingredients.map(g => `<button class="item" data-act="tick" aria-pressed="false"><span class="box"></span><span class="t">${esc(g.name)}</span><span class="q">${esc(g.qty ? [num(L.roundQty(g.qty * f, g.unit)), unitText(g.unit, g.qty * f)].filter(Boolean).join(' ') : '')}</span></button>`).join('')}</div>` : '')
+    + `<h2>${t('Εκτέλεση')}</h2>${steps.length ? `<div class="rows steps">${steps.map((s, n) => `<button class="item" data-act="tick" aria-pressed="false"><b>${n + 1}</b><span class="t">${esc(s)}</span></button>`).join('')}</div>` : `<p class="soft">${L.safeUrl(m.url) ? t('Δεν έχει βήματα ακόμα. Δες τα στη συνταγή ή πρόσθεσέ τα από την επεξεργασία.') : t('Δεν έχει βήματα ακόμα. Πρόσθεσέ τα από την επεξεργασία.')}</p>`}
+    ${m.note ? `<h2>${t('Σημείωση')}</h2><p>${esc(m.note)}</p>` : ''}<button class="plain" data-act="meal" data-id="${esc(id)}" style="margin-top:8px">${t('Επεξεργασία')}</button>`);
   // Η οθόνη δεν σβήνει όσο μαγειρεύεις, όπου το υποστηρίζει ο browser.
   navigator.wakeLock?.request('screen').then(w => { sheet.open && $('.steps', sheet) ? (wake?.release(), wake = w) : w.release(); }).catch(() => {});
 }
@@ -358,13 +359,13 @@ function altSheet(i) {
   const meal = slotMeal(i); if (!meal) return;
   const planned = [...Object.values(week()?.days || {}).map(d => d.meal), week()?.sweet].filter(Boolean);
   const own = A.similarMeals(meal, state.meals, planned), srcs = A.activeSources(state.sources);
-  const row = (name, attrs, url) => `<div class="alt">${L.safeUrl(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>` : `<span>${esc(name)}</span>`}<button data-act="altpick" data-i="${i}" ${attrs} aria-label="Βάλε: ${esc(name)}">Βάλε</button></div>`;
-  openSheet(head('Παρόμοια', 'Αντί για ' + esc(meal.name))
-    + (own.length ? `<h2>Από τα δικά σας</h2><div class="rows">${own.map(m => row(m.name, `data-id="${esc(m.id)}"`, m.url)).join('')}</div>` : '')
-    + srcs.map(s => `<h2>${esc(s.name)}</h2><div class="rows">${A.similarFrom(s, meal).map(r => row(r.t, `data-src="${esc(s.id)}" data-u="${esc(r.u)}"`, r.u)).join('')}<a class="pick more" href="${esc(A.searchUrl(s, meal))}" target="_blank" rel="noopener noreferrer">${link}Ψάξε στο ${esc(s.domain)}</a></div>`).join('')
-    + (srcs.length ? '' : '<p class="empty">Καμία ενεργή πηγή. Ενεργοποίησε κάποια από τις Ρυθμίσεις.</p>')
-    + `<h2>Βρήκες κάτι άλλο;</h2><form data-form="found" data-i="${i}"><label>Όνομα<input name="name" required autocomplete="off"></label><label>Link<input name="url" type="url" inputmode="url" placeholder="https://" required autocomplete="off"></label><button class="primary">Βάλε το στο πρόγραμμα</button></form>
-    <button class="plain" data-act="settings" style="margin-top:8px">Διαχείριση πηγών</button>`);
+  const row = (name, attrs, url) => `<div class="alt">${L.safeUrl(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>` : `<span>${esc(name)}</span>`}<button data-act="altpick" data-i="${i}" ${attrs} aria-label="${t('Βάλε: {name}', { name: esc(name) })}">${t('Βάλε')}</button></div>`;
+  openSheet(head(t('Παρόμοια'), t('Αντί για {name}', { name: esc(meal.name) }))
+    + (own.length ? `<h2>${t('Από τα δικά σας')}</h2><div class="rows">${own.map(m => row(m.name, `data-id="${esc(m.id)}"`, m.url)).join('')}</div>` : '')
+    + srcs.map(s => `<h2>${esc(s.name)}</h2><div class="rows">${A.similarFrom(s, meal).map(r => row(r.t, `data-src="${esc(s.id)}" data-u="${esc(r.u)}"`, r.u)).join('')}<a class="pick more" href="${esc(A.searchUrl(s, meal))}" target="_blank" rel="noopener noreferrer">${link}${t('Ψάξε στο {site}', { site: esc(s.domain) })}</a></div>`).join('')
+    + (srcs.length ? '' : `<p class="empty">${t('Καμία ενεργή πηγή. Ενεργοποίησε κάποια από τις Ρυθμίσεις.')}</p>`)
+    + `<h2>${t('Βρήκες κάτι άλλο;')}</h2><form data-form="found" data-i="${i}"><label>${t('Όνομα')}<input name="name" required autocomplete="off"></label><label>Link<input name="url" type="url" inputmode="url" placeholder="https://" required autocomplete="off"></label><button class="primary">${t('Βάλε το στο πρόγραμμα')}</button></form>
+    <button class="plain" data-act="settings" style="margin-top:8px">${t('Διαχείριση πηγών')}</button>`);
 }
 // Νέο φαγητό από link: μπαίνει στη συλλογή και στη θέση του παλιού, και ζητάμε τα υλικά του.
 function useFound(i, name, url, cat) {
@@ -373,34 +374,35 @@ function useFound(i, name, url, cat) {
   if (!have) store.set('meals', m.id, m);
   setSlot(i, m);
   if (m.ingredients?.length) { sheet.close(); return; }
-  delArmed = false; mealSheet(m.id); toast('Μπήκε. Πρόσθεσε τα υλικά για τα ψώνια.');
+  delArmed = false; mealSheet(m.id); toast(t('Μπήκε. Πρόσθεσε τα υλικά για τα ψώνια.'));
 }
 function sweetSheet() {
   const cur = week()?.sweet;
-  openSheet(head('Γλυκό της εβδομάδας') + (canCook(state.meals[cur]) ? `<button class="primary" data-act="cook" data-id="${esc(cur)}" style="margin-bottom:8px">Φτιάξε το</button>` : '') + recipe(state.meals[cur]) + (state.meals[cur] ? '<button class="plain" data-act="alt" data-i="sweet">Δεν θέλω αυτό, δείξε παρόμοια</button>' : '') + `<div class="rows">${Object.values(state.meals).filter(m => m.cat === 'sweet').map(m => `<button class="pick" data-act="sweet" data-id="${esc(m.id)}" aria-current="${cur === m.id}"><b>${esc(m.name)}</b><span class="soft">${esc(m.note)}</span></button>`).join('') || '<p class="empty">Πρόσθεσε γλυκά από τα Φαγητά.</p>'}</div>
-    ${cur ? '<button class="plain danger" data-act="sweet" data-id="">Χωρίς γλυκό</button>' : ''}`);
+  openSheet(head(t('Γλυκό της εβδομάδας')) + (canCook(state.meals[cur]) ? `<button class="primary" data-act="cook" data-id="${esc(cur)}" style="margin-bottom:8px">${t('Φτιάξε το')}</button>` : '') + recipe(state.meals[cur]) + (state.meals[cur] ? `<button class="plain" data-act="alt" data-i="sweet">${t('Δεν θέλω αυτό, δείξε παρόμοια')}</button>` : '') + `<div class="rows">${Object.values(state.meals).filter(m => m.cat === 'sweet').map(m => `<button class="pick" data-act="sweet" data-id="${esc(m.id)}" aria-current="${cur === m.id}"><b>${esc(m.name)}</b><span class="soft">${esc(m.note)}</span></button>`).join('') || `<p class="empty">${t('Πρόσθεσε γλυκά από τα Φαγητά.')}</p>`}</div>
+    ${cur ? `<button class="plain danger" data-act="sweet" data-id="">${t('Χωρίς γλυκό')}</button>` : ''}`);
 }
 function settingsSheet() {
-  const s = settings(), o = { ...Object.fromEntries(DAY_CATS.map(c => [c, CATS[c]])), mix: MIX, left: 'Περίσσευμα', none: 'Ελεύθερη μέρα' };
+  const s = settings(), o = { ...Object.fromEntries(DAY_CATS.map(c => [c, t(CATS[c])])), mix: MIX(), left: t('Περίσσευμα'), none: t('Ελεύθερη μέρα') };
   const k = Look.get();
-  openSheet(head('Ρυθμίσεις') + `<h2 style="margin-top:0">Εμφάνιση</h2>
-    <div class="seg" role="group" aria-label="Θέμα">${[['auto', 'Αυτόματο'], ['light', 'Φωτεινό'], ['dark', 'Σκούρο']].map(([v, l]) => `<button data-act="look" data-theme-v="${v}" aria-pressed="${k.theme === v}">${l}</button>`).join('')}</div>
-    <div class="swatches" role="group" aria-label="Χρώμα">${Object.entries(Look.ACCENTS).map(([v, a]) => `<button data-act="look" data-accent-v="${v}" aria-pressed="${k.accent === v}" style="--s:${a.fill};--o:${a.on}"><i></i>${a.label}</button>`).join('')}</div>
-    <p class="soft">Ισχύει μόνο σε αυτό το κινητό.</p>
-    <h2>Μερίδες</h2><div class="rows"><div class="step"><span>Μερίδες ανά γεύμα</span><button data-act="por" data-d="-1" aria-label="Λιγότερες">−</button><b>${s.portions}</b><button data-act="por" data-d="1" aria-label="Περισσότερες">+</button></div></div>
-    <h2>Τι τρώμε κάθε μέρα</h2><p class="soft" style="margin-bottom:8px">Από εδώ βγαίνουν οι προτάσεις για τις κενές μέρες.</p>
-    <div class="rows">${DAYS.map((d, i) => `<label class="tpl">${d}<select data-tpl="${i}">${Object.entries(o).map(([k, l]) => `<option value="${k}"${s.template[i] === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`).join('')}</div>
-    <h2>Πηγές συνταγών</h2><p class="soft" style="margin-bottom:8px">Από εδώ βγαίνουν οι παρόμοιες συνταγές.</p>
-    <div class="rows">${Object.values(state.sources).sort((a, b) => (a.at || 0) - (b.at || 0)).map(x => `<div class="src"><button class="sw" role="switch" aria-checked="${!!x.on}" data-act="srcon" data-id="${esc(x.id)}"><span class="t">${esc(x.name)}<small>${esc(x.domain)}${x.recipes?.length ? `, ${x.recipes.length} συνταγές` : ', μόνο αναζήτηση'}</small></span><i></i></button><button class="icon" data-act="srcdel" data-id="${esc(x.id)}" aria-label="Αφαίρεση: ${esc(x.name)}">${I.x}</button></div>`).join('') || '<p class="empty">Καμία πηγή</p>'}</div>
-    <form class="add" data-form="source" style="margin-top:10px"><input name="site" aria-label="Διεύθυνση νέας πηγής" placeholder="π.χ. cookpad.com" inputmode="url" autocapitalize="off" autocomplete="off"><button class="primary">Πρόσθεσε</button></form>
-    <h2>Ανάγνωση συνταγών με AI</h2><p class="soft" style="margin-bottom:8px">Διαβάζει τα υλικά όταν κοινοποιείς μια συνταγή. Θέλει ένα δωρεάν κλειδί από το <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>.</p>
-    <form class="add" data-form="aikey"><input name="key" type="password" aria-label="Κλειδί AI" placeholder="${s.aiKey ? 'Αποθηκευμένο ✓' : 'Επικόλλησε το κλειδί'}" autocomplete="off"><button class="primary">Βάλε</button></form>
-    ${synced ? `<h2>Google Calendar</h2><div class="rows"><button class="pick" data-act="calset"><b>${settings().cal ? esc(settings().cal.name) : 'Διάλεξε ημερολόγιο'}</b><span class="soft">${settings().cal ? 'Πάτησε για να το αλλάξεις' : 'Για να στέλνεις εκεί την εβδομάδα'}</span></button></div>` : ''}
-    <h2>Αντίγραφο ασφαλείας</h2><p class="soft">Όλα τα δεδομένα σας σε ένα αρχείο, χωρίς το κλειδί AI.</p>
-    <button class="plain" data-act="backup">Κατέβασε αντίγραφο</button><label class="plain filebtn"><input type="file" accept=".json,application/json" data-file="restore">Επαναφορά από αρχείο</label>
-    <p class="soft" style="margin:18px 0 4px">${synced ? 'Το πρόγραμμα είναι κοινό για εσάς τους δύο.' : 'Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Ο συγχρονισμός ενεργοποιείται με το Firebase.'}</p>
-    <p class="soft">Έκδοση ${VERSION}${android ? `, Android app ${android}` : ''}</p>
-    ${synced ? '<button class="plain" data-act="logout">Αποσύνδεση</button>' : ''}`);
+  openSheet(head(t('Ρυθμίσεις')) + `<h2 style="margin-top:0">${t('Εμφάνιση')}</h2>
+    <div class="seg" role="group" aria-label="${t('Θέμα')}">${[['auto', t('Αυτόματο')], ['light', t('Φωτεινό')], ['dark', t('Σκούρο')]].map(([v, l]) => `<button data-act="look" data-theme-v="${v}" aria-pressed="${k.theme === v}">${l}</button>`).join('')}</div>
+    <div class="swatches" role="group" aria-label="${t('Χρώμα')}">${Object.entries(Look.ACCENTS).map(([v, a]) => `<button data-act="look" data-accent-v="${v}" aria-pressed="${k.accent === v}" style="--s:${a.fill};--o:${a.on}"><i></i>${t(a.label)}</button>`).join('')}</div>
+    <p class="soft" style="margin:14px 0 6px">${t('Γλώσσα')}</p><div class="seg" role="group" aria-label="${t('Γλώσσα')}">${[['auto', t('Αυτόματα')], ['el', 'Ελληνικά'], ['en', 'English']].map(([v, l]) => `<button data-act="lang" data-v="${v}" aria-pressed="${langChoice() === v}">${l}</button>`).join('')}</div>
+    <p class="soft" style="margin-top:8px">${t('Ισχύει μόνο σε αυτό το κινητό.')}</p>
+    <h2>${t('Μερίδες')}</h2><div class="rows"><div class="step"><span>${t('Μερίδες ανά γεύμα')}</span><button data-act="por" data-d="-1" aria-label="${t('Λιγότερες')}">−</button><b>${s.portions}</b><button data-act="por" data-d="1" aria-label="${t('Περισσότερες')}">+</button></div></div>
+    <h2>${t('Τι τρώμε κάθε μέρα')}</h2><p class="soft" style="margin-bottom:8px">${t('Από εδώ βγαίνουν οι προτάσεις για τις κενές μέρες.')}</p>
+    <div class="rows">${DAYS().map((d, i) => `<label class="tpl">${d}<select data-tpl="${i}">${Object.entries(o).map(([k, l]) => `<option value="${k}"${s.template[i] === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`).join('')}</div>
+    <h2>${t('Πηγές συνταγών')}</h2><p class="soft" style="margin-bottom:8px">${t('Από εδώ βγαίνουν οι παρόμοιες συνταγές.')}</p>
+    <div class="rows">${Object.values(state.sources).sort((a, b) => (a.at || 0) - (b.at || 0)).map(x => `<div class="src"><button class="sw" role="switch" aria-checked="${!!x.on}" data-act="srcon" data-id="${esc(x.id)}"><span class="t">${esc(x.name)}<small>${esc(x.domain)}${x.recipes?.length ? ', ' + tn(x.recipes.length, '1 συνταγή', '{n} συνταγές') : ', ' + t('μόνο αναζήτηση')}</small></span><i></i></button><button class="icon" data-act="srcdel" data-id="${esc(x.id)}" aria-label="${t('Αφαίρεση: {name}', { name: esc(x.name) })}">${I.x}</button></div>`).join('') || `<p class="empty">${t('Καμία πηγή')}</p>`}</div>
+    <form class="add" data-form="source" style="margin-top:10px"><input name="site" aria-label="${t('Διεύθυνση νέας πηγής')}" placeholder="${t('π.χ. cookpad.com')}" inputmode="url" autocapitalize="off" autocomplete="off"><button class="primary">${t('Πρόσθεσε')}</button></form>
+    <h2>${t('Ανάγνωση συνταγών με AI')}</h2><p class="soft" style="margin-bottom:8px">${t('Διαβάζει τα υλικά όταν κοινοποιείς μια συνταγή. Θέλει ένα δωρεάν κλειδί από το {link}.', { link: '<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>' })}</p>
+    <form class="add" data-form="aikey"><input name="key" type="password" aria-label="${t('Κλειδί AI')}" placeholder="${s.aiKey ? t('Αποθηκευμένο ✓') : t('Επικόλλησε το κλειδί')}" autocomplete="off"><button class="primary">${t('Βάλε')}</button></form>
+    ${synced ? `<h2>Google Calendar</h2><div class="rows"><button class="pick" data-act="calset"><b>${settings().cal ? esc(settings().cal.name) : t('Διάλεξε ημερολόγιο')}</b><span class="soft">${settings().cal ? t('Πάτησε για να το αλλάξεις') : t('Για να στέλνεις εκεί την εβδομάδα')}</span></button></div>` : ''}
+    <h2>${t('Αντίγραφο ασφαλείας')}</h2><p class="soft">${t('Όλα τα δεδομένα σας σε ένα αρχείο, χωρίς το κλειδί AI.')}</p>
+    <button class="plain" data-act="backup">${t('Κατέβασε αντίγραφο')}</button><label class="plain filebtn"><input type="file" accept=".json,application/json" data-file="restore">${t('Επαναφορά από αρχείο')}</label>
+    <p class="soft" style="margin:18px 0 4px">${synced ? t('Το πρόγραμμα είναι κοινό για εσάς τους δύο.') : t('Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Ο συγχρονισμός ενεργοποιείται με το Firebase.')}</p>
+    <p class="soft">${t('Έκδοση {v}', { v: VERSION })}${android ? `, Android app ${android}` : ''}</p>
+    ${synced ? `<button class="plain" data-act="logout">${t('Αποσύνδεση')}</button>` : ''}`);
 }
 
 /* ---------- Ενέργειες ---------- */
@@ -411,7 +413,7 @@ const acts = {
     const m = state.meals[id], old = state.weeks[w]?.days?.[i], oldSweet = state.weeks[w]?.sweet || ''; if (!m) return;
     i === 'sweet' ? store.set('weeks', w, { sweet: id }) : setDay(i, L.mealDay(m), w);
     sheet.close(); weekId = w; tab = 'week'; render();
-    toast(`Μπήκε: ${dateText(w, i)}`, 0, () => i === 'sweet' ? store.set('weeks', w, { sweet: oldSweet }) : setDay(i, old || EMPTY, w));
+    toast(t('Μπήκε: {what}', { what: dateText(w, i) }), 0, () => i === 'sweet' ? store.set('weeks', w, { sweet: oldSweet }) : setDay(i, old || EMPTY, w));
   },
   prev() { weekId = L.addDays(weekId, -7); render(); },
   next() { weekId = L.addDays(weekId, 7); render(); },
@@ -420,13 +422,13 @@ const acts = {
   fill() {
     const days = L.fillWeek({ week: week(), template: settings().template, meals: state.meals, weeks: state.weeks, weekId });
     if (Object.keys(days).length) store.set('weeks', weekId, { days });
-    else toast('Δεν υπάρχει κάτι να προτείνω για τις κενές μέρες.');
+    else toast(t('Δεν υπάρχει κάτι να προτείνω για τις κενές μέρες.'));
   },
   swap({ i }) {
     const d = week()?.days?.[i], cat = state.meals[d?.meal]?.cat || settings().template[i];
     const exclude = Object.values(week()?.days || {}).map(x => x.meal).filter(Boolean);
     const m = L.suggest(cat, { meals: state.meals, weeks: state.weeks, weekId, exclude });
-    m ? setDay(i, L.mealDay(m)) : toast('Δεν υπάρχει άλλο φαγητό σε αυτή την κατηγορία.');
+    m ? setDay(i, L.mealDay(m)) : toast(t('Δεν υπάρχει άλλο φαγητό σε αυτή την κατηγορία.'));
   },
   day({ i }) { daySheet(+i); },
   daycat({ i, c }) { daySheet(+i, c); },
@@ -437,12 +439,12 @@ const acts = {
     $('.step b', sheet).textContent = n;
   },
   move({ i }) {
-    openSheet(head('Μετακίνηση', `${esc(dayText(weekId, i))}, ${DAYS[i]}`) + '<p class="soft">Αν η μέρα έχει ήδη κάτι, αλλάζουν θέση.</p>' + dayPicks('moveto', weekId, `data-from="${i}"`, (w, j) => w === weekId && j === +i));
+    openSheet(head(t('Μετακίνηση'), `${esc(dayText(weekId, i))}, ${DAYS()[i]}`) + `<p class="soft">${t('Αν η μέρα έχει ήδη κάτι, αλλάζουν θέση.')}</p>` + dayPicks('moveto', weekId, `data-from="${i}"`, (w, j) => w === weekId && j === +i));
   },
   moveto({ w, i, from }) {
     const src = weekId, a = L.dish(week().days[from]), b = L.dish(state.weeks[w]?.days?.[i]);
     const put = (x, y) => src === w ? store.set('weeks', w, { days: { [from]: x, [i]: y } }) : (setDay(from, x, src), setDay(i, y, w));
-    put(b, a); sheet.close(); toast(`Πήγε: ${dateText(w, i)}`, 0, () => put(a, b));
+    put(b, a); sheet.close(); toast(t('Πήγε: {what}', { what: dateText(w, i) }), 0, () => put(a, b));
   },
   left({ i }) { setDay(i, L.leftDay); sheet.close(); },
   alt({ i }) { altSheet(i); },
@@ -452,36 +454,36 @@ const acts = {
   },
   parse() {
     const n = parseFloat($('#pn').value.replace(',', '.')), sweet = $('[name=cat]', sheet).value === 'sweet';
-    if (!sweet && !(n > 0)) return toast('Γράψε για πόσες μερίδες είναι.');
+    if (!sweet && !(n > 0)) return toast(t('Γράψε για πόσες μερίδες είναι.'));
     const got = A.parseIngredients($('#ptext').value, n || 2, known(), sweet ? 1 : 2 / n);
-    if (!got.length) return toast('Δεν βρήκα υλικά στο κείμενο.');
+    if (!got.length) return toast(t('Δεν βρήκα υλικά στο κείμενο.'));
     for (const r of sheet.querySelectorAll('.ing')) if (!$('.n', r).value.trim()) r.remove();
     $('#ings').insertAdjacentHTML('beforeend', got.map(ingRow).join('')); $('#ptext').value = '';
-    toast(`Μπήκαν ${got.length} υλικά. Έλεγξέ τα και πάτησε Αποθήκευση.`);
+    toast(tn(got.length, 'Μπήκε 1 υλικό. Έλεγξέ το και πάτησε Αποθήκευση.', 'Μπήκαν {n} υλικά. Έλεγξέ τα και πάτησε Αποθήκευση.'));
   },
   srcon({ id }, b) { const on = !state.sources[id].on; store.set('sources', id, { on }); b.setAttribute('aria-checked', on); },
   srcdel({ id }, b) {
     const old = state.sources[id]; store.del('sources', id); b.closest('.src').remove();
-    toast(`Αφαιρέθηκε: ${old.name}`, 0, () => { store.set('sources', id, old); if ($('.src', sheet)) { const y = sheet.scrollTop; settingsSheet(); sheet.scrollTop = y; } });
+    toast(t('Αφαιρέθηκε: {name}', { name: old.name }), 0, () => { store.set('sources', id, old); if ($('.src', sheet)) { const y = sheet.scrollTop; settingsSheet(); sheet.scrollTop = y; } });
   },
   sweets: sweetSheet,
   sweet({ id }) {
     const wk = weekId, old = week()?.sweet; store.set('weeks', wk, { sweet: id }); sheet.close();
-    if (!id) toast('Αφαιρέθηκε το γλυκό', 0, () => store.set('weeks', wk, { sweet: old }));
+    if (!id) toast(t('Αφαιρέθηκε το γλυκό'), 0, () => store.set('weeks', wk, { sweet: old }));
   },
   async share() {
     const left = list().filter(i => !i.done && !i.home).map(i => `${i.name} ${qtyText(i)}`.trim());
     const text = [...Object.values(state.extras).filter(e => !e.done).map(e => e.name), ...left].join('\n');
-    if (!text) return toast('Δεν λείπει τίποτα.');
-    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Αντιγράφηκε'); } }
-    catch (e) { if (e.name !== 'AbortError') toast('Η κοινοποίηση απέτυχε.'); }
+    if (!text) return toast(t('Δεν λείπει τίποτα.'));
+    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast(t('Αντιγράφηκε')); } }
+    catch (e) { if (e.name !== 'AbortError') toast(t('Η κοινοποίηση απέτυχε.')); }
   },
-  cleard({ i }) { const wk = weekId, old = week().days[i]; setDay(i, EMPTY); sheet.close(); toast('Η μέρα άδειασε', 0, () => setDay(i, old, wk)); },
+  cleard({ i }) { const wk = weekId, old = week().days[i]; setDay(i, EMPTY); sheet.close(); toast(t('Η μέρα άδειασε'), 0, () => setDay(i, old, wk)); },
   check({ id }) { const it = list().find(x => x.key === id); if (it) store.set('weeks', weekId, { checked: Object.fromEntries(it.parts.map(p => [id + '|' + p.unit, it.done ? false : p.qty])) }); },
   ranout({ id }) {
     const wk = weekId, it = list().find(x => x.key === id); if (!it) return;
     const put = on => store.set('weeks', wk, { need: { [id]: on }, checked: Object.fromEntries(it.parts.map(p => [id + '|' + p.unit, false])) });
-    put(true); toast(`Μπήκε στα ψώνια: ${it.name}`, 0, () => put(false));
+    put(true); toast(t('Μπήκε στα ψώνια: {name}', { name: it.name }), 0, () => put(false));
   },
   staples: staplesSheet,
   staple({ id, name }, b) {
@@ -493,28 +495,28 @@ const acts = {
   extra({ id }) { store.set('extras', id, { done: !state.extras[id].done }); },
   clean() {
     const old = Object.entries(state.extras).filter(([, e]) => e.done); for (const [id] of old) store.del('extras', id);
-    toast(old.length === 1 ? 'Σβήστηκε 1 είδος' : `Σβήστηκαν ${old.length} είδη`, 0, () => old.forEach(([id, e]) => store.set('extras', id, e)));
+    toast(tn(old.length, 'Σβήστηκε 1 είδος', 'Σβήστηκαν {n} είδη'), 0, () => old.forEach(([id, e]) => store.set('extras', id, e)));
   },
   cook({ id, i }) { cookSheet(id, i == null ? settings().portions : L.portionsFor(week(), +i, state.meals, settings().portions)); },
   tick(_, b) { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); },
   async reread() {
-    const f = $('[data-form=meal]', sheet), m = readForm(f), id = f.dataset.id, mine = ++reading; let r = null, why = 'Δεν μπόρεσα να διαβάσω τη συνταγή από το link.';
-    if (!m.url) return toast('Γράψε πρώτα το link της συνταγής.');
-    openSheet(head('Διαβάζω τη συνταγή…', esc(m.name)) + '<progress class="busy" aria-label="Ανάγνωση"></progress>');
-    try { r = await R.readRecipe(settings().aiKey, R.fromText({ title: m.name, url: m.url })); } catch (e) { why = AI_ERR[e.code] || why; }
+    const f = $('[data-form=meal]', sheet), m = readForm(f), id = f.dataset.id, mine = ++reading; let r = null, why = t('Δεν μπόρεσα να διαβάσω τη συνταγή από το link.');
+    if (!m.url) return toast(t('Γράψε πρώτα το link της συνταγής.'));
+    openSheet(head(t('Διαβάζω τη συνταγή…'), esc(m.name)) + `<progress class="busy" aria-label="${t('Ανάγνωση')}"></progress>`);
+    try { r = await R.readRecipe(settings().aiKey, R.fromText({ title: m.name, url: m.url })); } catch (e) { why = AI_ERR()[e.code] || why; }
     if (mine !== reading || !sheet.open) return;
     delArmed = false; mealSheet(id, r ? { ...m, steps: m.steps || r.steps, ingredients: m.ingredients.length ? m.ingredients : r.ingredients } : m);
-    toast(r ? 'Έλεγξέ την και πάτησε Αποθήκευση.' : why, 6000);
+    toast(r ? t('Έλεγξέ την και πάτησε Αποθήκευση.') : why, 6000);
   },
   backup() {
     const a = document.createElement('a'), url = URL.createObjectURL(new Blob([B.makeBackup(state)], { type: 'application/json' }));
     a.href = url; a.download = `weekly-cooking-${L.iso(new Date())}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60e3);
-    toast('Το αντίγραφο πήγε στις λήψεις σου.');
+    toast(t('Το αντίγραφο πήγε στις λήψεις σου.'));
   },
   async restore() {
     const next = restoring, old = structuredClone(Object.fromEntries(B.COLS.map(c => [c, state[c]]))); restoring = null; if (!next) return;
     if (old.settings.main?.aiKey) next.settings.main.aiKey = old.settings.main.aiKey;
-    await store.replace(next); sheet.close(); toast('Τα δεδομένα επανήλθαν', 0, () => store.replace(old));
+    await store.replace(next); sheet.close(); toast(t('Τα δεδομένα επανήλθαν'), 0, () => store.replace(old));
   },
   meal({ id }) { delArmed = false; mealSheet(id); },
   adding() { $('#ings').insertAdjacentHTML('beforeend', ingRow()); $('#ings').lastElementChild.querySelector('.n').focus(); },
@@ -522,10 +524,10 @@ const acts = {
   delmeal({ id }, b) {
     if (!delArmed) {
       const at = L.plannedIn(state.weeks, id, L.weekOf(new Date())).map(x => dateText(x.w, x.i));
-      delArmed = true; b.textContent = at.length ? `Είναι στο πρόγραμμα (${at.join(', ')}). Πάτησε ξανά για διαγραφή` : 'Πάτησε ξανά για διαγραφή'; return;
+      delArmed = true; b.textContent = at.length ? t('Είναι στο πρόγραμμα ({days}). Πάτησε ξανά για διαγραφή', { days: at.join(', ') }) : t('Πάτησε ξανά για διαγραφή'); return;
     }
     const old = state.meals[id]; store.del('meals', id); sheet.close();
-    toast(`Διαγράφηκε: ${old.name}`, 0, () => store.set('meals', id, old));
+    toast(t('Διαγράφηκε: {name}', { name: old.name }), 0, () => store.set('meals', id, old));
   },
   por({ d }) { store.set('settings', 'main', { portions: Math.min(12, Math.max(1, settings().portions + +d)) }); settingsSheet(); },
   look({ themeV, accentV }) {
@@ -533,14 +535,18 @@ const acts = {
     const k = Look.get();
     for (const b of sheet.querySelectorAll('[data-act=look]')) b.setAttribute('aria-pressed', String(b.dataset.themeV ? b.dataset.themeV === k.theme : b.dataset.accentV === k.accent));
   },
+  lang({ v }) {
+    applyLang(v); render();
+    const y = sheet.scrollTop; settingsSheet(); sheet.scrollTop = y; $(`[data-act=lang][data-v=${v}]`, sheet).focus({ preventScroll: true });
+  },
   async login(_, b) {
     $('#lerr').textContent = ''; b.disabled = true;
     try { await store.login(); }
     catch (e) {
       const quiet = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code);
-      const why = { 'auth/popup-blocked': 'Ο browser μπλόκαρε το παράθυρο της Google. Επίτρεψέ το και ξαναπροσπάθησε.', 'auth/network-request-failed': 'Δεν υπάρχει σύνδεση στο internet.',
-        'auth/unauthorized-domain': 'Αυτή η διεύθυνση δεν είναι στα Authorized domains του Firebase.', 'auth/operation-not-allowed': 'Η σύνδεση με Google δεν είναι ενεργή στο Firebase.' };
-      if (!quiet && $('#lerr')) $('#lerr').textContent = why[e.code] || `Η σύνδεση απέτυχε (${e.code || e.message}).`;
+      const why = { 'auth/popup-blocked': t('Ο browser μπλόκαρε το παράθυρο της Google. Επίτρεψέ το και ξαναπροσπάθησε.'), 'auth/network-request-failed': t('Δεν υπάρχει σύνδεση στο internet.'),
+        'auth/unauthorized-domain': t('Αυτή η διεύθυνση δεν είναι στα Authorized domains του Firebase.'), 'auth/operation-not-allowed': t('Η σύνδεση με Google δεν είναι ενεργή στο Firebase.') };
+      if (!quiet && $('#lerr')) $('#lerr').textContent = why[e.code] || t('Η σύνδεση απέτυχε ({code}).', { code: e.code || e.message });
     }
     b.disabled = false;
   },
@@ -548,7 +554,7 @@ const acts = {
   calset() { withCalendar(api => calSheet(api, false)); },
   calpick({ id, name, send }) {
     store.set('settings', 'main', { cal: { id, name } }); state.settings.main = { ...state.settings.main, cal: { id, name } };
-    sheet.close(); if (send) withCalendar(sendWeek); else toast(`Τα γεύματα θα πηγαίνουν στο «${name}».`);
+    sheet.close(); if (send) withCalendar(sendWeek); else toast(t('Τα γεύματα θα πηγαίνουν στο «{name}».', { name }));
   },
   async other() { await store.logout(); },
   async logout() { sheet.close(); await store.logout(); },
@@ -575,21 +581,21 @@ document.addEventListener('paste', e => {
   const parts = L.splitItems(e.clipboardData.getData('text')); if (parts.length < 2) return;
   e.preventDefault();
   parts.forEach((name, i) => store.set('extras', uid(), { name, done: false, at: Date.now() + i }));
-  toast(`Μπήκαν ${parts.length} είδη`);
+  toast(t('Μπήκαν {n} είδη', { n: parts.length }));
 });
 let restoring = null;
 const files = {
   async photo(file) {
-    let image; try { image = await shrink(file); } catch { return toast('Αυτή η εικόνα δεν ανοίγει. Δοκίμασε screenshot ή JPG.'); }
+    let image; try { image = await shrink(file); } catch { return toast(t('Αυτή η εικόνα δεν ανοίγει. Δοκίμασε screenshot ή JPG.')); }
     addShared(R.fromText({ image }));
   },
   async restore(file) {
-    let r; try { if (file.size > 20e6) throw new Error('Το αρχείο είναι πολύ μεγάλο.'); r = B.readBackup(await file.text()); } catch (e) { return toast(e.message, 7000); }
+    let r; try { if (file.size > 20e6) throw new Error(t('Το αρχείο είναι πολύ μεγάλο.')); r = B.readBackup(await file.text()); } catch (e) { return toast(e.message, 7000); }
     restoring = r.data; const n = (x, c) => Object.keys(x[c]).length;
-    openSheet(head('Επαναφορά', isNaN(r.at) ? '' : 'Αντίγραφο από ' + r.at.toLocaleDateString('el-GR', { day: 'numeric', month: 'long', year: 'numeric' }))
-      + `<div class="rows">${[['meals', 'Φαγητά'], ['weeks', 'Εβδομάδες'], ['extras', 'Επιπλέον είδη'], ['sources', 'Πηγές']].map(([c, l]) => `<div class="step"><span>${l}</span><span class="soft">έχετε ${n(state, c)}, θα γίνουν ${n(r.data, c)}</span></div>`).join('')}</div>
-      <p style="margin:14px 0">Ό,τι έχετε τώρα θα αντικατασταθεί, και στα δύο κινητά. Το κλειδί AI μένει όπως είναι.</p>${r.lost ? `<p class="danger" style="margin-bottom:14px">${r.lost} στοιχεία του αρχείου δεν διαβάζονται και θα λείπουν.</p>` : ''}
-      <button class="primary" data-act="restore">Αντικατάστησέ τα</button><button class="plain" data-act="close">Άκυρο</button>`);
+    openSheet(head(t('Επαναφορά'), isNaN(r.at) ? '' : t('Αντίγραφο από {date}', { date: r.at.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) }))
+      + `<div class="rows">${[['meals', t('Φαγητά')], ['weeks', t('Εβδομάδες')], ['extras', t('Επιπλέον είδη')], ['sources', t('Πηγές')]].map(([c, l]) => `<div class="step"><span>${l}</span><span class="soft">${t('έχετε {now}, θα γίνουν {then}', { now: n(state, c), then: n(r.data, c) })}</span></div>`).join('')}</div>
+      <p style="margin:14px 0">${t('Ό,τι έχετε τώρα θα αντικατασταθεί, και στα δύο κινητά. Το κλειδί AI μένει όπως είναι.')}</p>${r.lost ? `<p class="danger" style="margin-bottom:14px">${tn(r.lost, '1 στοιχείο του αρχείου δεν διαβάζεται και θα λείπει.', '{n} στοιχεία του αρχείου δεν διαβάζονται και θα λείπουν.')}</p>` : ''}
+      <button class="primary" data-act="restore">${t('Αντικατάστησέ τα')}</button><button class="plain" data-act="close">${t('Άκυρο')}</button>`);
   },
 };
 // Μικραίνει τη φωτογραφία πριν σταλεί στο AI.
@@ -613,25 +619,25 @@ const forms = {
   meal(f) {
     const m = readForm(f); if (!m.name) return;
     store.set('meals', m.id, m);
-    if (f.dataset.id) { sheet.close(); toast('Αποθηκεύτηκε'); } else placeSheet(m);
+    if (f.dataset.id) { sheet.close(); toast(t('Αποθηκεύτηκε')); } else placeSheet(m);
   },
   found(f) {
     const name = f.elements.name.value.trim(), url = L.safeUrl(f.elements.url.value.trim()), i = f.dataset.i;
-    if (!name || !url) return toast('Γράψε όνομα και link που αρχίζει με https://');
+    if (!name || !url) return toast(t('Γράψε όνομα και link που αρχίζει με https://'));
     useFound(i, name, url, slotMeal(i)?.cat || 'batch');
   },
   link(f) {
-    const s = R.fromText({ text: f.elements.link.value }); if (!s.url && s.text.length < 20) return toast('Επικόλλησε ένα link που αρχίζει με https://');
+    const s = R.fromText({ text: f.elements.link.value }); if (!s.url && s.text.length < 20) return toast(t('Επικόλλησε ένα link που αρχίζει με https://'));
     f.reset(); addShared(s);
   },
   aikey(f) {
-    const v = f.elements.key.value.trim(); if (v && !/^[\w.-]{20,200}$/.test(v)) return toast('Αυτό δεν μοιάζει με κλειδί. Αντίγραψέ το ολόκληρο.');
-    store.set('settings', 'main', { aiKey: v }); f.reset(); f.elements.key.placeholder = v ? 'Αποθηκευμένο ✓' : 'Επικόλλησε το κλειδί'; toast(v ? 'Το κλειδί αποθηκεύτηκε.' : 'Το κλειδί αφαιρέθηκε.');
+    const v = f.elements.key.value.trim(); if (v && !/^[\w.-]{20,200}$/.test(v)) return toast(t('Αυτό δεν μοιάζει με κλειδί. Αντίγραψέ το ολόκληρο.'));
+    store.set('settings', 'main', { aiKey: v }); f.reset(); f.elements.key.placeholder = v ? t('Αποθηκευμένο ✓') : t('Επικόλλησε το κλειδί'); toast(v ? t('Το κλειδί αποθηκεύτηκε.') : t('Το κλειδί αφαιρέθηκε.'));
   },
   source(f) {
     const domain = A.toDomain(f.elements.site.value);
-    if (!domain) return toast('Γράψε τη διεύθυνση ενός site, π.χ. cookpad.com');
-    if (Object.values(state.sources).some(x => x.domain === domain)) return toast('Υπάρχει ήδη αυτή η πηγή.');
+    if (!domain) return toast(t('Γράψε τη διεύθυνση ενός site, π.χ. cookpad.com'));
+    if (Object.values(state.sources).some(x => x.domain === domain)) return toast(t('Υπάρχει ήδη αυτή η πηγή.'));
     // Αν είναι μία από τις αρχικές που είχε αφαιρεθεί, επιστρέφει με τον κατάλογό της.
     const base = SOURCES.find(x => x.domain === domain) || { id: uid(), name: domain, domain, recipes: [] };
     store.set('sources', base.id, { ...base, on: true, at: Date.now() });
@@ -647,15 +653,24 @@ document.addEventListener('visibilitychange', () => {
   day = now; weekId = L.weekOf(new Date()); render();
 });
 
+// Τα σταθερά κείμενα του index.html. Τα υπόλοιπα μεταφράζονται όποτε ξαναζωγραφίζονται.
+function applyLang(v) {
+  setLang(v); document.documentElement.lang = lang;
+  for (const x of document.querySelectorAll('[data-t]')) x.textContent = t(x.dataset.t ||= x.textContent);
+}
+applyLang();
+// Άλλαξε η γλώσσα του κινητού όσο η εφαρμογή ήταν ανοιχτή.
+addEventListener('languagechange', () => { applyLang(); $('.login')?.remove(); render(); if ($('[data-act=lang]', sheet)) settingsSheet(); });
+
 openStore({
   onChange: render,
   onAuth(a, mail) { auth = a; calToken = null; email = mail || ''; syncError = ''; view.innerHTML = ''; render(); },
   onError(e) {
     console.error(e);
     if (e.code === 'permission-denied') { if (sheet.open) sheet.close(); auth = 'denied'; view.innerHTML = ''; return render(); }
-    syncError = `Πρόβλημα συγχρονισμού (${e.code || e.message}).`;
+    syncError = String(e.code || e.message);
     render();
   },
-}).then(s => { store = s; render(); }).catch(e => { view.innerHTML = `<p class="empty">Η εφαρμογή δεν ξεκίνησε: ${esc(e.message)}</p>`; });
+}).then(s => { store = s; render(); }).catch(e => { view.innerHTML = `<p class="empty">${t('Η εφαρμογή δεν ξεκίνησε: {why}', { why: esc(e.message) })}</p>`; });
 takeShare(); addEventListener('hashchange', takeShare);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

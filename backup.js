@@ -1,6 +1,7 @@
 // Αντίγραφο ασφαλείας: όλα τα δεδομένα σε ένα αρχείο JSON. Χωρίς DOM.
 import { CATS, AISLES, UNITS } from './seed.js';
 import { safeUrl } from './logic.js';
+import { t } from './lang.js';
 const APP = 'weekly-cooking';
 export const COLS = ['meals', 'weeks', 'extras', 'settings', 'sources'];
 
@@ -44,10 +45,10 @@ const CLEAN = {
 // Το αρχείο μπορεί να είναι αλλοιωμένο ή άσχετο: κρατάμε μόνο ό,τι καταλαβαίνει η εφαρμογή, αλλιώς τίποτα.
 export function readBackup(text) {
   let f; try { f = JSON.parse(text); } catch { f = null; }
-  if (obj(f)?.app !== APP || !obj(f.data)) throw new Error('Αυτό το αρχείο δεν είναι αντίγραφο του Weekly Cooking.');
-  if (f.version !== 1) throw new Error('Το αντίγραφο είναι από νεότερη έκδοση. Ενημέρωσε πρώτα την εφαρμογή.');
+  if (obj(f)?.app !== APP || !obj(f.data)) throw new Error(t('Αυτό το αρχείο δεν είναι αντίγραφο του Weekly Cooking.'));
+  if (f.version !== 1) throw new Error(t('Το αντίγραφο είναι από νεότερη έκδοση. Ενημέρωσε πρώτα την εφαρμογή.'));
   const data = Object.fromEntries(COLS.map(c => [c, each(f.data[c], CLEAN[c])]));
-  if (!Object.keys(data.meals).length || !data.settings.main) throw new Error('Το αντίγραφο είναι ελλιπές και δεν χρησιμοποιήθηκε.');
+  if (!Object.keys(data.meals).length || !data.settings.main) throw new Error(t('Το αντίγραφο είναι ελλιπές και δεν χρησιμοποιήθηκε.'));
   const lost = COLS.reduce((n, c) => n + Object.keys(obj(f.data[c]) || {}).length - Object.keys(data[c]).length, 0);
   return { data, at: new Date(f.at), lost };
 }

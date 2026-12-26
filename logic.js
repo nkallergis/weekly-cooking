@@ -1,4 +1,5 @@
 // Καθαρή λογική, χωρίς DOM — τρέχει και σε node για tests.
+import { locale } from './lang.js';
 const pad = n => String(n).padStart(2, '0');
 export const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const fromIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
@@ -14,7 +15,7 @@ export function searchMeals(meals, q) {
   return Object.values(meals).map(m => {
     const name = fold(m.name), all = name + ' ' + (m.ingredients || []).map(g => fold(g.name)).join(' ');
     return words.every(w => name.includes(w)) ? [0, m] : words.every(w => all.includes(w)) ? [1, m] : null;
-  }).filter(Boolean).sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name, 'el')).map(x => x[1]);
+  }).filter(Boolean).sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name, locale)).map(x => x[1]);
 }
 
 const dayOf = (week, i) => week?.days?.[i] || null;
@@ -125,5 +126,5 @@ export function shoppingList({ week, meals, portions, staples = {} }) {
     const s = staples[it.key];
     it.home = (s != null ? s !== false : it.aisle === 'Ντουλάπι') && !week?.need?.[it.key];
     return it;
-  }).sort((a, b) => a.name.localeCompare(b.name, 'el'));
+  }).sort((a, b) => a.name.localeCompare(b.name, locale));
 }
