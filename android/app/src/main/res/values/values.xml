@@ -2,8 +2,8 @@
 <resources>
   <string name="app_name">Weekly Cooking</string>
   <string name="reading">Ανοίγω τη συνταγή…</string>
+  <string name="bad_image">Δεν μπόρεσα να ανοίξω την εικόνα.</string>
   <string name="nothing">Δεν βρήκα συνταγή σε αυτό που κοινοποίησες.</string>
-  <string name="url" translatable="false">https://nkallergis.github.io/weekly-cooking/</string>
   <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://nkallergis.github.io\"}}]</string>
   <color name="back">#FBF6F4</color>
   <color name="coral">#FF7A66</color>
