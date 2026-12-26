@@ -19,4 +19,8 @@ await R.readRecipe('K', R.fromText({ url: 'https://youtu.be/abc' }), reply(200, 
 await R.readRecipe('K', R.fromText({ url: 'https://a.gr', text: 'λ'.repeat(400) }), reply(200, ok)); assert(!calls[2][1].tools);
 for (const [st, code] of [[403, 'key'], [429, 'quota'], [500, 'ai']]) await assert.rejects(R.readRecipe('K', sh, reply(st, {})), e => e.code === code);
 let n = 0; await R.readRecipe('K', sh, async (...a) => reply(n++ ? 200 : 404, n > 1 ? ok : {})(...a)); assert.equal(n, 2);
+// εικόνα και βήματα
+const im = R.readShare(base + '#share=' + enc({ image: 'QUJD' })); assert.equal(im.image, 'QUJD'); for (const image of ['x"y', 5, 'data:image/png;base64,QUJD', 'A'.repeat(4e6)]) assert.equal(R.fromText({ image }).image, '');
+const cs = []; await R.readRecipe('K', im, async (u, o) => { cs.push(JSON.parse(o.body)); return { ok: true, status: 200, json: async () => ok }; }); assert.deepEqual(cs[0].contents[0].parts[0], { inlineData: { mimeType: 'image/jpeg', data: 'QUJD' } }); assert(!cs[0].tools);
+assert.equal(R.cleanRecipe({ ...good, steps: ['  Βράσε\n το ', '', 5, null, 'Σέρβιρε'] }, sh).steps, 'Βράσε το\nΣέρβιρε'); assert.equal(R.cleanRecipe({ ...good, steps: 'x' }, sh).steps, ''); assert.equal(R.cleanRecipe(good, sh).steps, '');
 console.log('ai ok');

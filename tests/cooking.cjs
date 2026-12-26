@@ -1,0 +1,65 @@
+// Οθόνη μαγειρέματος, συμπλήρωση με AI, συνταγή από φωτογραφία, ειδοποίηση νέου APK. Το Gemini είναι ψεύτικο.
+const { open } = require('./page.cjs'), assert = require('assert');
+const U = `http://localhost:${process.env.PORT || 8123}/`, KEY = 'AIzaTESTTESTTESTTESTTEST';
+open('cooking', async ({ p, c, st, shot }) => {
+  const W = '2026-12-26', set = f => p.evaluate(f).then(() => p.reload()), qty = n => p.locator('.sheet .item', { hasText: n }).locator('.q').textContent();
+  const look = async n => { for (const t of ['light', 'dark']) { await p.evaluate(t => Look.set({ theme: t }), t); await p.waitForTimeout(250); await shot(n + '-' + t); } await p.evaluate(() => Look.set({ theme: 'auto' })); };
+  let mode = 'ok', sent, calls = 0;
+  const rec = { found: true, name: 'Από AI', cat: 'legumes', servings: 4, note: '', ingredients: [{ name: 'ρεβίθια', qty: 500, unit: 'γρ', aisle: 'Ράφι' }], steps: ['Βράσε', 'Σέρβιρε <b>ζεστό</b>'] };
+  await c.route('https://generativelanguage.googleapis.com/**', async r => {
+    const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }; if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
+    calls++; sent = r.request().postDataJSON(); await new Promise(x => setTimeout(x, 200));
+    mode === 'ok' ? r.fulfill({ headers: h, json: { candidates: [{ content: { parts: [{ text: JSON.stringify(rec) }] } }] } }) : r.fulfill({ status: +mode, headers: h, json: { error: { message: 'x' } } });
+  });
+  // μαγειρευτό το Σάββατο για 4 μερίδες, περίσσευμα τη Δευτέρα για 2 → 6 μερίδες
+  await set(() => { const k = 'cooking-v1', s = JSON.parse(localStorage.getItem(k)), sweet = Object.values(s.meals).find(m => m.cat === 'sweet');
+    Object.assign(s.meals.lemonato, { steps: '- Ζέστανε στους 200°\nΨήσε <i>50′</i>', note: 'Με λεμόνι' }); Object.assign(sweet, { ingredients: [{ name: 'ζάχαρη άχνη', qty: 130, unit: 'γρ', aisle: 'Ράφι' }] });
+    s.weeks['2026-12-26'] = { days: { 0: { kind: 'meal', meal: 'lemonato', text: 'x', portions: 4 }, 2: { kind: 'left', meal: null, text: '' } }, sweet: sweet.id }; localStorage.setItem(k, JSON.stringify(s)); });
+  await p.locator('[data-act=day]').first().click(); await p.click('[data-act=cook]'); await p.getByText('Για 6 μερίδες').waitFor();
+  assert.equal(await qty('πατάτες'), '1.800 γρ'); assert.equal(await qty('λεμόνι'), '3 τεμ');
+  assert.deepEqual(await p.locator('.steps .item').allInnerTexts().then(a => a.map(x => x.replace(/\s+/g, ' '))), ['1 Ζέστανε στους 200°', '2 Ψήσε <i>50′</i>']);
+  const tick = p.locator('.steps .item').first(); await tick.click(); assert.equal(await tick.getAttribute('aria-pressed'), 'true'); await p.locator('.sheet .item').first().click(); await look('c1');
+  await tick.click(); assert.equal(await tick.getAttribute('aria-pressed'), 'false'); assert.deepEqual((await st()).weeks[W].checked, undefined); // δεν πειράζει τα ψώνια
+  await p.setViewportSize({ width: 320, height: 640 }); assert(await p.evaluate(() => document.querySelector('.sheet').scrollWidth <= innerWidth)); await p.setViewportSize({ width: 412, height: 839 });
+  await p.click('[data-act=close]');
+  // γλυκό: όλη η δόση· φαγητό έξω από το πρόγραμμα: οι κανονικές μερίδες
+  await p.click('[data-act=sweets]'); await p.click('[data-act=cook]'); await p.getByText('Για όλη τη δόση').waitFor(); assert.equal(await qty('ζάχαρη άχνη'), '130 γρ'); await p.getByText('Δεν έχει βήματα').waitFor(); await p.click('[data-act=close]');
+  await p.click('[data-tab=meals]'); await p.click('[data-act=meal][data-id=lemonato]'); await p.click('[data-form=meal] [data-act=cook]'); await p.getByText('Για 2 μερίδες').waitFor(); assert.equal(await qty('πατάτες'), '600 γρ'); await p.click('[data-act=close]');
+  // φωτογραφία χωρίς κλειδί
+  const img = (w, h) => p.evaluate(([w, h]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = 'red'; x.fillRect(0, 0, w / 2, h); return c.toDataURL('image/png').split(',')[1]; }, [w, h]).then(b => Buffer.from(b, 'base64'));
+  const big = await img(6000, 3000), pick = (buffer, name = 'a.png', mimeType = 'image/png') => p.setInputFiles('[data-file=photo]', { name, mimeType, buffer });
+  await pick(big); await p.getByText('βάλε πρώτα κλειδί AI').waitFor(); assert.equal(calls, 0); assert.equal(await p.locator('.sheet').isVisible(), false);
+  await p.click('[data-act=settings]'); await p.fill('[name=key]', KEY); await p.click('[data-form=aikey] .primary'); await p.click('[data-act=close]');
+  // με κλειδί: JPEG έως 1600px, και το ίδιο αρχείο δεύτερη φορά
+  const size = b => p.evaluate(async b => { const i = await createImageBitmap(await (await fetch('data:image/jpeg;base64,' + b)).blob()); return [i.width, i.height]; }, b);
+  for (let n = 1; n < 3; n++) {
+    await pick(big); await p.getByText('Από τη φωτογραφία').waitFor(); if (n === 1) await look('c2'); await p.waitForSelector('[data-form=meal]'); assert.equal(calls, n);
+    const d = sent.contents[0].parts[0].inlineData; assert.equal(d.mimeType, 'image/jpeg'); assert(d.data.startsWith('/9j/')); assert.deepEqual(await size(d.data), [1600, 800]);
+    assert.equal(await p.inputValue('[name=steps]'), 'Βράσε\nΣέρβιρε <b>ζεστό</b>'); assert.equal(await p.inputValue('.ing .q'), '250'); await p.click('[data-act=close]');
+  }
+  await pick(await img(300, 200)); await p.waitForSelector('[data-form=meal]'); assert.deepEqual(await size(sent.contents[0].parts[0].inlineData.data), [300, 200]); await p.click('[data-act=close]');
+  // χαλασμένο αρχείο και σφάλμα του AI
+  await pick(Buffer.from('δεν είναι εικόνα'), 'a.jpg', 'image/jpeg'); await p.getByText('Αυτή η εικόνα δεν ανοίγει').waitFor(); assert.equal(calls, 3);
+  mode = '429'; await pick(big); await p.getByText('δωρεάν όριο').waitFor(); await p.click('[data-act=close]'); mode = 'ok';
+  // εικόνα από το Android app, ενώ η εφαρμογή είναι ανοιχτή
+  const share = o => U + '#share=' + Buffer.from(JSON.stringify(o)).toString('base64url'), small = (await img(20, 20)).toString('base64');
+  await p.evaluate(h => { location.hash = h; }, new URL(share({ image: small })).hash); await p.waitForSelector('[data-form=meal]'); assert.equal(sent.contents[0].parts[0].inlineData.data, small); assert(!p.url().includes('share'));
+  await p.click('[data-form=meal] .primary:not([type=button])'); await p.click('.plain[data-act=close]'); const m = Object.values((await st()).meals).find(x => x.name === 'Από AI'); assert.equal(m.steps, 'Βράσε\nΣέρβιρε <b>ζεστό</b>');
+  // «Διάβασε ό,τι λείπει»: τα υλικά υπάρχουν, λείπουν τα βήματα· οι αλλαγές της φόρμας μένουν
+  await set(() => { const k = 'cooking-v1', s = JSON.parse(localStorage.getItem(k)); s.meals.fakes.url = 'https://a.gr/fakes'; s.meals.fasolada.url = 'https://a.gr/fas'; s.meals.fasolada.ingredients = []; s.meals.fasolada.steps = 'Δικό μου'; localStorage.setItem(k, JSON.stringify(s)); });
+  await p.click('[data-tab=meals]'); const n0 = (await st()).meals.fakes.ingredients.length;
+  for (mode of ['403', 'ok']) {
+    await p.click('[data-act=meal][data-id=fakes]'); await p.fill('[name=name]', 'Φακές ΝΕΕΣ'); await p.fill('[name=note]', 'σημ'); await p.getByText('Αγαπημένο', { exact: true }).click(); await p.locator('.ing .q').first().fill('333');
+    await p.click('[data-act=reread]'); await p.getByText(mode === 'ok' ? 'Έλεγξέ την' : 'δεν έγινε δεκτό').waitFor();
+    assert.deepEqual([await p.inputValue('[name=name]'), await p.inputValue('[name=note]'), await p.locator('[name=like]:checked').inputValue(), await p.locator('.ing .q').first().inputValue(), await p.locator('.ing').count()], ['Φακές ΝΕΕΣ', 'σημ', '1', '333', n0]);
+    assert.equal(await p.inputValue('[name=steps]'), mode === 'ok' ? 'Βράσε\nΣέρβιρε <b>ζεστό</b>' : '');
+    if (mode === 'ok') { await p.locator('[name=steps]').scrollIntoViewIfNeeded(); await look('c3'); await p.click('[data-form=meal] .primary:not([type=button])'); } else await p.click('[data-act=close]');
+  }
+  assert.equal((await st()).meals.fakes.name, 'Φακές ΝΕΕΣ'); assert.equal((await st()).meals.fakes.steps, 'Βράσε\nΣέρβιρε <b>ζεστό</b>');
+  await p.click('[data-act=meal][data-id=fasolada]'); await p.click('[data-act=reread]'); await p.getByText('Έλεγξέ την').waitFor(); assert.equal(await p.inputValue('[name=steps]'), 'Δικό μου'); assert.equal(await p.inputValue('.ing .n'), 'ρεβίθια'); await p.click('[data-act=close]');
+  // νέα έκδοση του APK: μόνο μέσα στην παλιά εφαρμογή
+  const note = async (q, n) => { const t = await c.newPage(); await t.goto(U + q); await t.locator('.day').first().waitFor(); assert.equal(await t.getByText('Νέα έκδοση του Android app').count(), n, q || 'browser'); return t; };
+  const old = await note('?apk=1', 1); await old.screenshot({ path: __dirname + '/shots/c4.png' }); assert((await c.request.get(U + await old.getByText('Νέα έκδοση του Android app').getAttribute('href'))).ok());
+  await old.click('[data-act=settings]'); await old.getByText('Android app 1').waitFor(); await old.goto(U); await old.getByText('Νέα έκδοση του Android app').waitFor(); // μένει όσο ζει το παράθυρο
+  await note('', 0); await note('?apk=2', 0); await note('', 0);
+});
