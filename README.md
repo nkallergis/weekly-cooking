@@ -11,6 +11,8 @@
 5. Firestore → **Rules**: επικόλλησε το `firestore.rules`, βάλε τα δύο emails στη θέση των `EMAIL_1` και `EMAIL_2` (με πεζά) και πάτησε Publish. Μην ανεβάσεις τα emails στο repo.
 6. Project settings → Your apps → Web (`</>`) → αντέγραψε τις τιμές στο `firebase-config.js`. Επιτρέπεται να είναι δημόσιες· την πρόσβαση την ελέγχουν οι κανόνες.
 
+7. Για το ημερολόγιο: στο Google Cloud του ίδιου project ενεργοποίησε το **Google Calendar API** και, στο Google Auth Platform → **Audience**, έλεγξε ότι η εφαρμογή είναι «In production» ή ότι οι χρήστες είναι στους Test users.
+
 ## 2. GitHub Pages
 
 1. Ανέβασε τα περιεχόμενα του φακέλου στη ρίζα ενός repo.
@@ -22,5 +24,5 @@
 
 ## Ανάπτυξη
 
-`node test.mjs && node test-alt.mjs` τρέχει τα tests της λογικής. Τα αρχικά φαγητά είναι στο `seed.js` και γράφονται μόνο την πρώτη φορά· μετά αλλάζουν μέσα από την εφαρμογή.
+`node test.mjs && node test-alt.mjs && node test-cal.mjs` τρέχει τα tests της λογικής. Τα αρχικά φαγητά είναι στο `seed.js` και γράφονται μόνο την πρώτη φορά· μετά αλλάζουν μέσα από την εφαρμογή.
 Το `vendor/firebase.js` είναι το επίσημο Firebase SDK σε ένα αρχείο.

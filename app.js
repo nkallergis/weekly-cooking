@@ -1,6 +1,7 @@
 import { CATS, DAY_CATS, CAT_TIME, AISLES, UNITS, KNOWN } from './seed.js';
 import * as L from './logic.js';
 import * as A from './alternatives.js';
+import * as C from './calendar.js';
 import { SOURCES } from './sources.js';
 import { openStore, state, settings, synced } from './store.js';
 
@@ -35,7 +36,7 @@ const tile = c => `<span class="tile" style="--c:var(--${I[c] ? c : 'free'})">${
 let store, auth = null, email = '', tab = 'week', weekId = L.weekOf(new Date()), syncError = '';
 
 let toastT;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3500); }
+function toast(msg, ms = 3500) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 
 const week = () => state.weeks[weekId];
 const setDay = (i, d) => store.set('weeks', weekId, { days: { [i]: d } });
@@ -79,7 +80,52 @@ function renderWeek() {
   const missing = DAYS.some((_, i) => !week()?.days?.[i]?.kind);
   view.innerHTML = weekBar() + status() + `<div class="rows">${DAYS.map((_, i) => dayRow(i)).join('')}</div>
     <div class="rows" style="margin-top:14px"><div class="day"><button class="open" data-act="sweets">${tile('sweet')}<span class="txt"><span class="name">${sweet ? esc(sweet.name) : '<span class="unset">Και κάτι γλυκό;</span>'}</span><span class="cat">Γλυκό της εβδομάδας</span></span></button></div></div>
-    <div class="after">${missing ? '<button class="primary" data-act="fill">Γέμισε τις κενές μέρες</button>' : ''}</div>`;
+    <div class="after">${missing ? '<button class="primary" data-act="fill">Γέμισε τις κενές μέρες</button>' : ''}${calButton()}</div>`;
+}
+
+/* ---------- Google Calendar ---------- */
+let calToken = null, calBusy = false;
+const calEvents = () => C.weekEvents({ week: week(), weekId, meals: state.meals });
+function calButton() {
+  const ev = calEvents(), sent = week()?.cal;
+  if (!synced || (!ev.length && !sent)) return '';
+  const same = sent && sent === C.signature(settings().cal?.id, ev);
+  return `<button class="${same ? 'plain' : 'primary quiet'}" data-act="cal" ${calBusy ? 'disabled' : ''}>${calBusy ? 'Στέλνω…' : same ? 'Είναι στο ημερολόγιο ✓' : sent ? 'Ενημέρωσε το ημερολόγιο' : 'Στείλε στο ημερολόγιο'}</button>`;
+}
+const CAL_ERR = {
+  'api-off': 'Το Google Calendar API δεν είναι ακόμα ενεργό στο project. Αν το άνοιξες μόλις τώρα, περίμενε λίγα λεπτά.',
+  scope: 'Η Google δεν έδωσε άδεια για το ημερολόγιο. Ξαναπροσπάθησε και τσέκαρε όλα τα κουτάκια.',
+  token: 'Η άδεια της Google έληξε. Πάτησέ το ξανά.', access: 'Δεν μπορώ να γράψω σε αυτό το ημερολόγιο. Διάλεξε άλλο από τις Ρυθμίσεις.',
+  'auth/popup-blocked': 'Ο browser μπλόκαρε το παράθυρο της Google. Επίτρεψέ το και ξαναπροσπάθησε.', 'auth/popup-closed-by-user': 'Το παράθυρο της Google έκλεισε πριν ολοκληρωθεί.',
+  'auth/user-mismatch': 'Διάλεξε τον λογαριασμό με τον οποίο είσαι συνδεδεμένος.', 'auth/network-request-failed': 'Δεν υπάρχει σύνδεση στο internet.',
+};
+// Το παράθυρο της Google πρέπει να ανοίξει κατευθείαν από πάτημα, γι' αυτό η άδεια ζητιέται πρώτη.
+async function withCalendar(job) {
+  if (calBusy) return;
+  calBusy = true; render();
+  try {
+    if (!calToken || calToken.until < Date.now()) {
+      const t = await store.calendarToken(); if (!t) throw { code: 'scope' };
+      calToken = { t, until: Date.now() + 50 * 60e3 };
+    }
+    await job(C.calendarApi(calToken.t));
+  } catch (e) {
+    if (e.code === 'token' || e.code === 'scope') calToken = null;
+    toast(CAL_ERR[e.code] || (navigator.onLine ? `Κάτι πήγε στραβά με το ημερολόγιο (${e.code || e.message}).` : CAL_ERR['auth/network-request-failed']), 7000);
+  }
+  calBusy = false; render();
+}
+async function sendWeek(api) {
+  const { id, name } = settings().cal, wk = weekId, ev = calEvents(), old = week()?.calId;
+  // Αν άλλαξε ημερολόγιο από την τελευταία φορά, μαζεύουμε τα παλιά από το προηγούμενο.
+  if (old && old !== id) await C.syncWeek(api, old, wk, []).catch(() => toast('Τα παλιά γεύματα έμειναν στο προηγούμενο ημερολόγιο. Σβήσε τα από εκεί.', 7000));
+  await C.syncWeek(api, id, wk, ev);
+  store.set('weeks', wk, { cal: C.signature(id, ev), calId: id });
+  toast(`Το ημερολόγιο «${name}» ενημερώθηκε.`);
+}
+async function calSheet(api, send) {
+  const cals = await C.writableCalendars(api), cur = settings().cal?.id;
+  openSheet(head('Σε ποιο ημερολόγιο;', 'Η επιλογή ισχύει και για τους δύο σας') + `<div class="rows">${cals.map(c => `<button class="pick" data-act="calpick" data-id="${esc(c.id)}" data-name="${esc(c.name)}" data-send="${send ? 1 : ''}" aria-current="${c.id === cur}"><b>${esc(c.name)}</b>${c.primary ? '<span class="soft">Το προσωπικό σου</span>' : ''}</button>`).join('')}</div>`);
 }
 
 /* ---------- Ψώνια ---------- */
@@ -219,6 +265,7 @@ function settingsSheet() {
     <h2>Πηγές συνταγών</h2><p class="soft" style="margin-bottom:8px">Από εδώ βγαίνουν οι παρόμοιες συνταγές.</p>
     <div class="rows">${Object.values(state.sources).sort((a, b) => (a.at || 0) - (b.at || 0)).map(x => `<div class="src"><button class="sw" role="switch" aria-checked="${!!x.on}" data-act="srcon" data-id="${esc(x.id)}"><span class="t">${esc(x.name)}<small>${esc(x.domain)}${x.recipes?.length ? `, ${x.recipes.length} συνταγές` : ', μόνο αναζήτηση'}</small></span><i></i></button><button class="icon" data-act="srcdel" data-id="${esc(x.id)}" aria-label="Αφαίρεση: ${esc(x.name)}">${I.x}</button></div>`).join('') || '<p class="empty">Καμία πηγή</p>'}</div>
     <form class="add" data-form="source" style="margin-top:10px"><input name="site" aria-label="Διεύθυνση νέας πηγής" placeholder="π.χ. cookpad.com" inputmode="url" autocapitalize="off" autocomplete="off"><button class="primary">Πρόσθεσε</button></form>
+    ${synced ? `<h2>Google Calendar</h2><div class="rows"><button class="pick" data-act="calset"><b>${settings().cal ? esc(settings().cal.name) : 'Διάλεξε ημερολόγιο'}</b><span class="soft">${settings().cal ? 'Πάτησε για να το αλλάξεις' : 'Για να στέλνεις εκεί την εβδομάδα'}</span></button></div>` : ''}
     <p class="soft" style="margin:18px 0 4px">${synced ? 'Το πρόγραμμα είναι κοινό για εσάς τους δύο.' : 'Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Ο συγχρονισμός ενεργοποιείται με το Firebase.'}</p>
     ${synced ? '<button class="plain" data-act="logout">Αποσύνδεση</button>' : ''}`);
 }
@@ -298,6 +345,12 @@ const acts = {
     }
     b.disabled = false;
   },
+  cal() { withCalendar(api => settings().cal ? sendWeek(api) : calSheet(api, true)); },
+  calset() { withCalendar(api => calSheet(api, false)); },
+  calpick({ id, name, send }) {
+    store.set('settings', 'main', { cal: { id, name } }); state.settings.main = { ...state.settings.main, cal: { id, name } };
+    sheet.close(); if (send) withCalendar(sendWeek); else toast(`Τα γεύματα θα πηγαίνουν στο «${name}».`);
+  },
   async other() { await store.logout(); },
   async logout() { sheet.close(); await store.logout(); },
 };
@@ -359,7 +412,7 @@ document.addEventListener('visibilitychange', () => {
 
 openStore({
   onChange: render,
-  onAuth(a, mail) { auth = a; email = mail || ''; syncError = ''; view.innerHTML = ''; render(); },
+  onAuth(a, mail) { auth = a; calToken = null; email = mail || ''; syncError = ''; view.innerHTML = ''; render(); },
   onError(e) {
     console.error(e);
     if (e.code === 'permission-denied') { if (sheet.open) sheet.close(); auth = 'denied'; view.innerHTML = ''; return render(); }

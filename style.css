@@ -133,3 +133,6 @@ summary{min-height:44px;display:flex;align-items:center;color:var(--accent-ink);
 .login img{border-radius:22px}
 .login .primary{max-width:320px;margin-top:8px}
 .login .primary:disabled{opacity:.6}
+.primary.quiet{background:var(--tint);color:var(--accent-ink)}
+.after button+button{margin-top:10px}
+.after button:disabled{opacity:.6}

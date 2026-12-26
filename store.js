@@ -78,6 +78,14 @@ async function cloudStore({ onChange, onAuth, onError }) {
       const g = new F.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' });
       return F.signInWithPopup(auth, g);
     },
+    // Προσωρινή άδεια της Google (περίπου μία ώρα) για το ημερολόγιο. Μένει μόνο στη μνήμη.
+    async calendarToken() {
+      if (emu) return 'emu';
+      const g = new F.GoogleAuthProvider();
+      g.addScope('https://www.googleapis.com/auth/calendar.events'); g.addScope('https://www.googleapis.com/auth/calendar.calendarlist.readonly');
+      g.setCustomParameters({ login_hint: auth.currentUser.email });
+      return F.GoogleAuthProvider.credentialFromResult(await F.reauthenticateWithPopup(auth.currentUser, g))?.accessToken;
+    },
     logout: () => F.signOut(auth),
   };
 }

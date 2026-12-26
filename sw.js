@@ -1,6 +1,6 @@
 // Πρώτα δίκτυο (έως 3″), αλλιώς το αποθηκευμένο αντίγραφο — ανοίγει και χωρίς σήμα.
 const CACHE = 'cooking-shell';
-const FILES = ['./', 'index.html', 'style.css', 'theme.js', 'app.js', 'logic.js', 'seed.js', 'sources.js', 'alternatives.js', 'store.js', 'firebase-config.js', 'vendor/firebase.js', 'manifest.webmanifest', 'icons/icon-192.png', 'fonts/greek.woff2', 'fonts/latin.woff2'];
+const FILES = ['./', 'index.html', 'style.css', 'theme.js', 'app.js', 'logic.js', 'seed.js', 'sources.js', 'alternatives.js', 'calendar.js', 'store.js', 'firebase-config.js', 'vendor/firebase.js', 'manifest.webmanifest', 'icons/icon-192.png', 'fonts/greek.woff2', 'fonts/latin.woff2'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
