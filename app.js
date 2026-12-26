@@ -2,6 +2,7 @@ import { CATS, DAY_CATS, CAT_TIME, AISLES, UNITS, KNOWN } from './seed.js';
 import * as L from './logic.js';
 import * as A from './alternatives.js';
 import * as C from './calendar.js';
+import * as R from './ai.js';
 import { SOURCES } from './sources.js';
 import { openStore, state, settings, synced } from './store.js';
 
@@ -157,7 +158,8 @@ function renderMeals() {
   const all = Object.values(state.meals);
   view.innerHTML = `<header class="bar"><div><h1>Φαγητά</h1><p class="soft">${all.length} στη συλλογή σας</p></div>
     <button class="icon" data-act="settings" aria-label="Ρυθμίσεις">${I.gear}</button></header>${status()}
-    <button class="primary" data-act="meal">Νέο φαγητό</button>` + Object.entries(CATS).map(([c, label]) => {
+    <button class="primary" data-act="meal">Νέο φαγητό</button>
+    <form class="add" data-form="link" style="margin-top:10px"><input name="link" aria-label="Link συνταγής" placeholder="Ή επικόλλησε link συνταγής" autocomplete="off" autocapitalize="off"><button class="primary">Διάβασε</button></form>` + Object.entries(CATS).map(([c, label]) => {
     const ms = all.filter(m => m.cat === c).sort((a, b) => a.name.localeCompare(b.name, 'el'));
     return `<h2 class="cath">${tile(c)}${label}</h2><div class="rows">${ms.map(m => `<button class="pick" data-act="meal" data-id="${esc(m.id)}">${esc(m.name)}</button>`).join('') || '<p class="empty">Κανένα ακόμα</p>'}</div>`;
   }).join('');
@@ -179,6 +181,36 @@ function render() {
   for (const b of document.querySelectorAll('#tabs button')) b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   const n = list().filter(i => !i.done && i.aisle !== 'Ντουλάπι').length + Object.values(state.extras).filter(e => !e.done).length;
   $('#count').textContent = n || '';
+  if (shared && store && state.settings.main) { const s = shared; shared = null; addShared(s); }
+}
+
+/* ---------- Κοινοποίηση συνταγής ---------- */
+// Κρατιέται μέχρι να ολοκληρωθεί η σύνδεση και να φορτώσουν τα δεδομένα.
+let shared = null, reading = 0;
+function takeShare() {
+  const s = R.readShare(location.href);
+  if (!location.hash.startsWith('#share=') && !s) return;
+  history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).has('emu') ? location.search : ''));
+  if (s && (s.url || s.text)) { shared = s; render(); }
+}
+const AI_ERR = { key: 'Το κλειδί AI δεν έγινε δεκτό. Έλεγξέ το στις Ρυθμίσεις.', quota: 'Τελείωσε το δωρεάν όριο του AI για την ώρα. Ξαναπροσπάθησε αργότερα.' };
+async function addShared(s) {
+  const have = s.url && Object.values(state.meals).find(m => m.url === s.url && m.ingredients?.length);
+  if (have) { delArmed = false; mealSheet(have.id); return toast('Την έχετε ήδη στα φαγητά σας.'); }
+  const key = settings().aiKey, mine = ++reading;
+  let r = null, why = key ? 'Δεν μπόρεσα να διαβάσω τα υλικά. Αντίγραψέ τα από τη σελίδα.' : 'Για αυτόματη ανάγνωση, βάλε κλειδί AI στις Ρυθμίσεις.';
+  if (key) {
+    openSheet(head('Διαβάζω τη συνταγή…', esc(s.title || s.url)) + '<progress class="busy" aria-label="Ανάγνωση"></progress><p class="soft">Παίρνει συνήθως μερικά δευτερόλεπτα.</p>');
+    try { r = await R.readRecipe(key, s); }
+    catch (e) { why = AI_ERR[e.code] || (navigator.onLine ? 'Το AI δεν απάντησε. Ξαναπροσπάθησε σε λίγο.' : 'Δεν υπάρχει σύνδεση στο internet.'); }
+    if (mine !== reading || !sheet.open) return;
+  }
+  delArmed = false;
+  if (r) { mealSheet(null, r); return toast(r.servings || r.cat === 'sweet' ? 'Έλεγξέ την και πάτησε Αποθήκευση.' : 'Δεν έγραφε μερίδες, υπέθεσα 4. Έλεγξε τις ποσότητες.', 6000); }
+  // Χωρίς AI: ό,τι υλικά έδινε έτοιμα η σελίδα, αλλιώς μόνο όνομα και link.
+  const ings = s.ings.length ? A.parseIngredients(s.ings.join('\n'), s.servings || 4, known()) : [];
+  mealSheet(null, { name: s.title, cat: 'batch', note: '', url: s.url, ingredients: ings });
+  toast(ings.length && !key ? 'Έλεγξε υλικά και κατηγορία και πάτησε Αποθήκευση.' : why, 7000);
 }
 
 /* ---------- Παράθυρα ---------- */
@@ -206,9 +238,9 @@ const ingRow = (g = { name: '', qty: '', unit: 'γρ', aisle: 'Μανάβικο'
   <select class="a" aria-label="Τμήμα">${opts(AISLES, g.aisle)}</select></div>`;
 const ingTitle = c => c === 'sweet' ? 'Υλικά για όλη τη δόση' : 'Υλικά για 2 μερίδες';
 const known = () => { const k = { ...KNOWN }; for (const m of Object.values(state.meals)) for (const g of m.ingredients || []) k[g.name] = g.aisle; return k; };
-function mealSheet(id) {
-  const m = state.meals[id] || { name: '', cat: 'batch', note: '', ingredients: [undefined] };
-  openSheet(head(id ? 'Επεξεργασία' : 'Νέο φαγητό') + `<form data-form="meal" data-id="${esc(id || '')}">
+function mealSheet(id, draft) {
+  const m = state.meals[id] || draft || { name: '', cat: 'batch', note: '', ingredients: [undefined] };
+  openSheet(head(id ? 'Επεξεργασία' : draft ? 'Νέα συνταγή' : 'Νέο φαγητό') + `<form data-form="meal" data-id="${esc(id || '')}">
     <label>Όνομα<input name="name" required value="${esc(m.name)}" autocomplete="off"></label>
     <label>Κατηγορία<select name="cat">${Object.entries(CATS).map(([c, l]) => `<option value="${c}"${c === m.cat ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
     <label>Σημείωση<textarea name="note" rows="2">${esc(m.note)}</textarea></label>
@@ -216,7 +248,7 @@ function mealSheet(id) {
     <h2 id="ingh">${ingTitle(m.cat)}</h2><datalist id="known">${Object.keys(known()).sort().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <div class="rows" id="ings">${(m.ingredients || []).map(g => ingRow(g)).join('')}</div>
     <button type="button" class="plain" data-act="adding">Πρόσθεσε υλικό</button>
-    <details${id && !m.ingredients?.length ? ' open' : ''}><summary>Επικόλληση υλικών από συνταγή</summary>
+    <details${(id || draft) && !m.ingredients?.length ? ' open' : ''}><summary>Επικόλληση υλικών από συνταγή</summary>
       <label>Υλικά, ένα σε κάθε γραμμή<textarea id="ptext" rows="5" placeholder="400 γρ. ριγκατόνι"></textarea></label>
       <label id="pserv"${m.cat === 'sweet' ? ' hidden' : ''}>Για πόσες μερίδες είναι η συνταγή;<input id="pn" inputmode="numeric" value="4"></label>
       <button type="button" class="plain" data-act="parse">Μετέτρεψέ τα σε υλικά</button></details>
@@ -265,6 +297,8 @@ function settingsSheet() {
     <h2>Πηγές συνταγών</h2><p class="soft" style="margin-bottom:8px">Από εδώ βγαίνουν οι παρόμοιες συνταγές.</p>
     <div class="rows">${Object.values(state.sources).sort((a, b) => (a.at || 0) - (b.at || 0)).map(x => `<div class="src"><button class="sw" role="switch" aria-checked="${!!x.on}" data-act="srcon" data-id="${esc(x.id)}"><span class="t">${esc(x.name)}<small>${esc(x.domain)}${x.recipes?.length ? `, ${x.recipes.length} συνταγές` : ', μόνο αναζήτηση'}</small></span><i></i></button><button class="icon" data-act="srcdel" data-id="${esc(x.id)}" aria-label="Αφαίρεση: ${esc(x.name)}">${I.x}</button></div>`).join('') || '<p class="empty">Καμία πηγή</p>'}</div>
     <form class="add" data-form="source" style="margin-top:10px"><input name="site" aria-label="Διεύθυνση νέας πηγής" placeholder="π.χ. cookpad.com" inputmode="url" autocapitalize="off" autocomplete="off"><button class="primary">Πρόσθεσε</button></form>
+    <h2>Ανάγνωση συνταγών με AI</h2><p class="soft" style="margin-bottom:8px">Διαβάζει τα υλικά όταν κοινοποιείς μια συνταγή. Θέλει ένα δωρεάν κλειδί από το <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>.</p>
+    <form class="add" data-form="aikey"><input name="key" type="password" aria-label="Κλειδί AI" placeholder="${s.aiKey ? 'Αποθηκευμένο ✓' : 'Επικόλλησε το κλειδί'}" autocomplete="off"><button class="primary">Βάλε</button></form>
     ${synced ? `<h2>Google Calendar</h2><div class="rows"><button class="pick" data-act="calset"><b>${settings().cal ? esc(settings().cal.name) : 'Διάλεξε ημερολόγιο'}</b><span class="soft">${settings().cal ? 'Πάτησε για να το αλλάξεις' : 'Για να στέλνεις εκεί την εβδομάδα'}</span></button></div>` : ''}
     <p class="soft" style="margin:18px 0 4px">${synced ? 'Το πρόγραμμα είναι κοινό για εσάς τους δύο.' : 'Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Ο συγχρονισμός ενεργοποιείται με το Firebase.'}</p>
     ${synced ? '<button class="plain" data-act="logout">Αποσύνδεση</button>' : ''}`);
@@ -391,6 +425,14 @@ const forms = {
     if (!name || !url) return toast('Γράψε όνομα και link που αρχίζει με https://');
     useFound(i, name, url, slotMeal(i)?.cat || 'batch');
   },
+  link(f) {
+    const s = R.fromText({ text: f.elements.link.value }); if (!s.url && s.text.length < 20) return toast('Επικόλλησε ένα link που αρχίζει με https://');
+    f.reset(); addShared(s);
+  },
+  aikey(f) {
+    const v = f.elements.key.value.trim(); if (v && !/^[\w.-]{20,200}$/.test(v)) return toast('Αυτό δεν μοιάζει με κλειδί. Αντίγραψέ το ολόκληρο.');
+    store.set('settings', 'main', { aiKey: v }); f.reset(); f.elements.key.placeholder = v ? 'Αποθηκευμένο ✓' : 'Επικόλλησε το κλειδί'; toast(v ? 'Το κλειδί αποθηκεύτηκε.' : 'Το κλειδί αφαιρέθηκε.');
+  },
   source(f) {
     const domain = A.toDomain(f.elements.site.value);
     if (!domain) return toast('Γράψε τη διεύθυνση ενός site, π.χ. cookpad.com');
@@ -420,4 +462,5 @@ openStore({
     render();
   },
 }).then(s => { store = s; render(); }).catch(e => { view.innerHTML = `<p class="empty">Η εφαρμογή δεν ξεκίνησε: ${esc(e.message)}</p>`; });
+takeShare(); addEventListener('hashchange', takeShare);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

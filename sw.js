@@ -1,12 +1,12 @@
 // Πρώτα δίκτυο (έως 3″), αλλιώς το αποθηκευμένο αντίγραφο — ανοίγει και χωρίς σήμα.
 const CACHE = 'cooking-shell';
-const FILES = ['./', 'index.html', 'style.css', 'theme.js', 'app.js', 'logic.js', 'seed.js', 'sources.js', 'alternatives.js', 'calendar.js', 'store.js', 'firebase-config.js', 'vendor/firebase.js', 'manifest.webmanifest', 'icons/icon-192.png', 'fonts/greek.woff2', 'fonts/latin.woff2'];
+const FILES = ['./', 'index.html', 'style.css', 'theme.js', 'app.js', 'logic.js', 'seed.js', 'sources.js', 'alternatives.js', 'calendar.js', 'ai.js', 'store.js', 'firebase-config.js', 'vendor/firebase.js', 'manifest.webmanifest', 'icons/icon-192.png', 'fonts/greek.woff2', 'fonts/latin.woff2'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  const net = fetch(e.request).then(async r => { if (r.ok) (await caches.open(CACHE)).put(e.request, r.clone()); return r; });
+  const net = fetch(e.request).then(async r => { if (r.ok) (await caches.open(CACHE)).put(u.search ? u.pathname : e.request, r.clone()); return r; });
   e.waitUntil(net.catch(() => {}));
   const cached = () => caches.match(e.request, { ignoreSearch: true });
   e.respondWith(Promise.race([net, new Promise(r => setTimeout(r, 3000))]).catch(() => null).then(async r => r || (await cached()) || net));

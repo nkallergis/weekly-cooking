@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' version '8.13.2' }
+// Το κλειδί υπογραφής δεν μπαίνει ποτέ στο repo. Δες το README.
+def signing = new Properties()
+def signingFile = rootProject.file('signing.properties')
+if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
+android {
+  namespace 'io.github.nkallergis.weeklycooking'
+  compileSdk 36
+  defaultConfig { applicationId 'io.github.nkallergis.weeklycooking'; minSdk 24; targetSdk 35; versionCode 1; versionName '1.0' }
+  signingConfigs { if (signingFile.exists()) release { storeFile file(signing.storeFile); storePassword signing.storePassword; keyAlias signing.keyAlias; keyPassword signing.storePassword } }
+  buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'); if (signingFile.exists()) signingConfig signingConfigs.release } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }

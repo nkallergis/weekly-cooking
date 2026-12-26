@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Τι τρώμε</string>
+  <string name="share_name">Weekly Cooking</string>
+  <string name="reading">Ανοίγω τη συνταγή…</string>
+  <string name="nothing">Δεν βρήκα συνταγή σε αυτό που κοινοποίησες.</string>
+  <string name="url" translatable="false">https://nkallergis.github.io/weekly-cooking/</string>
+  <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://nkallergis.github.io\"}}]</string>
+  <color name="back">#FBF6F4</color>
+  <color name="coral">#FF7A66</color>
+  <style name="Share" parent="@android:style/Theme.DeviceDefault.Light.Dialog.NoActionBar"/>
+</resources>
