@@ -7,6 +7,8 @@ import { upgrades, upgradeIds } from './upgrade.js';
 const emu = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu');
 export const synced = emu || !!config.apiKey;
 export const state = { meals: {}, weeks: {}, extras: {}, settings: {}, sources: {} };
+// Ποιος είμαι και ποιοι μοιραζόμαστε το σπίτι. guests = όσοι κάλεσα σε δικό τους σπίτι (μόνο οι διαχειριστές).
+export const house = { email: '', home: '', admin: false, members: {}, guests: {} };
 export const settings = () => ({ portions: 2, template: TEMPLATE, ...(state.settings.main || {}) });
 
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -41,15 +43,31 @@ function localStore({ onChange, onAuth }) {
 }
 
 /* ---------- Firestore: ζωντανός συγχρονισμός + offline ---------- */
-async function cloudStore({ onChange, onAuth, onError }) {
+async function cloudStore({ onChange, onAuth, onError, onHouse }) {
   const F = await import('./vendor/firebase.js');
   const app = F.initializeApp(emu ? { apiKey: 'demo', projectId: 'demo-cooking' } : config);
   const auth = F.initializeAuth(app, { persistence: [F.indexedDBLocalPersistence, F.browserLocalPersistence], popupRedirectResolver: F.browserPopupRedirectResolver });
   const db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
   if (emu) { F.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080); }
-  const col = c => F.collection(db, 'homes', 'home', c);
+  const col = c => F.collection(db, 'homes', house.home, c), people = F.collection(db, 'people');
   let unsub = [];
 
+  // Σε ποιο σπίτι ανήκει ο λογαριασμός; Χωρίς σήμα μένει ό,τι ίσχυε την τελευταία φορά.
+  async function findHome(user) {
+    const email = user.email.toLowerCase(), key = 'home:' + user.uid;
+    const own = F.doc(people, email), read = async ref => { const d = await F.getDocFromServer(ref); return d.exists() ? d.data() : {}; };
+    // Άρνηση = null. Οτιδήποτε άλλο σημαίνει ότι δεν πήραμε απάντηση, και πάει στο catch.
+    const ask = ref => read(ref).catch(e => { if (e.code === 'permission-denied') return null; throw e; });
+    try {
+      const [admin, me] = await Promise.all([ask(F.doc(db, 'admin', 'check')), ask(own)]);
+      let home = admin ? 'home' : me?.home || '';
+      // Ισχύουν ακόμα οι παλιοί κανόνες, χωρίς προσκλήσεις: ό,τι επιτρεπόταν συνεχίζει να δουλεύει.
+      if (!home && !me && await ask(F.doc(db, 'homes', 'home', 'settings', 'main'))) home = 'home';
+      if (admin && !me.home) await F.setDoc(own, { home, by: email, at: Date.now() }); // για να φαίνεται στα μέλη
+      home ? localStorage.setItem(key, home) : localStorage.removeItem(key);
+      return { email, home, admin: !!admin, invites: !!(home && me) };
+    } catch (e) { console.error(e); return { email, home: localStorage.getItem(key) || '', offline: true }; }
+  }
   async function seedIfNew() {
     // Ρωτάμε τον server, όχι την cache, ώστε να μην ξαναγραφτούν αρχικά δεδομένα πάνω στα δικά σας.
     let snap;
@@ -69,16 +87,38 @@ async function cloudStore({ onChange, onAuth, onError }) {
     b.set(F.doc(col('settings'), 'main'), { portions: 2, template: TEMPLATE, seed: SEED });
     await b.commit().catch(onError);
   }
-  F.onAuthStateChanged(auth, user => {
-    unsub.forEach(f => f()); unsub = [];
-    for (const c of COLS) state[c] = {};
-    onAuth(user ? 'in' : 'out', user?.email);
-    if (!user) return;
+  let turn = 0;
+  const clear = () => { unsub.forEach(f => f()); unsub = []; for (const c of COLS) state[c] = {}; };
+  F.onAuthStateChanged(auth, async user => {
+    const mine = ++turn;
+    clear();
+    Object.assign(house, { email: '', home: '', admin: false, invites: false, members: {}, guests: {} });
+    if (!user) return onAuth('out');
+    onAuth('wait', user.email);
+    // Με γνωστό σπίτι ξεκινάμε αμέσως, και ο έλεγχος γίνεται παράλληλα.
+    const last = localStorage.getItem('home:' + user.uid);
+    if (last) { house.home = last; listen(user); }
+    const me = await findHome(user); if (mine !== turn) return;
+    if (!me.home) { clear(); return me.offline ? onAuth('offline', user.email) : onAuth('denied', user.email); }
+    const moved = me.home !== house.home;
+    Object.assign(house, me);
+    if (moved || !last) { clear(); listen(user); }
+    if (me.invites) {
+      const watch = (k, q) => unsub.push(F.onSnapshot(q, s => { house[k] = Object.fromEntries(s.docs.map(d => [d.id, d.data()]).filter(([, d]) => k === 'members' || d.home !== house.home)); onHouse(); }, e => console.error(e)));
+      // Οι ανοιχτές ακροάσεις δεν κόβονται αμέσως από τους κανόνες, γι' αυτό παρακολουθούμε τη δική μας πρόσκληση.
+      if (!me.admin) unsub.push(F.onSnapshot(F.doc(people, me.email), d => { if (d.exists() || d.metadata.fromCache || mine !== turn) return; localStorage.removeItem('home:' + user.uid); clear(); onAuth('denied', user.email); }, e => console.error(e)));
+      watch('members', F.query(people, F.where('home', '==', house.home)));
+      if (me.admin) watch('guests', F.query(people, F.where('by', '==', house.email)));
+    }
+    onChange();
+  });
+  function listen(user) {
+    onAuth('in', user.email);
     unsub = COLS.map(c => F.onSnapshot(col(c), s => {
       state[c] = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); onChange();
     }, onError));
     seedIfNew();
-  });
+  }
   return {
     // Δεν περιμένουμε τον server: η αλλαγή φαίνεται αμέσως και στέλνεται μόλις υπάρξει δίκτυο.
     set(c, id, d) { F.setDoc(F.doc(col(c), id), d, { merge: true }).catch(onError); },
@@ -105,6 +145,10 @@ async function cloudStore({ onChange, onAuth, onError }) {
       g.setCustomParameters({ login_hint: auth.currentUser.email });
       return F.GoogleAuthProvider.credentialFromResult(await F.reauthenticateWithPopup(auth.currentUser, g))?.accessToken;
     },
+    // Πρόσκληση με email, στο σπίτι μας ή σε καινούργιο. Απορρίπτεται αν ο άλλος έχει ήδη σπίτι.
+    invite: (email, home = house.home) => F.setDoc(F.doc(people, email), { home, by: house.email, at: Date.now() }),
+    newHome: () => F.doc(people).id,
+    uninvite: email => F.deleteDoc(F.doc(people, email)),
     logout: () => F.signOut(auth),
   };
 }

@@ -78,7 +78,7 @@ export default {
 
   // Ημερολόγιο
   'Στείλε στο ημερολόγιο': 'Send to calendar', 'Ενημέρωσε το ημερολόγιο': 'Update the calendar', 'Είναι στο ημερολόγιο ✓': 'In the calendar ✓', 'Στέλνω…': 'Sending…', 'Σε ποιο ημερολόγιο;': 'Which calendar?',
-  'Η επιλογή ισχύει και για τους δύο σας': 'This applies to both of you', 'Το προσωπικό σου': 'Your personal one', 'Το ημερολόγιο «{name}» ενημερώθηκε.': 'The calendar “{name}” is up to date.', 'Τα γεύματα θα πηγαίνουν στο «{name}».': 'Meals will go to “{name}”.',
+  'Η επιλογή ισχύει για όλο το σπίτι': 'This applies to your whole home', 'Το προσωπικό σου': 'Your personal one', 'Το ημερολόγιο «{name}» ενημερώθηκε.': 'The calendar “{name}” is up to date.', 'Τα γεύματα θα πηγαίνουν στο «{name}».': 'Meals will go to “{name}”.',
   'Κάτι πήγε στραβά με το ημερολόγιο ({code}).': 'Something went wrong with the calendar ({code}).', 'Τα παλιά γεύματα έμειναν στο προηγούμενο ημερολόγιο. Σβήσε τα από εκεί.': 'The old meals are still in the previous calendar. Delete them there.',
   'Το Google Calendar API δεν είναι ακόμα ενεργό στο project. Αν το άνοιξες μόλις τώρα, περίμενε λίγα λεπτά.': 'The Google Calendar API isn’t enabled in the project yet. If you’ve just turned it on, wait a few minutes.',
   'Η Google δεν έδωσε άδεια για το ημερολόγιο. Ξαναπροσπάθησε και τσέκαρε όλα τα κουτάκια.': 'Google didn’t give access to the calendar. Try again and tick all the boxes.', 'Η άδεια της Google έληξε. Πάτησέ το ξανά.': 'Google’s permission expired. Tap it again.',
@@ -93,7 +93,7 @@ export default {
   'Ανάγνωση συνταγών με AI': 'Reading recipes with AI', 'Διαβάζει τα υλικά όταν κοινοποιείς μια συνταγή. Θέλει ένα δωρεάν κλειδί από το {link}.': 'Reads the ingredients when you share a recipe. It needs a free key from {link}.',
   'Κλειδί AI': 'AI key', 'Αποθηκευμένο ✓': 'Saved ✓', 'Επικόλλησε το κλειδί': 'Paste the key', 'Αυτό δεν μοιάζει με κλειδί. Αντίγραψέ το ολόκληρο.': 'That doesn’t look like a key. Copy the whole key.', 'Το κλειδί αποθηκεύτηκε.': 'Key saved.', 'Το κλειδί αφαιρέθηκε.': 'Key removed.',
   'Διάλεξε ημερολόγιο': 'Choose a calendar', 'Πάτησε για να το αλλάξεις': 'Tap to change it', 'Για να στέλνεις εκεί την εβδομάδα': 'To send the week there',
-  'Το πρόγραμμα είναι κοινό για εσάς τους δύο.': 'The plan is shared between the two of you.', 'Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Ο συγχρονισμός ενεργοποιείται με το Firebase.': 'Data stays on this device only. Syncing is turned on with Firebase.', 'Έκδοση {v}': 'Version {v}',
+  'Το πρόγραμμα είναι κοινό για όλο το σπίτι.': 'The plan is shared by everyone in your home.', 'Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Ο συγχρονισμός ενεργοποιείται με το Firebase.': 'Data stays on this device only. Syncing is turned on with Firebase.', 'Έκδοση {v}': 'Version {v}',
 
   // Αντίγραφο ασφαλείας
   'Αντίγραφο ασφαλείας': 'Backup', 'Όλα τα δεδομένα σας σε ένα αρχείο, χωρίς το κλειδί AI.': 'All your data in one file, without the AI key.', 'Κατέβασε αντίγραφο': 'Download a backup', 'Επαναφορά από αρχείο': 'Restore from a file',
@@ -107,4 +107,20 @@ export default {
   'Η επαναφορά απέτυχε και δεν άλλαξε τίποτα ({why}).': 'The restore failed and nothing changed ({why}).',
   'Ό,τι έχετε τώρα θα αντικατασταθεί, σε όλα τα κινητά του σπιτιού. Το κλειδί AI μένει όπως είναι.': 'Everything you have now will be replaced, on every phone in your home. The AI key stays as it is.',
   'Ό,τι έχετε τώρα θα αντικατασταθεί. Το κλειδί AI μένει όπως είναι.': 'Everything you have now will be replaced. The AI key stays as it is.',
+  'Ζήτησε πρόσκληση για αυτό ακριβώς το email.': 'Ask for an invitation to this exact email address.',
+  'Δοκίμασε ξανά': 'Try again',
+  'Φόρτωση…': 'Loading…',
+  'Δεν έγινε. Ξαναπροσπάθησε με σύνδεση.': 'That didn’t work. Try again when you’re online.',
+  'Εσύ': 'You',
+  'Κάλεσε': 'Invite',
+  'Το σπίτι σας': 'Your home',
+  'Βλέπουν και αλλάζουν το ίδιο πρόγραμμα και τα ίδια ψώνια.': 'They see and change the same plan and shopping list.',
+  'Email για το σπίτι σας': 'Email for your home',
+  'Άλλα σπίτια': 'Other homes',
+  'Ξεκινούν με δικό τους πρόγραμμα. Δεν βλέπουν το δικό σας, ούτε εσείς το δικό τους.': 'They start with their own plan. They can’t see yours, and you can’t see theirs.',
+  'Email για νέο σπίτι': 'Email for a new home',
+  'Γράψε ολόκληρο το email.': 'Enter the full email address.',
+  'Έχει ήδη πρόσβαση.': 'This person already has access.',
+  'Δεν έγινε. Ίσως ανήκει ήδη σε άλλο σπίτι.': 'That didn’t work. This person may already belong to another home.',
+  'Έτοιμο. Μένει να ανοίξει την εφαρμογή και να συνδεθεί με το {email}.': 'Done. Ask them to open the app and sign in with {email}.',
 };

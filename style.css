@@ -127,7 +127,8 @@ dialog #toast{bottom:calc(16px + env(safe-area-inset-bottom))}
 .alt button{padding:0 16px;border-radius:14px;background:var(--tint);color:var(--accent-ink);font-weight:700}
 .more{display:flex;align-items:center;gap:8px;color:var(--accent-ink);font-weight:600;text-decoration:none}
 .more svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.src{display:flex;align-items:center}
+.src,.mem{display:flex;align-items:center}
+.who{flex:1;min-width:0;padding:13px 16px;overflow-wrap:anywhere}.who small{display:block;color:var(--soft)}
 .sw{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;padding:10px 4px 10px 14px}
 .sw .t{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
 .sw small{display:block;font-weight:400;font-size:14px;color:var(--soft)}

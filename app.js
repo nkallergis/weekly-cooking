@@ -7,7 +7,7 @@ import * as B from './backup.js';
 import { VERSION, APK } from './version.js';
 import { t, tn, unitText, setLang, langChoice, lang, locale } from './lang.js';
 import { SOURCES } from './sources.js';
-import { openStore, state, settings, synced } from './store.js';
+import { openStore, state, settings, synced, house } from './store.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view'), sheet = $('#sheet');
@@ -141,7 +141,7 @@ async function sendWeek(api) {
 }
 async function calSheet(api, send) {
   const cals = await C.writableCalendars(api), cur = settings().cal?.id;
-  openSheet(head(t('Σε ποιο ημερολόγιο;'), t('Η επιλογή ισχύει και για τους δύο σας')) + `<div class="rows">${cals.map(c => `<button class="pick" data-act="calpick" data-id="${esc(c.id)}" data-name="${esc(c.name)}" data-send="${send ? 1 : ''}" aria-current="${c.id === cur}"><b>${esc(c.name)}</b>${c.primary ? `<span class="soft">${t('Το προσωπικό σου')}</span>` : ''}</button>`).join('')}</div>`);
+  openSheet(head(t('Σε ποιο ημερολόγιο;'), t('Η επιλογή ισχύει για όλο το σπίτι')) + `<div class="rows">${cals.map(c => `<button class="pick" data-act="calpick" data-id="${esc(c.id)}" data-name="${esc(c.name)}" data-send="${send ? 1 : ''}" aria-current="${c.id === cur}"><b>${esc(c.name)}</b>${c.primary ? `<span class="soft">${t('Το προσωπικό σου')}</span>` : ''}</button>`).join('')}</div>`);
 }
 
 /* ---------- Ψώνια ---------- */
@@ -204,16 +204,18 @@ function byCat() {
 const mealRow = m => `<div class="mrow"><button class="pick${m.like < 0 ? ' off' : ''}" data-act="meal" data-id="${esc(m.id)}">${esc(m.name)}${liked(m)}${m.like < 0 ? `<span class="soft">${t('Όχι ξανά')}</span>` : ''}</button>${L.safeUrl(m.url) ? `<a class="icon" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer" aria-label="${t('Άνοιξε τη συνταγή: {name}', { name: esc(m.name) })}">${link}</a>` : `<span class="nolink">${t('Χωρίς συνταγή')}</span>`}</div>`;
 
 function renderLogin() {
-  const denied = auth === 'denied';
+  const denied = auth === 'denied', off = auth === 'offline';
   view.innerHTML = `<div class="login"><img src="icons/icon-192.png" alt="" width="88" height="88"><h1>Weekly Cooking</h1>
-    <p class="soft">${denied ? t('Ο λογαριασμός {email} δεν έχει πρόσβαση σε αυτό το πρόγραμμα.', { email: esc(email) }) : t('Συνδέσου για να βλέπετε το ίδιο πρόγραμμα.')}</p>
-    <button class="primary" data-act="${denied ? 'other' : 'login'}">${denied ? t('Σύνδεση με άλλον λογαριασμό') : t('Σύνδεση με Google')}</button><p class="danger" id="lerr" role="alert"></p></div>`;
+    <p class="soft">${denied ? t('Ο λογαριασμός {email} δεν έχει πρόσβαση σε αυτό το πρόγραμμα.', { email: esc(email) }) + ' ' + t('Ζήτησε πρόσκληση για αυτό ακριβώς το email.') : off ? t('Δεν υπάρχει σύνδεση στο internet.') : t('Συνδέσου για να βλέπετε το ίδιο πρόγραμμα.')}</p>
+    ${denied || off ? `<button class="primary" data-act="again">${t('Δοκίμασε ξανά')}</button>` : ''}
+    <button class="${denied || off ? 'plain' : 'primary'}" data-act="${denied || off ? 'other' : 'login'}">${denied || off ? t('Σύνδεση με άλλον λογαριασμό') : t('Σύνδεση με Google')}</button><p class="danger" id="lerr" role="alert"></p></div>`;
 }
 
 function render() {
   if (!auth) return;
-  const outside = auth === 'out' || auth === 'denied';
+  const outside = ['out', 'denied', 'offline', 'wait'].includes(auth);
   $('#tabs').hidden = outside;
+  if (auth === 'wait') { view.innerHTML = `<p class="empty">${t('Φόρτωση…')}</p>`; return; }
   if (outside) { if (!$('.login')) renderLogin(); return; }
   ({ week: renderWeek, list: renderList, meals: renderMeals })[tab]();
   for (const b of document.querySelectorAll('#tabs button')) b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
@@ -394,6 +396,15 @@ function sweetSheet() {
 }
 // Η βάση ενημερώνει την οθόνη λίγο μετά την αλλαγή, γι' αυτό περιμένουμε.
 const refreshSettings = () => setTimeout(() => { if (sheet.dataset.view !== 'settings') return; const y = sheet.scrollTop; settingsSheet(); sheet.scrollTop = y; }, 60);
+// Ποιοι έχουν πρόσβαση. Λείπει όσο οι κανόνες του Firestore δεν υποστηρίζουν προσκλήσεις.
+function houseHtml() {
+  if (!synced || !house.invites) return '';
+  const rows = (o, mine) => Object.entries(o).sort((a, b) => a[1].at - b[1].at).map(([id, d]) => `<div class="mem"><span class="who">${esc(id)}${id === house.email ? `<small>${t('Εσύ')}</small>` : ''}</span>${id === house.email || (mine && d.by === id) ? '' : `<button class="icon" data-act="uninvite" data-id="${esc(id)}" aria-label="${t('Αφαίρεση: {name}', { name: esc(id) })}">${I.x}</button>`}</div>`).join('');
+  const add = (k, label) => `<form class="add" data-form="invite" data-k="${k}" style="margin-top:10px"><input name="email" inputmode="email" aria-label="${label}" placeholder="Gmail" autocapitalize="off" autocomplete="off"><button class="primary">${t('Κάλεσε')}</button></form>`;
+  const guests = rows(house.guests);
+  return `<h2>${t('Το σπίτι σας')}</h2><p class="soft" style="margin-bottom:8px">${t('Βλέπουν και αλλάζουν το ίδιο πρόγραμμα και τα ίδια ψώνια.')}</p><div class="rows">${rows(house.members, true)}</div>${add('ours', t('Email για το σπίτι σας'))}
+    ${house.admin ? `<h2>${t('Άλλα σπίτια')}</h2><p class="soft" style="margin-bottom:8px">${t('Ξεκινούν με δικό τους πρόγραμμα. Δεν βλέπουν το δικό σας, ούτε εσείς το δικό τους.')}</p>${guests ? `<div class="rows">${guests}</div>` : ''}${add('new', t('Email για νέο σπίτι'))}` : ''}`;
+}
 function settingsSheet() {
   const s = settings(), o = { ...Object.fromEntries(DAY_CATS.map(c => [c, t(CATS[c])])), mix: MIX(), left: t('Περίσσευμα'), none: t('Ελεύθερη μέρα') };
   const k = Look.get();
@@ -413,7 +424,8 @@ function settingsSheet() {
     ${synced ? `<h2>Google Calendar</h2><div class="rows"><button class="pick" data-act="calset"><b>${settings().cal ? esc(settings().cal.name) : t('Διάλεξε ημερολόγιο')}</b><span class="soft">${settings().cal ? t('Πάτησε για να το αλλάξεις') : t('Για να στέλνεις εκεί την εβδομάδα')}</span></button></div>` : ''}
     <h2>${t('Αντίγραφο ασφαλείας')}</h2><p class="soft">${t('Όλα τα δεδομένα σας σε ένα αρχείο, χωρίς το κλειδί AI.')}</p>
     <button class="plain" data-act="backup">${t('Κατέβασε αντίγραφο')}</button><button class="plain" data-act="choose" data-k="restore">${t('Επαναφορά από αρχείο')}</button>
-    <p class="soft" style="margin:18px 0 4px">${synced ? t('Το πρόγραμμα είναι κοινό για εσάς τους δύο.') : t('Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Ο συγχρονισμός ενεργοποιείται με το Firebase.')}</p>
+    ${houseHtml()}
+    <p class="soft" style="margin:18px 0 4px">${synced ? t('Το πρόγραμμα είναι κοινό για όλο το σπίτι.') : t('Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Ο συγχρονισμός ενεργοποιείται με το Firebase.')}</p>
     <p class="soft">${t('Έκδοση {v}', { v: VERSION })}${android ? `, Android app ${android}` : ''}</p>
     ${synced ? `<button class="plain" data-act="logout">${t('Αποσύνδεση')}</button>` : ''}`, 'settings');
 }
@@ -578,6 +590,13 @@ const acts = {
     store.set('settings', 'main', { cal: { id, name } }); state.settings.main = { ...state.settings.main, cal: { id, name } };
     sheet.close(); if (send) withCalendar(sendWeek); else toast(t('Τα γεύματα θα πηγαίνουν στο «{name}».', { name }));
   },
+  again() { location.reload(); },
+  // Διαγραφή πρόσκλησης. Η πρόσβαση κόβεται αμέσως, τα δεδομένα του σπιτιού μένουν.
+  async uninvite({ id }) {
+    const old = house.members[id] || house.guests[id]; if (!old) return;
+    try { await store.uninvite(id); } catch { return toast(t('Δεν έγινε. Ξαναπροσπάθησε με σύνδεση.')); }
+    refreshSettings(); toast(t('Αφαιρέθηκε: {name}', { name: id }), 0, () => store.invite(id, old.home).then(refreshSettings).catch(() => toast(t('Δεν έγινε. Ξαναπροσπάθησε με σύνδεση.'))));
+  },
   async other() { await store.logout(); },
   async logout() { sheet.close(); await store.logout(); },
 };
@@ -641,6 +660,16 @@ function readForm(f) {
   return { id: f.dataset.id || uid(), name: v('name'), cat: f.elements.cat.value, like: +f.elements.like.value, note: v('note'), url: L.safeUrl(v('url')), steps: v('steps'), ingredients };
 }
 const forms = {
+  async invite(f) {
+    const id = f.email.value.trim().toLowerCase(), fresh = f.dataset.k === 'new';
+    if (!/^[^@\/\s]+@[^@\/\s]+\.[^@\/\s]+$/.test(id)) return toast(t('Γράψε ολόκληρο το email.'));
+    if (house.members[id] || house.guests[id]) return toast(t('Έχει ήδη πρόσβαση.'));
+    if (!navigator.onLine) return toast(t('Δεν υπάρχει σύνδεση στο internet.'));
+    const b = $('button', f); b.disabled = true;
+    try { await store.invite(id, fresh ? store.newHome() : undefined); }
+    catch (e) { b.disabled = false; return toast(e.code === 'permission-denied' ? t('Δεν έγινε. Ίσως ανήκει ήδη σε άλλο σπίτι.') : t('Δεν έγινε. Ξαναπροσπάθησε με σύνδεση.')); }
+    f.email.value = ''; f.email.blur(); refreshSettings(); toast(t('Έτοιμο. Μένει να ανοίξει την εφαρμογή και να συνδεθεί με το {email}.', { email: id }), 8000);
+  },
   extra(f) { const i = $('#extra'), v = i.value.trim(); i.value = ''; if (v) store.set('extras', uid(), { name: v, done: false, at: Date.now() }); $('#extra').focus(); },
   free(f) { const v = f.elements.text.value.trim(); if (!v) return; setDay(f.dataset.i, { kind: 'free', meal: null, text: v }); sheet.close(); },
   meal(f) {
@@ -693,7 +722,8 @@ addEventListener('languagechange', () => { applyLang(); $('.login')?.remove(); r
 
 openStore({
   onChange: render,
-  onAuth(a, mail) { auth = a; calToken = null; email = mail || ''; syncError = ''; view.innerHTML = ''; render(); },
+  onAuth(a, mail) { if (a !== 'in') { hideToast(); if (sheet.open) sheet.close(); } auth = a; calToken = null; email = mail || ''; syncError = ''; view.innerHTML = ''; render(); },
+  onHouse() { if (sheet.dataset.view === 'settings' && !sheet.contains(document.activeElement?.closest('input,select'))) refreshSettings(); },
   onError(e) {
     console.error(e);
     if (e.code === 'permission-denied') { if (sheet.open) sheet.close(); auth = 'denied'; view.innerHTML = ''; return render(); }

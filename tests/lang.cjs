@@ -85,13 +85,15 @@ async function english(p, where, shot) {
   // Σύνδεση και ημερολόγιο, με ψεύτικη βάση και ψεύτικη Google
   await open('lang shared', async ({ p, c, shot }) => {
     await act(p, 'fill'); await p.evaluate(() => localStorage.setItem('demo', localStorage.getItem('cooking-v1')));
-    await c.route('**/store.js', r => r.fulfill({ contentType: 'text/javascript', body: `export const synced = true, state = JSON.parse(localStorage.demo), settings = () => state.settings.main;
+    await c.route('**/store.js', r => r.fulfill({ contentType: 'text/javascript', body: `export const house = { email: 'a@example.com', home: 'home', admin: true, invites: true, members: { 'a@example.com': { by: 'a@example.com', at: 1 } }, guests: { 'c@example.com': { by: 'a@example.com', at: 2 } } };
+      export const synced = true, state = JSON.parse(localStorage.demo), settings = () => state.settings.main;
       const merge = (a, b) => { for (const k in b) a[k] = b[k] && typeof b[k] === 'object' ? merge(a[k] || {}, b[k]) : b[k]; return a; };
       export const openStore = async cb => { setTimeout(() => cb.onAuth(sessionStorage.who || 'in', 'a@example.com')); return { calendarToken: async () => 'T', login: async () => { throw { code: 'auth/popup-blocked' }; }, set(c, id, d) { state[c][id] = merge(state[c][id] || {}, d); cb.onChange(); } }; };` }));
     const sent = [], h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     await c.route('https://www.googleapis.com/**', r => { const q = r.request(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h }); if (q.method() === 'POST') sent.push(q.postDataJSON().summary); r.fulfill({ headers: h, json: q.url().includes('calendarList') ? { items: [{ id: 'fam', summary: 'Family' }, { id: 'me', summary: 'Me', primary: true }] } : { items: [] } }); });
     await p.reload(); await act(p, 'cal'); await p.locator('[data-act=calpick]').first().waitFor(); await english(p, 'calendars', shot); await act(p, 'calpick', '[data-id=fam]'); await p.getByText('In the calendar ✓').waitFor(); await p.getByText('“Family” is up to date').waitFor(); await english(p, 'calendar-sent', shot);
     assert(sent.some(s => / \(περίσσευμα\)$/.test(s)), 'οι τίτλοι στο ημερολόγιο μένουν ελληνικοί');
+    await act(p, 'settings'); await p.getByText('Other homes').scrollIntoViewIfNeeded(); await english(p, 'homes', shot); await p.fill('[data-form=invite][data-k=new] input', 'x'); await p.click('[data-form=invite][data-k=new] button'); assert.equal(await toast(p), 'Enter the full email address.'); await act(p, 'close');
     // ό,τι έστειλε κινητό στα αγγλικά, κινητό στα ελληνικά το βλέπει ήδη σταλμένο
     await act(p, 'settings'); await english(p, 'settings-shared'); await act(p, 'lang', '[data-v=el]'); await act(p, 'close'); await p.getByText('Είναι στο ημερολόγιο ✓').waitFor();
     const sig = v => p.evaluate(async v => { const [L, C, S] = await Promise.all(['./lang.js', './calendar.js', './store.js'].map(x => import(x))); L.setLang(v); const [weekId, week] = Object.entries(S.state.weeks)[0]; return C.signature('fam', C.weekEvents({ week, weekId, meals: S.state.meals })); }, v);

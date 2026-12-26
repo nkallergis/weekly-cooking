@@ -9,7 +9,7 @@ const st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('cooking-v1')));
 let s=await st();assert.equal(s.meals.fakes.name,'Φακές της μαμάς');assert(s.meals.bulgogi);assert.equal(s.settings.main.portions,3);assert.equal(s.settings.main.template[1],'mix');
 await p.click('[data-act=fill]');
 await p.click('[data-act=sweets]');await p.click('[data-id=mpiskotoglyko]');assert(await p.locator('.name',{hasText:'Μπισκοτογλυκό'}).isVisible());
-await p.locator('[data-act=day]').nth(1).click();await p.click('[data-c=comfort]');await p.click('[data-id=kolokytha]');await p.waitForTimeout(200);await p.screenshot({path:S+'f1.png'});
+await p.locator('[data-act=day]').nth(1).click();await p.click('[data-c=comfort]');await p.click('[data-act=pick][data-id=kolokytha]');await p.waitForTimeout(200);await p.screenshot({path:S+'f1.png'});
 await p.locator('[data-act=day]').nth(1).click();assert.match(await p.getAttribute('.recipe','href'),/^https:\/\/www\.ow\.gr/);await p.waitForTimeout(200);await p.screenshot({path:S+'f2.png'});await p.click('[data-act=close]');
 await p.click('[data-tab=list]');assert(await p.getByText('κουβερτούρα').isVisible());
 await p.evaluate(()=>navigator.clipboard.writeText('☐ γάλα\n☑ χαρτί κουζίνας\n- καφές'));await p.focus('#extra');await p.keyboard.press('Control+V');
