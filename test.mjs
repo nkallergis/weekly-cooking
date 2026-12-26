@@ -10,6 +10,7 @@ assert.equal(L.weekOf(new Date(2026, 11, 26, 9)), '2026-12-26');
 assert.equal(L.weekOf(new Date(2027, 0, 1, 23)), '2026-12-26');
 assert.equal(L.weekOf(new Date(2027, 0, 2, 0, 5)), '2027-01-02');
 assert.equal(L.addDays('2027-03-27', 7), '2027-04-03');
+assert.equal(L.addDays('2027-01-02', '0'), '2027-01-02'); // οι μέρες έρχονται ως κείμενο από τα κουμπιά
 // περισσεύματα
 const w = { days: { 0: D('kokkinisto'), 2: L.leftDay, 3: D('fakes'), 4: L.leftDay } };
 assert.equal(L.daysCovered(w, 0, meals), 3);
@@ -46,4 +47,16 @@ const seen = new Set(Object.values(weeks).flatMap(wk => Object.values(wk.days).m
 for (const m of MEALS) if (m.cat !== 'sweet') assert(seen.has(m.id), m.id);
 assert.deepEqual(L.splitItems('☐ γάλα\n- ψωμί \n\n[x] αυγά\nγάλα'), ['γάλα', 'ψωμί', 'αυγά']);
 assert.equal(L.safeUrl('javascript:alert(1)'), '');
+// μερίδες ανά μέρα, και στα περισσεύματα
+const wp = { days: { 0: { ...D('kokkinisto'), portions: 4 }, 2: { ...L.leftDay, portions: 1 }, 3: D('fakes') } };
+assert.equal(L.portionsFor(wp, 0, meals, 2), 5);
+assert.equal(q(L.shoppingList({ week: wp, meals, portions: 2 }), 'μοσχάρι για κοκκινιστό').qty, 1000);
+// αναζήτηση χωρίς τόνους, κεφαλαία και τελικό σίγμα· και σε υλικά
+assert.equal(L.searchMeals(meals, 'ΦΑΚΕΣ')[0].id, 'fakes');
+assert(L.searchMeals(meals, 'τονος').some(m => m.id === 'salata'));
+assert.equal(L.searchMeals(meals, 'φακες σολομος').length, 0); assert.equal(L.searchMeals(meals, ' ').length, 0);
+// αγαπημένα συχνότερα, «όχι ξανά» ποτέ
+{ const ms = { ...meals, fakes: { ...meals.fakes, like: 1 }, fasolada: { ...meals.fasolada, like: -1 } }, ws = {}, n = {}; let id = '2026-01-03';
+  for (let k = 0; k < 300; k++) { const days = L.fillWeek({ week: null, template: TEMPLATE, meals: ms, weeks: ws, weekId: id }); ws[id] = { days }; id = L.addDays(id, 7); n[days[3].meal] = (n[days[3].meal] || 0) + 1; }
+  assert(!n.fasolada); const rest = Object.entries(n).filter(([k]) => k !== 'fakes').map(x => x[1]); assert(n.fakes > 1.3 * Math.max(...rest), JSON.stringify(n)); }
 console.log('ok', MEALS.length);

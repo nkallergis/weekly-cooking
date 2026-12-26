@@ -2,9 +2,20 @@
 const pad = n => String(n).padStart(2, '0');
 export const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const fromIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
-export const addDays = (s, n) => { const d = fromIso(s); d.setDate(d.getDate() + n); return iso(d); };
+export const addDays = (s, n) => { const d = fromIso(s); d.setDate(d.getDate() + Number(n)); return iso(d); };
 // Η εβδομάδα ξεκινά Σάββατο.
 export const weekOf = date => { const s = iso(date); return addDays(s, -((date.getDay() + 1) % 7)); };
+
+// Για σύγκριση: χωρίς τόνους, κεφαλαία και τελικό σίγμα.
+export const fold = s => String(s || '').toLocaleLowerCase('el').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ').trim();
+// Κάθε λέξη της αναζήτησης πρέπει να υπάρχει στο όνομα ή στα υλικά. Πρώτα όσα ταιριάζουν στο όνομα.
+export function searchMeals(meals, q) {
+  const words = fold(q).split(/\s+/).filter(Boolean); if (!words.length) return [];
+  return Object.values(meals).map(m => {
+    const name = fold(m.name), all = name + ' ' + (m.ingredients || []).map(g => fold(g.name)).join(' ');
+    return words.every(w => name.includes(w)) ? [0, m] : words.every(w => all.includes(w)) ? [1, m] : null;
+  }).filter(Boolean).sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name, 'el')).map(x => x[1]);
+}
 
 const dayOf = (week, i) => week?.days?.[i] || null;
 const isMeal = d => d?.kind === 'meal';
@@ -14,12 +25,13 @@ export function leftoverSource(week, i, meals) {
   for (let j = i - 1; j >= 0; j--) { const d = dayOf(week, j); if (isMeal(d) && meals[d.meal]?.cat === 'batch') return j; }
   return -1;
 }
-// Πόσες μέρες καλύπτει το φαγητό της μέρας i.
-export function daysCovered(week, i, meals) {
-  let n = 1;
-  for (let j = i + 1; j < 7; j++) if (dayOf(week, j)?.kind === 'left' && leftoverSource(week, j, meals) === i) n++;
-  return n;
-}
+// Ποιες μέρες καλύπτει το φαγητό της μέρας i, μαζί με τα περισσεύματά του.
+const covered = (week, i, meals) => [i, ...[1, 2, 3, 4, 5, 6].map(n => i + n).filter(j => j < 7 && dayOf(week, j)?.kind === 'left' && leftoverSource(week, j, meals) === i)];
+export const daysCovered = (week, i, meals) => covered(week, i, meals).length;
+// Συνολικές μερίδες που μαγειρεύουμε τη μέρα i: κάθε μέρα μπορεί να έχει δικές της.
+export const portionsFor = (week, i, meals, portions) => covered(week, i, meals).reduce((n, j) => n + (dayOf(week, j).portions || portions), 0);
+// Ανταλλαγή δύο ημερών. Οι μερίδες μένουν στη μέρα τους: οι καλεσμένοι έρχονται μια συγκεκριμένη μέρα.
+export const dish = d => ({ kind: d?.kind || '', meal: d?.meal || null, text: d?.text || '' });
 // Τελευταία φορά που μπήκε κάθε φαγητό σε άλλη εβδομάδα πριν από την weekId.
 export function lastUsed(weeks, weekId) {
   const out = {};
@@ -29,15 +41,16 @@ export function lastUsed(weeks, weekId) {
   }
   return out;
 }
-// Πρόταση: τυχαία ανάμεσα στα 2 που έχουμε να φάμε περισσότερο καιρό.
+// Πρόταση: τυχαία ανάμεσα στα 2 που έχουμε να φάμε περισσότερο καιρό. Για τα αγαπημένα ο χρόνος μετράει διπλά· τα «όχι ξανά» δεν προτείνονται.
 export const GROUPS = { mix: ['oven', 'comfort'] };
 export function suggest(cat, { meals, weeks, weekId, exclude = [], rnd = Math.random }) {
   const cats = GROUPS[cat] || [cat];
-  const pool = Object.values(meals).filter(m => cats.includes(m.cat) && !exclude.includes(m.id));
+  const pool = Object.values(meals).filter(m => cats.includes(m.cat) && !(m.like < 0) && !exclude.includes(m.id));
   if (!pool.length) return null;
   const used = lastUsed(weeks, weekId);
-  const never = pool.filter(m => !used[m.id]);
-  const pick = never.length ? never : pool.sort((a, b) => used[a.id].localeCompare(used[b.id])).slice(0, 2);
+  const age = m => (fromIso(weekId) - fromIso(used[m.id])) / 864e5 * (m.like > 0 ? 2 : 1);
+  const never = pool.filter(m => !used[m.id] || m.like > 0 && age(m) >= 28);
+  const pick = pool.some(m => !used[m.id]) ? never.flatMap(m => m.like > 0 ? [m, m] : [m]) : pool.sort((a, b) => age(b) - age(a)).slice(0, 2);
   return pick[Math.floor(rnd() * pick.length)];
 }
 // «γάλα\n- ψωμί» από άλλη εφαρμογή → ξεχωριστά είδη, χωρίς κουκκίδες, τσεκ ή διπλά.
@@ -90,7 +103,7 @@ export function shoppingList({ week, meals, portions }) {
   };
   for (let i = 0; i < 7; i++) {
     const d = dayOf(week, i), m = isMeal(d) && meals[d.meal];
-    if (m) add(m, portions / 2 * daysCovered(week, i, meals));
+    if (m) add(m, portionsFor(week, i, meals, portions) / 2);
   }
   if (meals[week?.sweet]) add(meals[week.sweet], 1);
   return Object.values(items).map(it => {

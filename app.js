@@ -31,6 +31,8 @@ const I = {
   free: svg('<path d="M8 4v7M5.5 4v4a2.5 2.5 0 0 0 5 0V4M8 11v9M16 20v-7M16 13c-2 0-2.5-2-2.5-4s1-5 2.5-5 2.5 3 2.5 5-.500 4-2.5 4z"/>'),
 };
 const link = svg('<path d="M13 5h6v6M19 5l-8 8M10 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-4"/>');
+const heart = '<svg class="heart" viewBox="0 0 24 24" role="img" aria-label="Αγαπημένο"><path d="M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z"/></svg>';
+const liked = m => m?.like > 0 ? heart : '';
 const recipe = m => L.safeUrl(m?.url) ? `<a class="recipe" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${link}Άνοιξε τη συνταγή</a>` : '';
 const MIX = 'Air Fryer ή Comfort';
 const tile = c => `<span class="tile" style="--c:var(--${I[c] ? c : 'free'})">${I[c] || I.free}</span>`;
@@ -66,11 +68,11 @@ function status() {
   return '';
 }
 function dayRow(i) {
-  const w = week(), d = w?.days?.[i], date = L.addDays(weekId, i), tpl = settings().template[i];
+  const w = week(), d = w?.days?.[i], own = d?.portions, date = L.addDays(weekId, i), tpl = settings().template[i];
   let name, sub, color, swap = false;
   if (d?.kind === 'meal') {
     const m = state.meals[d.meal], n = L.daysCovered(w, i, state.meals);
-    name = esc(m?.name || d.text); color = m?.cat; swap = !!m || !!CATS[tpl] || tpl === 'mix';
+    name = esc(m?.name || d.text) + liked(m); color = m?.cat; swap = !!m || !!CATS[tpl] || tpl === 'mix';
     sub = m ? CATS[m.cat] + (n > 1 ? `, για ${n} μέρες` : '') + (m.ingredients?.length ? '' : ', λείπουν τα υλικά') : '<span class="gone">Διαγράφηκε, τα υλικά του δεν είναι στα ψώνια</span>';
   } else if (d?.kind === 'left') {
     const s = L.leftoverSource(w, i, state.meals);
@@ -78,6 +80,7 @@ function dayRow(i) {
     sub = s < 0 ? 'Δεν υπάρχει μαγειρευτό πιο πριν' : esc(state.meals[w.days[s].meal].name);
   } else if (d?.kind === 'free') { name = esc(d.text); sub = 'Εκτός λίστας'; color = 'free'; }
   else { name = '<span class="unset">Διάλεξε φαγητό</span>'; sub = tpl === 'left' ? 'Περίσσευμα' : CATS[tpl] || (tpl === 'mix' ? MIX : 'Ελεύθερη μέρα'); color = tpl === 'mix' ? 'comfort' : tpl; swap = !!CATS[tpl] || tpl === 'mix'; }
+  if (own && (d.kind === 'meal' || d.kind === 'left')) sub += `, ${own === 1 ? '1 μερίδα' : own + ' μερίδες'}`;
   const today = L.iso(new Date());
   return `<div class="day${date === today ? ' today' : date < today ? ' past' : ''}">
     <button class="open" data-act="day" data-i="${i}"><span class="date">${SHORT[i]}<b>${L.fromIso(date).getDate()}</b></span>
@@ -162,16 +165,28 @@ function renderList() {
 }
 
 /* ---------- Φαγητά ---------- */
+let query = '';
+const finder = (v, attrs = '') => `<input class="find" type="search" ${attrs} aria-label="Αναζήτηση με όνομα ή υλικό" placeholder="Ψάξε όνομα ή υλικό" value="${esc(v)}" autocomplete="off" enterkeyhint="search">`;
+const NONE = '<p class="empty">Δεν βρέθηκε κάτι με αυτά τα λόγια.</p>';
+// Όσο γράφει κάποιος, αλλάζουν μόνο τα αποτελέσματα και όχι το πεδίο.
+const results = () => query.trim() ? `<div class="rows" style="margin-top:14px">${L.searchMeals(state.meals, query).map(mealRow).join('') || NONE}</div>` : byCat();
 function renderMeals() {
-  const all = Object.values(state.meals);
+  const all = Object.values(state.meals), old = $('#find'), at = document.activeElement === old && old ? old.selectionStart : -1;
   view.innerHTML = `<header class="bar"><div><h1>Φαγητά</h1><p class="soft">${all.length} στη συλλογή σας</p></div>
     <button class="icon" data-act="settings" aria-label="Ρυθμίσεις">${I.gear}</button></header>${status()}
     <button class="primary" data-act="meal">Νέο φαγητό</button>
-    <form class="add" data-form="link" style="margin-top:10px"><input name="link" aria-label="Link συνταγής" placeholder="Ή επικόλλησε link συνταγής" autocomplete="off" autocapitalize="off"><button class="primary">Διάβασε</button></form>` + Object.entries(CATS).map(([c, label]) => {
+    <form class="add" data-form="link" style="margin-top:10px"><input name="link" aria-label="Link συνταγής" placeholder="Ή επικόλλησε link συνταγής" autocomplete="off" autocapitalize="off"><button class="primary">Διάβασε</button></form>
+    ${finder(query, 'id="find"')}<div id="found">${results()}</div>`;
+  if (at >= 0) { $('#find').focus(); $('#find').setSelectionRange(at, at); }
+}
+function byCat() {
+  const all = Object.values(state.meals);
+  return Object.entries(CATS).map(([c, label]) => {
     const ms = all.filter(m => m.cat === c).sort((a, b) => a.name.localeCompare(b.name, 'el'));
-    return `<h2 class="cath">${tile(c)}${label}</h2><div class="rows">${ms.map(m => `<button class="pick" data-act="meal" data-id="${esc(m.id)}">${esc(m.name)}</button>`).join('') || '<p class="empty">Κανένα ακόμα</p>'}</div>`;
+    return `<h2 class="cath">${tile(c)}${label}</h2><div class="rows">${ms.map(mealRow).join('') || '<p class="empty">Κανένα ακόμα</p>'}</div>`;
   }).join('');
 }
+const mealRow = m => `<button class="pick${m.like < 0 ? ' off' : ''}" data-act="meal" data-id="${esc(m.id)}">${esc(m.name)}${liked(m)}${m.like < 0 ? '<span class="soft">Όχι ξανά</span>' : ''}</button>`;
 
 function renderLogin() {
   const denied = auth === 'denied';
@@ -226,18 +241,27 @@ function openSheet(html) { document.body.append(T); sheet.innerHTML = `<div clas
 const head = (t, s = '') => `<header class="bar"><div><h1>${t}</h1>${s && `<p class="soft">${s}</p>`}</div><button class="icon" data-act="close" aria-label="Κλείσιμο">${I.x}</button></header>`;
 
 function daySheet(i, cat) {
+  const used = L.lastUsed(state.weeks, weekId);
   const d = week()?.days?.[i];
   cat ||= state.meals[d?.meal]?.cat || (DAY_CATS.includes(settings().template[i]) ? settings().template[i] : settings().template[i] === 'mix' ? 'oven' : 'batch');
-  const used = L.lastUsed(state.weeks, weekId);
-  const ms = Object.values(state.meals).filter(m => m.cat === cat).sort((a, b) => (used[a.id] || '').localeCompare(used[b.id] || '') || a.name.localeCompare(b.name, 'el'));
+  const ms = Object.values(state.meals).filter(m => m.cat === cat).sort((a, b) => (a.like < 0) - (b.like < 0) || (used[a.id] || '').localeCompare(used[b.id] || '') || a.name.localeCompare(b.name, 'el'));
   openSheet(head(DAYS[i], fmt(L.addDays(weekId, i))) + recipe(state.meals[d?.meal]) +
     (state.meals[d?.meal] ? `<button class="plain" data-act="alt" data-i="${i}">Δεν θέλω αυτό, δείξε παρόμοια</button>` : '') +
-    `<div class="chips">${DAY_CATS.map(c => [c, CATS[c]]).map(([c, l]) => `<button data-act="daycat" data-i="${i}" data-c="${c}" aria-pressed="${c === cat}">${l}</button>`).join('')}</div>
+    (d?.kind === 'meal' || d?.kind === 'left' ? `<div class="rows"><div class="step"><span>Μερίδες αυτή τη μέρα</span><button data-act="dpor" data-i="${i}" data-d="-1" aria-label="Λιγότερες">−</button><b>${d.portions || settings().portions}</b><button data-act="dpor" data-i="${i}" data-d="1" aria-label="Περισσότερες">+</button></div></div>` : '') +
+    (d?.kind ? `<button class="plain" data-act="move" data-i="${i}">Μετακίνηση σε άλλη μέρα</button>` : '') +
+    finder('', `data-find="${i}"`) + `<div id="dfound"></div><div id="dcat"><div class="chips">${DAY_CATS.map(c => [c, CATS[c]]).map(([c, l]) => `<button data-act="daycat" data-i="${i}" data-c="${c}" aria-pressed="${c === cat}">${l}</button>`).join('')}</div>
     <p class="soft" style="margin-bottom:8px">${CAT_TIME[cat]}</p>
-    <div class="rows">${ms.map(m => `<button class="pick" data-act="pick" data-i="${i}" data-id="${esc(m.id)}" aria-current="${d?.meal === m.id}"><b>${esc(m.name)}</b><span class="soft">${used[m.id] ? 'Τελευταία φορά ' + fmt(used[m.id]) : 'Όχι πρόσφατα'}${m.note ? '. ' + esc(m.note) : ''}</span></button>`).join('')}</div>
+    <div class="rows">${ms.map(m => pickRow(i, m, used)).join('')}</div></div>
     <h2>Ή κάτι άλλο</h2><div class="rows"><button class="pick" data-act="left" data-i="${i}">Περίσσευμα από το μαγειρευτό</button></div>
     <form class="add" data-form="free" data-i="${i}" style="margin-top:10px"><input name="text" aria-label="Κάτι άλλο" placeholder="π.χ. Έξω με φίλους" value="${d?.kind === 'free' ? esc(d.text) : ''}" autocomplete="off"><button class="primary">Βάλε</button></form>
     ${d?.kind ? `<button class="plain danger" data-act="cleard" data-i="${i}">Άδειασε τη μέρα</button>` : ''}`);
+}
+
+const pickRow = (i, m, used) => `<button class="pick" data-act="pick" data-i="${i}" data-id="${esc(m.id)}" aria-current="${week()?.days?.[i]?.meal === m.id}"><b>${esc(m.name)}${liked(m)}</b><span class="soft">${m.like < 0 ? 'Όχι ξανά. ' : ''}${used[m.id] ? 'Τελευταία φορά ' + fmt(used[m.id]) : 'Όχι πρόσφατα'}${m.note ? '. ' + esc(m.note) : ''}</span></button>`;
+function daySearch(i, v) {
+  const used = L.lastUsed(state.weeks, weekId), on = !!v.trim();
+  $('#dcat').hidden = on;
+  $('#dfound').innerHTML = on ? `<div class="rows" style="margin-top:14px">${L.searchMeals(state.meals, v).filter(m => m.cat !== 'sweet').map(m => pickRow(i, m, used)).join('') || NONE}</div>` : '';
 }
 
 const opts = (arr, v) => arr.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('');
@@ -251,6 +275,7 @@ function mealSheet(id, draft) {
   openSheet(head(id ? 'Επεξεργασία' : draft ? 'Νέα συνταγή' : 'Νέο φαγητό') + `<form data-form="meal" data-id="${esc(id || '')}">
     <label>Όνομα<input name="name" required value="${esc(m.name)}" autocomplete="off"></label>
     <label>Κατηγορία<select name="cat">${Object.entries(CATS).map(([c, l]) => `<option value="${c}"${c === m.cat ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    <fieldset class="seg like"><legend>Πόσο σας αρέσει;</legend>${[[1, 'Αγαπημένο'], [0, 'Κανονικό'], [-1, 'Όχι ξανά']].map(([v, l]) => `<label><input type="radio" name="like" value="${v}"${(m.like || 0) === v ? ' checked' : ''}><span>${l}</span></label>`).join('')}</fieldset>
     <label>Σημείωση<textarea name="note" rows="2">${esc(m.note)}</textarea></label>
     <label>Link συνταγής<input name="url" type="url" inputmode="url" placeholder="https://" value="${esc(m.url)}" autocomplete="off"></label>${recipe(m)}
     <h2 id="ingh">${ingTitle(m.cat)}</h2><datalist id="known">${Object.keys(known()).sort().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
@@ -357,6 +382,19 @@ const acts = {
   day({ i }) { daySheet(+i); },
   daycat({ i, c }) { daySheet(+i, c); },
   pick({ i, id }) { setDay(i, L.mealDay(state.meals[id])); sheet.close(); },
+  dpor({ i, d }) {
+    const base = settings().portions, n = Math.min(20, Math.max(1, (week().days[i].portions || base) + +d));
+    store.set('weeks', weekId, { days: { [i]: { portions: n === base ? null : n } } });
+    $('.step b', sheet).textContent = n;
+  },
+  move({ i }) {
+    openSheet(head('Μετακίνηση', `${esc(dayText(weekId, i))}, ${DAYS[i]}`) + '<p class="soft">Αν η μέρα έχει ήδη κάτι, αλλάζουν θέση.</p>' + dayPicks('moveto', weekId, `data-from="${i}"`, (w, j) => w === weekId && j === +i));
+  },
+  moveto({ w, i, from }) {
+    const src = weekId, a = L.dish(week().days[from]), b = L.dish(state.weeks[w]?.days?.[i]);
+    const put = (x, y) => src === w ? store.set('weeks', w, { days: { [from]: x, [i]: y } }) : (setDay(from, x, src), setDay(i, y, w));
+    put(b, a); sheet.close(); toast(`Πήγε: ${dateText(w, i)}`, 0, () => put(a, b));
+  },
   left({ i }) { setDay(i, L.leftDay); sheet.close(); },
   alt({ i }) { altSheet(i); },
   altpick({ i, id, src, u }) {
@@ -439,6 +477,10 @@ document.addEventListener('click', e => {
   if (b.dataset.tab) { tab = b.dataset.tab; render(); scrollTo(0, 0); return; }
   acts[b.dataset.act](b.dataset, b);
 });
+document.addEventListener('input', e => {
+  if (e.target.id === 'find') { query = e.target.value; $('#found').innerHTML = results(); }
+  if (e.target.dataset.find) daySearch(+e.target.dataset.find, e.target.value);
+});
 document.addEventListener('change', e => {
   if (e.target.dataset.tpl) { const t = [...settings().template]; t[e.target.dataset.tpl] = e.target.value; store.set('settings', 'main', { template: t }); }
   if (e.target.name === 'cat') { $('#ingh').textContent = ingTitle(e.target.value); $('#pserv').hidden = e.target.value === 'sweet'; }
@@ -462,7 +504,7 @@ const forms = {
     }).filter(g => g.name);
     const name = f.elements.name.value.trim(); if (!name) return;
     const id = f.dataset.id || uid();
-    const m = { id, name, cat: f.elements.cat.value, note: f.elements.note.value.trim(), url: L.safeUrl(f.elements.url.value.trim()), ingredients };
+    const m = { id, name, cat: f.elements.cat.value, like: +f.elements.like.value, note: f.elements.note.value.trim(), url: L.safeUrl(f.elements.url.value.trim()), ingredients };
     store.set('meals', id, m);
     if (f.dataset.id) { sheet.close(); toast('Αποθηκεύτηκε'); } else placeSheet(m);
   },

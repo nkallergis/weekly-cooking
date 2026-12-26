@@ -25,7 +25,7 @@ const rank = (items, n, min) => items.filter(x => x.s >= min).sort((x, y) => y.s
 
 export function similarMeals(meal, meals, exclude = [], n = 4) {
   const k = mealKinds(meal);
-  return rank(Object.values(meals).filter(m => m.id !== meal.id && !exclude.includes(m.id) && (m.cat === 'sweet') === (meal.cat === 'sweet'))
+  return rank(Object.values(meals).filter(m => m.id !== meal.id && !(m.like < 0) && !exclude.includes(m.id) && (m.cat === 'sweet') === (meal.cat === 'sweet'))
     .map(m => ({ m, t: m.name, s: score(k, meal.cat, mealKinds(m), m.cat) })), n, 4).map(x => x.m);
 }
 export function similarFrom(source, meal, n = 5) {
