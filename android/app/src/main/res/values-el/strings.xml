@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="reading">Ανοίγω τη συνταγή…</string>
+  <string name="bad_image">Δεν μπόρεσα να ανοίξω την εικόνα.</string>
+  <string name="nothing">Δεν βρήκα συνταγή σε αυτό που κοινοποίησες.</string>
+</resources>

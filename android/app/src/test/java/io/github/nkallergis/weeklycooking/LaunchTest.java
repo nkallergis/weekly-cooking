@@ -162,4 +162,16 @@ public class LaunchTest {
       assertEquals(app.getString(R.string.bad_image), ShadowToast.getTextOfLatestToast());
     }
   }
+  /** Η οθόνη κοινοποίησης ακολουθεί τη γλώσσα του κινητού· ό,τι δεν είναι ελληνικά, δείχνει αγγλικά. */
+  private void speaks(String nothing, String badImage) throws Exception {
+    assertNull(share(new Intent(Intent.ACTION_SEND).setType("text/plain")));
+    assertEquals(nothing, ShadowToast.getTextOfLatestToast());
+    assertNull(share(image("δεν είμαι εικόνα".getBytes(StandardCharsets.UTF_8))));
+    assertEquals(badImage, ShadowToast.getTextOfLatestToast());
+    assertEquals("Weekly Cooking", app.getString(R.string.app_name));
+  }
+  private void english() throws Exception { speaks("I couldn’t find a recipe in what you shared.", "I couldn’t open the image."); }
+  @Test @Config(qualifiers = "el-rGR") public void greekPhoneSpeaksGreek() throws Exception { speaks("Δεν βρήκα συνταγή σε αυτό που κοινοποίησες.", "Δεν μπόρεσα να ανοίξω την εικόνα."); }
+  @Test @Config(qualifiers = "en-rUS") public void englishPhoneSpeaksEnglish() throws Exception { english(); }
+  @Test @Config(qualifiers = "de-rDE") public void otherPhoneSpeaksEnglish() throws Exception { english(); }
 }

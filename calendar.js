@@ -1,6 +1,7 @@
 // Αποστολή της εβδομάδας στο Google Calendar. Χωρίς DOM.
 // Κάθε καταχώριση φέρει κρυφή ετικέτα με την εβδομάδα και τη μέρα της. Αγγίζουμε μόνο όσες την έχουν.
 import { addDays, leftoverSource, safeUrl } from './logic.js';
+import { locale } from './lang.js';
 
 export function weekEvents({ week, weekId, meals }) {
   const out = [];
@@ -40,7 +41,7 @@ async function all(api, path) {
 }
 export const writableCalendars = async api => (await all(api, 'users/me/calendarList?minAccessRole=writer&maxResults=250'))
   .map(c => ({ id: c.id, name: c.summaryOverride || c.summary, primary: !!c.primary }))
-  .sort((a, b) => a.primary - b.primary || a.name.localeCompare(b.name, 'el'));
+  .sort((a, b) => a.primary - b.primary || a.name.localeCompare(b.name, locale));
 
 export async function syncWeek(api, calId, weekId, events) {
   const base = `calendars/${encodeURIComponent(calId)}/events`;
