@@ -32,7 +32,7 @@ const link = svg('<path d="M13 5h6v6M19 5l-8 8M10 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0
 const recipe = m => L.safeUrl(m?.url) ? `<a class="recipe" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${link}Άνοιξε τη συνταγή</a>` : '';
 const MIX = 'Air Fryer ή Comfort';
 const tile = c => `<span class="tile" style="--c:var(--${I[c] ? c : 'free'})">${I[c] || I.free}</span>`;
-let store, auth = null, tab = 'week', weekId = L.weekOf(new Date()), syncError = '';
+let store, auth = null, email = '', tab = 'week', weekId = L.weekOf(new Date()), syncError = '';
 
 let toastT;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3500); }
@@ -118,16 +118,17 @@ function renderMeals() {
 }
 
 function renderLogin() {
-  view.innerHTML = `<h1 style="margin-top:12vh">Τι τρώμε</h1><p class="soft">Σύνδεση για να βλέπετε το ίδιο πρόγραμμα.</p>
-    <form data-form="login"><label>Email<input name="email" type="email" autocomplete="username" required></label>
-    <label>Κωδικός<input name="pass" type="password" autocomplete="current-password" required></label>
-    <button class="primary">Σύνδεση</button><p class="danger" id="lerr" role="alert" style="margin-top:12px"></p></form>`;
+  const denied = auth === 'denied';
+  view.innerHTML = `<div class="login"><img src="icons/icon-192.png" alt="" width="88" height="88"><h1>Τι τρώμε</h1>
+    <p class="soft">${denied ? `Ο λογαριασμός ${esc(email)} δεν έχει πρόσβαση σε αυτό το πρόγραμμα.` : 'Συνδέσου για να βλέπετε το ίδιο πρόγραμμα.'}</p>
+    <button class="primary" data-act="${denied ? 'other' : 'login'}">${denied ? 'Σύνδεση με άλλον λογαριασμό' : 'Σύνδεση με Google'}</button><p class="danger" id="lerr" role="alert"></p></div>`;
 }
 
 function render() {
   if (!auth) return;
-  $('#tabs').hidden = auth === 'out';
-  if (auth === 'out') { if (!$('[data-form=login]')) renderLogin(); return; }
+  const outside = auth === 'out' || auth === 'denied';
+  $('#tabs').hidden = outside;
+  if (outside) { if (!$('.login')) renderLogin(); return; }
   ({ week: renderWeek, list: renderList, meals: renderMeals })[tab]();
   for (const b of document.querySelectorAll('#tabs button')) b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   const n = list().filter(i => !i.done && i.aisle !== 'Ντουλάπι').length + Object.values(state.extras).filter(e => !e.done).length;
@@ -286,6 +287,18 @@ const acts = {
     const k = Look.get();
     for (const b of sheet.querySelectorAll('[data-act=look]')) b.setAttribute('aria-pressed', String(b.dataset.themeV ? b.dataset.themeV === k.theme : b.dataset.accentV === k.accent));
   },
+  async login(_, b) {
+    $('#lerr').textContent = ''; b.disabled = true;
+    try { await store.login(); }
+    catch (e) {
+      const quiet = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code);
+      const why = { 'auth/popup-blocked': 'Ο browser μπλόκαρε το παράθυρο της Google. Επίτρεψέ το και ξαναπροσπάθησε.', 'auth/network-request-failed': 'Δεν υπάρχει σύνδεση στο internet.',
+        'auth/unauthorized-domain': 'Αυτή η διεύθυνση δεν είναι στα Authorized domains του Firebase.', 'auth/operation-not-allowed': 'Η σύνδεση με Google δεν είναι ενεργή στο Firebase.' };
+      if (!quiet && $('#lerr')) $('#lerr').textContent = why[e.code] || `Η σύνδεση απέτυχε (${e.code || e.message}).`;
+    }
+    b.disabled = false;
+  },
+  async other() { await store.logout(); },
   async logout() { sheet.close(); await store.logout(); },
 };
 document.addEventListener('click', e => {
@@ -334,11 +347,6 @@ const forms = {
     store.set('sources', base.id, { ...base, on: true, at: Date.now() });
     const y = sheet.scrollTop; setTimeout(() => { settingsSheet(); sheet.scrollTop = y; }, 50);
   },
-  async login(f) {
-    $('#lerr').textContent = '';
-    try { await store.login(f.elements.email.value.trim(), f.elements.pass.value); }
-    catch (e) { $('#lerr').textContent = e.code === 'auth/network-request-failed' ? 'Δεν υπάρχει σύνδεση στο internet.' : /credential|password|user-not|email/.test(e.code) ? 'Λάθος email ή κωδικός.' : `Η σύνδεση απέτυχε (${e.code || e.message}).`; }
-  },
 };
 document.addEventListener('submit', e => { e.preventDefault(); forms[e.target.dataset.form](e.target); });
 addEventListener('online', render); addEventListener('offline', render);
@@ -351,10 +359,11 @@ document.addEventListener('visibilitychange', () => {
 
 openStore({
   onChange: render,
-  onAuth(a) { auth = a; syncError = ''; view.innerHTML = ''; render(); },
+  onAuth(a, mail) { auth = a; email = mail || ''; syncError = ''; view.innerHTML = ''; render(); },
   onError(e) {
     console.error(e);
-    syncError = e.code === 'permission-denied' ? 'Ο λογαριασμός σου δεν έχει πρόσβαση. Έλεγξε τα emails στους κανόνες του Firestore.' : `Πρόβλημα συγχρονισμού (${e.code || e.message}).`;
+    if (e.code === 'permission-denied') { if (sheet.open) sheet.close(); auth = 'denied'; view.innerHTML = ''; return render(); }
+    syncError = `Πρόβλημα συγχρονισμού (${e.code || e.message}).`;
     render();
   },
 }).then(s => { store = s; render(); }).catch(e => { view.innerHTML = `<p class="empty">Η εφαρμογή δεν ξεκίνησε: ${esc(e.message)}</p>`; });

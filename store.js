@@ -40,7 +40,7 @@ function localStore({ onChange, onAuth }) {
 async function cloudStore({ onChange, onAuth, onError }) {
   const F = await import('./vendor/firebase.js');
   const app = F.initializeApp(emu ? { apiKey: 'demo', projectId: 'demo-cooking' } : config);
-  const auth = F.initializeAuth(app, { persistence: [F.indexedDBLocalPersistence, F.browserLocalPersistence] });
+  const auth = F.initializeAuth(app, { persistence: [F.indexedDBLocalPersistence, F.browserLocalPersistence], popupRedirectResolver: F.browserPopupRedirectResolver });
   const db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
   if (emu) { F.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080); }
   const col = c => F.collection(db, 'homes', 'home', c);
@@ -61,7 +61,7 @@ async function cloudStore({ onChange, onAuth, onError }) {
   F.onAuthStateChanged(auth, user => {
     unsub.forEach(f => f()); unsub = [];
     for (const c of COLS) state[c] = {};
-    onAuth(user ? 'in' : 'out');
+    onAuth(user ? 'in' : 'out', user?.email);
     if (!user) return;
     unsub = COLS.map(c => F.onSnapshot(col(c), s => {
       state[c] = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); onChange();
@@ -72,7 +72,12 @@ async function cloudStore({ onChange, onAuth, onError }) {
     // Δεν περιμένουμε τον server: η αλλαγή φαίνεται αμέσως και στέλνεται μόλις υπάρξει δίκτυο.
     set(c, id, d) { F.setDoc(F.doc(col(c), id), d, { merge: true }).catch(onError); },
     del(c, id) { F.deleteDoc(F.doc(col(c), id)).catch(onError); },
-    login: (e, p) => F.signInWithEmailAndPassword(auth, e, p),
+    login() {
+      // Στον τοπικό εξομοιωτή δεν υπάρχει παράθυρο της Google· ο λογαριασμός δίνεται στη διεύθυνση.
+      if (emu) { const email = new URLSearchParams(location.search).get('emu'); return F.signInWithCredential(auth, F.GoogleAuthProvider.credential(JSON.stringify({ sub: email, email, email_verified: true }))); }
+      const g = new F.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' });
+      return F.signInWithPopup(auth, g);
+    },
     logout: () => F.signOut(auth),
   };
 }

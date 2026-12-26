@@ -5,8 +5,8 @@
 ## 1. Firebase (δωρεάν πλάνο Spark)
 
 1. https://console.firebase.google.com → νέο project. Το Google Analytics δεν χρειάζεται.
-2. **Authentication** → Sign-in method → ενεργοποίησε **Email/Password**.
-3. Authentication → **Users** → Add user, μία φορά για τον καθένα σας. Βάλτε νέο κωδικό, όχι κάποιον που ήδη χρησιμοποιείτε.
+2. **Authentication** → Sign-in method → ενεργοποίησε μόνο το **Google**.
+3. Authentication → Settings → **Authorized domains** → πρόσθεσε το domain της σελίδας, π.χ. `nkallergis.github.io`. Οι χρήστες ορίζονται στους κανόνες, στο βήμα 5.
 4. **Firestore Database** → Create database → production mode, περιοχή στην Ευρώπη.
 5. Firestore → **Rules**: επικόλλησε το `firestore.rules`, βάλε τα δύο emails στη θέση των `EMAIL_1` και `EMAIL_2` (με πεζά) και πάτησε Publish. Μην ανεβάσεις τα emails στο repo.
 6. Project settings → Your apps → Web (`</>`) → αντέγραψε τις τιμές στο `firebase-config.js`. Επιτρέπεται να είναι δημόσιες· την πρόσβαση την ελέγχουν οι κανόνες.
