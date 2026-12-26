@@ -17,10 +17,11 @@ final class Page {
   private static final int MAX_BYTES = 4_000_000, MAX_TEXT = 15_000;
   private static final Pattern LINK = Pattern.compile("https?://[^\\s<>\"]+");
 
-  static JSONObject read(String shared, String title) {
+  static JSONObject read(String shared, String title, String image) {
     JSONObject out = new JSONObject();
     try {
       out.put("title", title == null ? "" : title).put("text", cut(shared));
+      if (image != null) out.put("image", image).put("url", "");
       Matcher m = LINK.matcher(shared);
       if (!m.find()) return out;
       String link = m.group().replaceAll("[).,;]+$", "");
