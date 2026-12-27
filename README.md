@@ -28,9 +28,10 @@ Today's meal comes first, and the rest of the week is below it. The week starts 
 
 - **Fill the empty days** suggests meals and avoids what you ate recently.
 - **Change a meal:** tap the day, then **Choose another meal**. The circular arrow gives you a different suggestion.
+- **Not in the mood for today's meal?** Swipe today's card sideways for other ideas. Nothing changes until you tap **We'll have this**. Once you tick items in Shopping, each card also estimates what's missing.
 - **Move to another day:** if that day already has a meal, the two swap places.
 - **Servings this day:** for when you have guests. The shopping list follows.
-- **Cook it:** ingredients and steps on one screen.
+- **Cook it:** ingredients and steps on one screen. When a step mentions a time, tap it to start a timer. Keep the app open on the screen to hear it.
 - **Show similar meals:** similar recipes from your own meals and your favourite sites.
 - **Leftovers:** when a batch meal covers another day, the shopping quantities grow to match.
 - **Not cooking?** When you choose a meal, tap **Something else** and write anything you like, such as "Dinner with friends".
@@ -52,6 +53,8 @@ The week's ingredients appear on their own, grouped by supermarket section. Each
 - **From a picture:** in the same place, tap **From a photo or screenshot**, or share the picture to the app.
 
 AI fills in the name, category, ingredients and steps. It can make mistakes, so check them before you tap **Save**. You can then pick a day for the meal. If it can't read the page, which is common with Instagram and TikTok, copy the ingredients into **Paste ingredients from a recipe**.
+
+**What's in my fridge?** Enter or tap what you want to use up, separated by commas. Meals that use the most of it come first.
 
 Every meal gets its own drawing, based on its category and ingredients. Find a meal by name or ingredient and tap it to edit:
 

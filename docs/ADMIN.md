@@ -131,6 +131,9 @@ Static files, with no build step.
 | `upgrade.js` | Adds links and ingredients to the starter meals in existing homes when `SEED` increases |
 | `version.js` | App version (`VERSION`) and Android version code (`APK`) |
 | `calendar.js` | Sending to Google Calendar |
+| `today.js` | Alternatives on today's card and what's missing for them |
+| `fridge.js` | "What's in my fridge?": finding meals by ingredients |
+| `timer.js` | Finding times in the steps, timers |
 | `art.js` | Drawings of the meals, made from category and ingredients |
 | `seed.js`, `sources.js` | Starter meals and sources, written to the database only the first time |
 | `theme.js` | Theme and colour, per device |
@@ -198,8 +201,9 @@ They also run on every push and pull request. If a test fails there, its picture
 | `look` | Themes, colours, contrast, small screens |
 | `lang` | Language choice, every screen in English, Greek values in the database |
 | `home` | Today first, past days, drawings, category filter, settings sections |
+| `today`, `fridge`, `timer` | Today's alternatives, finding meals by ingredients, cooking timers |
 | `sync` | Two phones, offline, access, calendar, upgrading an old database, restore. Also runs `rules` and `homes`: access rules, invitations, separate homes |
-| `test`, `test-alt`, `test-cal`, `test-ai`, `test-backup`, `test-lang` | The quick ones, in the root folder |
+| `test`, `test-alt`, `test-cal`, `test-ai`, `test-backup`, `test-lang`, `test-fridge`, `test-today`, `test-timer` | The quick ones, in the root folder |
 
 - The site is served on port 8123. If it's taken: `PORT=8200 npm test`. `sync` always needs 8080 and 9099 too, so it can't run twice at once.
 - To add a test, start from `page.cjs`: it opens a phone with the starter meals, local storage and a fixed date. Then add it to `run.cjs`.

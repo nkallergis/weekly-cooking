@@ -18,9 +18,9 @@ const run = (name, cmd, args) => new Promise(done => {
 fs.mkdirSync(path.join(__dirname, 'shots'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'test.rules'), fs.readFileSync(path.join(root, 'firestore.rules'), 'utf8').replace("'EMAIL_1', 'EMAIL_2'", "'a@example.com', 'b@example.com'"));
 const node = n => () => run(n, process.execPath, [n + '.cjs']);
-const all = { home: node('home'), fridge: node('fridge'), today: node('today'), features: node('features'), alternatives: node('alternatives'), look: node('look'), share: node('share'), safety: node('safety'), planning: node('planning'), shopping: node('shopping'), cooking: node('cooking'), backup: node('backup'), lang: node('lang'),
+const all = { timer: node('timer'), home: node('home'), fridge: node('fridge'), today: node('today'), features: node('features'), alternatives: node('alternatives'), look: node('look'), share: node('share'), safety: node('safety'), planning: node('planning'), shopping: node('shopping'), cooking: node('cooking'), backup: node('backup'), lang: node('lang'),
   sync: () => run('sync', 'firebase', ['emulators:exec', '--project', 'demo-cooking', 'node rules.cjs && node sync.cjs && node homes.cjs']) };
-for (const f of ['test', 'test-alt', 'test-cal', 'test-ai', 'test-backup', 'test-lang', 'test-fridge', 'test-today']) all[f] = () => run(f, process.execPath, [path.join(root, f + '.mjs')]);
+for (const f of ['test', 'test-alt', 'test-cal', 'test-ai', 'test-backup', 'test-lang', 'test-fridge', 'test-today', 'test-timer']) all[f] = () => run(f, process.execPath, [path.join(root, f + '.mjs')]);
 const pick = process.argv.slice(2);
 if (pick.includes('screenshots')) all.screenshots = node('screenshots'); // μόνο αν ζητηθεί: ξαναγράφει τις εικόνες του README
 server.listen(process.env.PORT || 8123, async () => {

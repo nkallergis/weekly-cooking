@@ -9,6 +9,7 @@ import { fridge, common, parseHave } from './fridge.js';
 import { VERSION, APK } from './version.js';
 import { t, tn, unitText, setLang, langChoice, lang, locale } from './lang.js';
 import { SOURCES } from './sources.js';
+import { parseTimes, countdown, readTimers } from './timer.js';
 import { art, sample, TONES } from './art.js';
 import { openStore, state, settings, synced, house } from './store.js';
 
@@ -42,7 +43,7 @@ let store, auth = null, email = '', tab = 'week', weekId = L.weekOf(new Date()),
 
 let toastT;
 // Όσο είναι ανοιχτό ένα παράθυρο, ό,τι βρίσκεται έξω του κρύβεται και δεν πατιέται· το μήνυμα μπαίνει μέσα.
-const T = $('#toast'), placeToast = () => (sheet.open ? sheet : document.body).append(T);
+const T = $('#toast'), TB = $('#timers'), placeToast = () => { const at = sheet.open ? sheet : document.body; if (TB.parentElement !== at) at.append(TB); at.append(T); };
 let undoFn = null;
 function toast(msg, ms = 3500, undo = null, label = t('Αναίρεση')) {
   undoFn = undo; T.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button data-act="undo">${label}</button>` : ''}`;
@@ -312,7 +313,7 @@ async function addShared(s) {
 /* ---------- Παράθυρα ---------- */
 // Κάθε νέο παράθυρο ακυρώνει όποια ανάγνωση με AI έτρεχε: η απάντησή της δεν γράφει πάνω σε άλλη φόρμα.
 function openSheet(html, view = '') {
-  reading++; document.body.append(T); sheet.innerHTML = `<div class="sheet">${html}</div>`; sheet.dataset.view = view; awake();
+  reading++; document.body.append(TB, T); sheet.innerHTML = `<div class="sheet">${html}</div>`; sheet.dataset.view = view; awake();
   if (sheet.open) { const h = $('h1', sheet); h.tabIndex = -1; h.focus(); } else sheet.showModal();
   placeToast(); sheet.scrollTop = 0;
 }
@@ -411,18 +412,79 @@ const canCook = m => !!m && !!(m.steps || m.ingredients?.length);
 // Η οθόνη δεν σβήνει όσο μαγειρεύεις, όπου το υποστηρίζει ο browser. Αφήνεται μόνη της όταν η εφαρμογή πάει στο παρασκήνιο.
 let wake = null;
 function awake() {
-  const on = sheet.dataset.view === 'cook' && !document.hidden;
+  const need = () => (sheet.dataset.view === 'cook' || timers.some(x => x.end > Date.now() || ringing(x))) && !document.hidden, on = need();
   if (!on) { wake?.release(); wake = null; }
-  else if (!wake || wake.released) navigator.wakeLock?.request('screen').then(w => { if (sheet.dataset.view === 'cook' && (!wake || wake.released)) wake = w; else w.release(); }).catch(() => {});
+  else if (!wake || wake.released) navigator.wakeLock?.request('screen').then(w => { if (need() && (!wake || wake.released)) wake = w; else w.release(); }).catch(() => {});
 }
 function cookSheet(id, portions, m = state.meals[id]) {
   if (!canCook(m)) return;
   const sweet = m.cat === 'sweet', f = sweet ? 1 : portions / 2, steps = L.lines(m.steps || '');
+  stepTimes = steps.map((s, n) => parseTimes(s).map(x => ({ ...x, key: [id, n, x.secs, x.label].join('|'), dish: m.name })));
   openSheet(cover(m.cat, m, esc(m.name), t('Μαγειρεύουμε'), sweet ? t('Για όλη τη δόση') : tn(portions, 'Για 1 μερίδα', 'Για {n} μερίδες')) + recipe(m)
     + (m.ingredients?.length ? `<h2>${t('Υλικά')}</h2><div class="rows">${m.ingredients.map(g => `<button class="item" data-act="tick" aria-pressed="false"><span class="box"></span><span class="t">${esc(g.name)}</span><span class="q">${esc(g.qty ? [num(L.roundQty(g.qty * f, g.unit)), unitText(g.unit, g.qty * f)].filter(Boolean).join(' ') : '')}</span></button>`).join('')}</div>` : '')
-    + `<h2>${t('Εκτέλεση')}</h2>${steps.length ? `<div class="rows steps">${steps.map((s, n) => `<button class="item" data-act="tick" aria-pressed="false"><b>${n + 1}</b><span class="t">${esc(s)}</span></button>`).join('')}</div>` : `<p class="soft">${L.safeUrl(m.url) ? t('Δεν έχει βήματα ακόμα. Δες τα στη συνταγή ή πρόσθεσέ τα από την επεξεργασία.') : t('Δεν έχει βήματα ακόμα. Πρόσθεσέ τα από την επεξεργασία.')}</p>`}
+    + `<h2>${t('Εκτέλεση')}</h2>${stepTimes.some(a => a.length) ? `<p class="soft keep">${t('Για να ακούσεις το χρονόμετρο, κράτα την εφαρμογή ανοιχτή στην οθόνη.')}</p>` : ''}${steps.length ? `<div class="rows steps">${steps.map((s, n) => `<div><button class="item" data-act="tick" aria-pressed="false"><b>${n + 1}</b><span class="t">${esc(s)}</span></button>${timerButtons(n)}</div>`).join('')}</div>` : `<p class="soft">${L.safeUrl(m.url) ? t('Δεν έχει βήματα ακόμα. Δες τα στη συνταγή ή πρόσθεσέ τα από την επεξεργασία.') : t('Δεν έχει βήματα ακόμα. Πρόσθεσέ τα από την επεξεργασία.')}</p>`}
     ${m.note ? `<h2>${t('Σημείωση')}</h2><p>${esc(m.note)}</p>` : ''}<button class="plain" data-act="meal" data-id="${esc(id)}" style="margin-top:8px">${t('Επεξεργασία')}</button>`, 'cook');
+  showTimes();
 }
+
+/* ---------- Χρονόμετρα ---------- */
+// Μένουν σε αυτό το κινητό και κρατούν την ώρα που λήγουν, όχι πόσο απομένει: είναι σωστά και μετά από ύπνο ή ανανέωση.
+const TIMERS = 'cooking-timers', RING = 60e3, clockIcon = svg('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.500 2M9.500 2.500h5"/>');
+const loadTimers = () => { try { return readTimers(localStorage.getItem(TIMERS), Date.now()); } catch { return []; } };
+let timers = loadTimers(), stepTimes = [], timerTick = 0, beepIn = 0, audio;
+// Έως πότε χτυπά καθένα που τέλειωσε. Αν τέλειωσε με κλειστή την εφαρμογή, δεν χτυπά όποτε κι αν ανοίξει.
+const rings = Object.fromEntries(timers.filter(x => x.end <= Date.now()).map(x => [x.id, x.end + RING])), ringing = x => rings[x.id] > Date.now();
+const duration = s => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, c = s % 60; return [h && tn(h, '1 ώρα', '{n} ώρες'), m && tn(m, '1 λεπτό', '{n} λεπτά'), c && tn(c, '1 δευτερόλεπτο', '{n} δευτερόλεπτα')].filter(Boolean).join(' '); };
+const timerButtons = n => stepTimes[n].length ? `<div class="times">${stepTimes[n].map((x, k) => `<button data-act="timer" data-n="${n}" data-k="${k}">${clockIcon}<span></span></button>`).join('')}</div>` : '';
+const running = key => timers.find(x => x.key === key && x.end > Date.now());
+// Ο ήχος επιτρέπεται μόνο μετά από πάτημα, γι' αυτό ξεκλειδώνει εδώ και όχι στη λήξη.
+function unlockSound() { try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume().catch(() => {}); } catch {} }
+function beep() {
+  navigator.vibrate?.([250, 120, 250]);
+  if (!audio) return;
+  if (audio.state !== 'running') return unlockSound();
+  for (const d of [0, .22, .44]) {
+    const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + d;
+    o.frequency.value = 880; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.5, at + .02); g.gain.linearRampToValueAtTime(0, at + .17);
+    o.connect(g).connect(audio.destination); o.start(at); o.stop(at + .18);
+  }
+}
+function setTimers(a) {
+  timers = a; try { localStorage.setItem(TIMERS, JSON.stringify(a)); } catch {}
+  drawTimers(); awake();
+}
+// Η μπάρα ξαναγράφεται μόνο όταν αρχίζει, τελειώνει ή φεύγει κάποιο· κάθε δευτερόλεπτο αλλάζουν μόνο οι αριθμοί. Το just είναι όσα τέλειωσαν μόλις τώρα, για να ανακοινωθούν μία φορά.
+function drawTimers(just = []) {
+  const focus = TB.contains(document.activeElement) && document.activeElement.dataset.id, now = Date.now();
+  TB.setAttribute('aria-label', t('Χρονόμετρα')); TB.hidden = !timers.length;
+  TB.innerHTML = [...timers].sort((a, b) => a.end - b.end).map(x => {
+    const id = `data-act="stoptimer" data-id="${esc(x.id)}"`, what = `<span class="t">${esc(x.label)}<small>${esc(x.dish)}</small></span>`;
+    return x.end > now ? `<div class="timer"><b role="timer" data-left="${esc(x.id)}"></b>${what}<button class="icon" ${id} aria-label="${t('Σταμάτα το χρονόμετρο: {name}', { name: esc(x.label) })}">${I.x}</button></div>`
+      : `<div class="timer over"${just.includes(x) ? ' role="alert"' : ''}><b>${t('Τέλος!')}</b>${what}<button ${id} aria-label="${t('Εντάξει')}: ${esc(x.label)}">${t('Εντάξει')}</button></div>`;
+  }).join('');
+  if (focus) [...TB.querySelectorAll('button')].sort((a, b) => (b.dataset.id === focus) - (a.dataset.id === focus))[0]?.focus();
+  showTimes(); clearInterval(timerTick); timerTick = timers.length ? setInterval(tickTimers, 500) : 0;
+  if (!timers.length) audio?.suspend?.().catch(() => {});
+}
+function showTimes() {
+  for (const b of TB.querySelectorAll('[data-left]')) b.textContent = countdown(timers.find(x => x.id === b.dataset.left).end - Date.now());
+  for (const b of sheet.querySelectorAll('[data-act=timer]')) {
+    const x = stepTimes[b.dataset.n][b.dataset.k], on = running(x.key), name = duration(x.secs), said = on ? t('Τρέχει χρονόμετρο: {time}', { time: name }) : t('Ξεκίνα χρονόμετρο: {time}', { time: name });
+    b.lastChild.textContent = on ? countdown(on.end - Date.now()) : name;
+    if (b.getAttribute('aria-label') !== said) { b.setAttribute('aria-label', said); b.setAttribute('aria-disabled', !!on); }
+  }
+}
+function tickTimers() {
+  const now = Date.now(), just = timers.filter(x => x.end <= now && !rings[x.id]);
+  for (const x of just) rings[x.id] = now + RING;
+  if (just.length) { beepIn = 0; drawTimers(just); } else showTimes();
+  if (timers.some(ringing)) { if (beepIn-- <= 0) { beepIn = 4; beep(); } } else if (timers.every(x => x.end <= now)) { clearInterval(timerTick); awake(); }
+}
+new ResizeObserver(() => document.documentElement.style.setProperty('--timers', TB.offsetHeight + 'px')).observe(TB, { box: 'border-box' });
+// Μετά από ανανέωση της σελίδας ο ήχος θέλει ξανά ένα πάτημα, οποιοδήποτε.
+document.addEventListener('click', () => { if (timers.length) unlockSound(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && timers.length) tickTimers(); });
+addEventListener('storage', e => { if (e.key === TIMERS) { timers = loadTimers(); drawTimers(); awake(); } });
 
 // i = 0–6 για μέρα ή 'sweet' για το γλυκό της εβδομάδας
 const slotMeal = i => state.meals[i === 'sweet' ? week()?.sweet : week()?.days?.[i]?.meal];
@@ -611,6 +673,14 @@ const acts = {
   savecook() {
     const m = readForm($('[data-form=meal]', sheet)); if (!m.name) return toast(t('Γράψε ένα όνομα.'));
     store.set('meals', m.id, m); cookSheet(m.id, settings().portions, m); toast(t('Αποθηκεύτηκε'));
+  },
+  timer({ n, k }) {
+    const { key, label, dish, secs } = stepTimes[n][k]; unlockSound();
+    if (!running(key)) setTimers([...timers.filter(x => x.key !== key), { id: uid(), key, label, dish, end: Date.now() + secs * 1000 }]);
+  },
+  stoptimer({ id }) {
+    const old = timers.find(x => x.id === id), on = old?.end > Date.now(); setTimers(timers.filter(x => x.id !== id));
+    if (on) toast(t('Το χρονόμετρο σταμάτησε'), 0, () => { if (!running(old.key)) setTimers([...timers.filter(x => x.key !== old.key), old]); });
   },
   tick(_, b) { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); },
   async reread() {
@@ -805,6 +875,7 @@ sheet.addEventListener('close', newDay);
 function applyLang(v) {
   setLang(v); document.documentElement.lang = lang;
   for (const x of document.querySelectorAll('[data-t]')) x.textContent = t(x.dataset.t ||= x.textContent);
+  drawTimers(); awake();
 }
 applyLang();
 // Άλλαξε η γλώσσα του κινητού όσο η εφαρμογή ήταν ανοιχτή.
