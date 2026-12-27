@@ -153,4 +153,6 @@ export default {
   'Εκεί προτείνονται γρήγορα φαγητά.': 'These days get quick meals.',
   'Γρήγορο φαγητό': 'Quick meal',
   'Δεν υπάρχει άλλο γρήγορο φαγητό.': 'There’s no other quick meal.',
+  // Μαγείρεμα βήμα βήμα
+  'Προβολή': 'View', 'Όλα μαζί': 'Overview', 'Βήμα βήμα': 'Step by step', 'Βήμα {n} από {total}': 'Step {n} of {total}', 'Προηγούμενο': 'Previous', 'Επόμενο': 'Next', 'Πάμε': 'Let’s go', 'Έτοιμο!': 'All done!',
 };

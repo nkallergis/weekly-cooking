@@ -421,11 +421,34 @@ function cookSheet(id, portions, m = state.meals[id]) {
   const sweet = m.cat === 'sweet', f = sweet ? 1 : portions / 2, steps = L.lines(m.steps || '');
   stepTimes = steps.map((s, n) => parseTimes(s).map(x => ({ ...x, key: [id, n, x.secs, x.label].join('|'), dish: m.name })));
   openSheet(cover(m.cat, m, esc(m.name), t('Μαγειρεύουμε'), sweet ? t('Για όλη τη δόση') : tn(portions, 'Για 1 μερίδα', 'Για {n} μερίδες')) + recipe(m)
-    + (m.ingredients?.length ? `<h2>${t('Υλικά')}</h2><div class="rows">${m.ingredients.map(g => `<button class="item" data-act="tick" aria-pressed="false"><span class="box"></span><span class="t">${esc(g.name)}</span><span class="q">${esc(g.qty ? [num(L.roundQty(g.qty * f, g.unit)), unitText(g.unit, g.qty * f)].filter(Boolean).join(' ') : '')}</span></button>`).join('')}</div>` : '')
-    + `<h2>${t('Εκτέλεση')}</h2>${stepTimes.some(a => a.length) ? `<p class="soft keep">${t('Για να ακούσεις το χρονόμετρο, κράτα την εφαρμογή ανοιχτή στην οθόνη.')}</p>` : ''}${steps.length ? `<div class="rows steps">${steps.map((s, n) => `<div><button class="item" data-act="tick" aria-pressed="false"><b>${n + 1}</b><span class="t">${esc(s)}</span></button>${timerButtons(n)}</div>`).join('')}</div>` : `<p class="soft">${L.safeUrl(m.url) ? t('Δεν έχει βήματα ακόμα. Δες τα στη συνταγή ή πρόσθεσέ τα από την επεξεργασία.') : t('Δεν έχει βήματα ακόμα. Πρόσθεσέ τα από την επεξεργασία.')}</p>`}
-    ${m.note ? `<h2>${t('Σημείωση')}</h2><p>${esc(m.note)}</p>` : ''}<button class="plain" data-act="meal" data-id="${esc(id)}" style="margin-top:8px">${t('Επεξεργασία')}</button>`, 'cook');
+    + (steps.length ? `<div class="seg" role="group" aria-label="${t('Προβολή')}"><button data-act="cookview" data-v="">${t('Όλα μαζί')}</button><button data-act="cookview" data-v="1">${t('Βήμα βήμα')}</button></div>` : '') + '<div class="flow">'
+    + (m.ingredients?.length ? `<div class="ingr"><h2>${t('Υλικά')}</h2><div class="rows">${m.ingredients.map(g => `<button class="item" data-act="tick" aria-pressed="false"><span class="box"></span><span class="t">${esc(g.name)}</span><span class="q">${esc(g.qty ? [num(L.roundQty(g.qty * f, g.unit)), unitText(g.unit, g.qty * f)].filter(Boolean).join(' ') : '')}</span></button>`).join('')}</div></div>` : '')
+    + `<div class="method"><h2>${t('Εκτέλεση')}</h2>${stepTimes.some(a => a.length) ? `<p class="soft keep">${t('Για να ακούσεις το χρονόμετρο, κράτα την εφαρμογή ανοιχτή στην οθόνη.')}</p>` : ''}${steps.length ? `<div class="rows steps">${steps.map((s, n) => `<div><button class="item" data-act="tick" aria-pressed="false"><b>${n + 1}</b><span class="t">${esc(s)}</span></button>${timerButtons(n)}</div>`).join('')}</div>` : `<p class="soft">${L.safeUrl(m.url) ? t('Δεν έχει βήματα ακόμα. Δες τα στη συνταγή ή πρόσθεσέ τα από την επεξεργασία.') : t('Δεν έχει βήματα ακόμα. Πρόσθεσέ τα από την επεξεργασία.')}</p>`}</div></div>${steps.length ? `<div class="walk"><p id="where" aria-live="polite"></p><progress max="1"></progress><div><button class="icon" data-act="stepto" data-d="-1" aria-label="${t('Προηγούμενο')}">${I.prev}</button><button class="primary" data-act="stepto" data-d="1"></button></div></div>` : ''}
+    <div class="rest">${m.note ? `<h2>${t('Σημείωση')}</h2><p>${esc(m.note)}</p>` : ''}<button class="plain" data-act="meal" data-id="${esc(id)}" style="margin-top:8px">${t('Επεξεργασία')}</button></div>`, 'cook');
+  if (steps.length) cookView(guided());
   showTimes();
 }
+// Βήμα βήμα: τα ίδια στοιχεία σε κάρτες που σέρνονται, ώστε τσεκ και χρονόμετρα να είναι κοινά με το «Όλα μαζί».
+const guided = () => { try { return localStorage.getItem('cooking-view') === 'steps'; } catch { return false; } };
+const slides = () => [...sheet.querySelectorAll('.ingr, .steps > div')], flowAt = f => Math.round(f.scrollLeft / (f.clientWidth + 16));
+function flowTo(n, behavior = 'instant') { const f = $('.flow', sheet); f.scrollTo({ left: n * (f.clientWidth + 16), behavior }); }
+function showSlide(n) {
+  const all = slides(), ing = all[0].matches('.ingr') ? 1 : 0, total = all.length - ing, k = n + 1 - ing, say = k < 1 ? t('Υλικά') : t('Βήμα {n} από {total}', { n: k, total });
+  all.forEach((x, j) => { x.inert = j !== n; });
+  if ($('#where').textContent !== say) $('#where').textContent = say;
+  $('.walk progress', sheet).value = Math.max(0, k) / total;
+  $('.walk .icon', sheet).disabled = !n; $('.walk .primary', sheet).textContent = n === all.length - 1 ? t('Έτοιμο!') : k < 1 ? t('Πάμε') : t('Επόμενο');
+}
+function cookView(on) {
+  const box = $('.sheet', sheet), all = slides(), was = box.classList.contains('guide') ? flowAt($('.flow', sheet)) : -1;
+  box.classList.toggle('guide', on); sheet.scrollTop = 0;
+  for (const b of sheet.querySelectorAll('[data-act=cookview]')) b.setAttribute('aria-pressed', !!b.dataset.v === on);
+  if (!on) { all.forEach(x => { x.inert = false; }); if (was > 0) all[was].scrollIntoView({ block: 'center' }); return; }
+  // Συνεχίζει από το πρώτο βήμα που δεν έχει τσεκαριστεί, αν έχει ξεκινήσει το μαγείρεμα.
+  const done = x => $('.item', x)?.getAttribute('aria-pressed') === 'true', steps = all.filter(x => !x.matches('.ingr')), next = steps.some(done) ? steps.find(x => !done(x)) || steps.at(-1) : all[0], n = all.indexOf(next);
+  flowTo(n); showSlide(n);
+}
+document.addEventListener('scroll', e => { if (e.target.matches?.('.guide .flow')) showSlide(Math.max(0, Math.min(slides().length - 1, flowAt(e.target)))); }, true);
 
 /* ---------- Χρονόμετρα ---------- */
 // Μένουν σε αυτό το κινητό και κρατούν την ώρα που λήγουν, όχι πόσο απομένει: είναι σωστά και μετά από ύπνο ή ανανέωση.
@@ -684,6 +707,13 @@ const acts = {
   stoptimer({ id }) {
     const old = timers.find(x => x.id === id), on = old?.end > Date.now(); setTimers(timers.filter(x => x.id !== id));
     if (on) toast(t('Το χρονόμετρο σταμάτησε'), 0, () => { if (!running(old.key)) setTimers([...timers.filter(x => x.key !== old.key), old]); });
+  },
+  cookview({ v }) { try { localStorage.setItem('cooking-view', v ? 'steps' : 'all'); } catch {} cookView(!!v); },
+  // Το «Επόμενο» τσεκάρει το βήμα που τελείωσε. Το σύρσιμο όχι: μπορεί απλώς να κοιτάς.
+  stepto({ d }) {
+    const all = slides(), n = flowAt($('.flow', sheet)); if (d > 0 && !all[n].matches('.ingr')) $('.item', all[n]).setAttribute('aria-pressed', 'true');
+    if (d > 0 && n === all.length - 1) return sheet.close();
+    flowTo(n + +d, matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
   },
   tick(_, b) { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); },
   async reread() {

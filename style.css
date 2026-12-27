@@ -258,3 +258,34 @@ dialog #timers{position:sticky;bottom:0;z-index:1;padding-bottom:calc(8px + env(
 .timer.over{background:var(--accent);color:var(--on)}
 .timer.over b,.timer.over small{color:inherit}
 .timer.over button{flex:none;padding:0 16px;border-radius:22px;background:var(--card);color:var(--ink);font-weight:700}
+/* Μαγείρεμα βήμα βήμα: οι ίδιες λίστες, σε κάρτες που σέρνονται */
+.sheet>.seg{margin-top:12px}
+.walk{display:none}
+.guide{display:flex;flex-direction:column;gap:12px;height:calc(90dvh - var(--timers,0px));padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.guide>.seg{margin:0;flex:none}
+.guide>.recipe,.guide .rest,.guide .method>h2,.guide .keep{display:none}
+.guide .cover{flex:none;display:flex;align-items:center;min-height:68px;margin-bottom:0;padding:14px 64px 12px 16px;text-align:left}
+.guide .cover .art,.guide .cover p{display:none}
+.guide .cover h1{font-size:20px;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.guide .flow{flex:1;min-height:0;display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.guide .flow::-webkit-scrollbar{display:none}
+.guide .method,.guide .steps{display:contents}
+.guide .ingr,.guide .steps>div{flex:0 0 100%;min-width:0;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;background:var(--card);border-radius:28px;border:0}
+.guide .ingr h2{margin:18px 16px 6px}
+.guide .ingr .rows{box-shadow:none}
+.guide .steps .item{display:block;padding:20px 20px 16px;font-size:clamp(21px,6.4vw,27px);line-height:1.36}
+.guide .steps .item b{display:grid;place-items:center;width:46px;height:46px;margin-bottom:14px;border-radius:50%;background:var(--tint);font-size:21px}
+.guide .steps .item[aria-pressed=true] b{background:var(--accent);color:var(--on)}
+.guide .steps .item[aria-pressed=true] .t{text-decoration:none;color:inherit}
+.guide .steps .times{padding:0 20px 20px}
+.guide .steps .times button{min-height:54px;padding:0 22px 0 16px;border-radius:27px;font-size:19px}
+.guide .walk{display:block;flex:none}
+.walk p{margin:0 0 6px;text-align:center;font-weight:600;color:var(--soft)}
+.walk progress{display:block;width:100%;height:6px;margin:0 0 12px;appearance:none;border:0;border-radius:3px;overflow:hidden;background:var(--line)}
+.walk progress::-webkit-progress-bar{background:var(--line)}
+.walk progress::-webkit-progress-value{background:var(--accent)}
+.walk progress::-moz-progress-bar{background:var(--accent)}
+.walk div{display:flex;gap:10px}
+.walk .icon{width:60px;height:60px;margin:0;flex:none;border-radius:50%;background:var(--card)}
+.walk .icon:disabled{opacity:.35}
+.walk .primary{flex:1;margin:0;min-height:60px;border-radius:30px;font-size:19px}

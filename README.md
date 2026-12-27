@@ -31,7 +31,7 @@ Today's meal comes first, and the rest of the week is below it. The week starts 
 - **Not in the mood for today's meal?** Swipe today's card sideways for other ideas. Nothing changes until you tap **We'll have this**. Once you tick items in Shopping, each card also estimates what's missing.
 - **Move to another day:** if that day already has a meal, the two swap places.
 - **Servings this day:** for when you have guests. The shopping list follows.
-- **Cook it:** ingredients and steps on one screen. When a step mentions a time, tap it to start a timer. Keep the app open on the screen to hear it.
+- **Cook it:** choose **Overview** for ingredients and steps on one screen, or **Step by step** for one step at a time in large text. Swipe or tap **Next**. Ticks and timers are the same in both, and your phone remembers the view you used last. When a step mentions a time, tap it to start a timer. Keep the app open on the screen to hear it.
 - **Show similar meals:** similar recipes from your own meals and your favourite sites.
 - **Leftovers:** when a batch meal covers another day, the shopping quantities grow to match.
 - **Not cooking?** When you choose a meal, tap **Something else** and write anything you like, such as "Dinner with friends".
