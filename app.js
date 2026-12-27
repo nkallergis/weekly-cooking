@@ -4,6 +4,7 @@ import * as A from './alternatives.js';
 import * as C from './calendar.js';
 import * as R from './ai.js';
 import * as B from './backup.js';
+import { fridge, common, parseHave } from './fridge.js';
 import { VERSION, APK } from './version.js';
 import { t, tn, unitText, setLang, langChoice, lang, locale } from './lang.js';
 import { SOURCES } from './sources.js';
@@ -19,6 +20,7 @@ const fmt = s => L.fromIso(s).toLocaleDateString(locale, { day: 'numeric', month
 const num = q => q ? q.toLocaleString(locale, { maximumFractionDigits: 1 }) : '';
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const I = {
+  fridge: svg('<rect x="6" y="3" width="12" height="18" rx="3"/><path d="M6 10h12M9 6v1.5M9 13v3"/>'),
   prev: svg('<path d="M15 5l-7 7 7 7"/>'), next: svg('<path d="M9 5l7 7-7 7"/>'),
   swap: svg('<path d="M4 11a8 8 0 0 1 14-5l2 2M20 4v4h-4M20 13a8 8 0 0 1-14 5l-2-2M4 20v-4h4"/>'),
   gear: svg('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>'),
@@ -197,7 +199,7 @@ function renderMeals() {
   view.innerHTML = `<header class="bar"><div><h1>${t('Φαγητά')}</h1><p class="soft">${t('{n} στη συλλογή σας', { n: all.length })}</p></div>
     <button class="icon" data-act="settings" aria-label="${t('Ρυθμίσεις')}">${I.gear}</button></header>${status()}
     ${finder(query, 'id="find"')}
-    <button class="primary new" data-act="newmeal">${I.plus}${t('Νέο φαγητό')}</button><div id="found">${results()}</div>`;
+    <button class="primary new" data-act="newmeal">${I.plus}${t('Νέο φαγητό')}</button><button class="primary quiet new" data-act="fridge">${I.fridge}${t('Τι έχω στο ψυγείο;')}</button><div id="found">${results()}</div>`;
   if (at >= 0) { $('#find').focus(); $('#find').setSelectionRange(at, at); }
 }
 let shown = '';
@@ -312,7 +314,7 @@ function pickSheet(i, cat) {
   openSheet(head(t('Διάλεξε φαγητό'), `${DAYS()[i]} ${fmt(L.addDays(weekId, i))}`)
     + `<div class="two"><button class="quick" data-act="left" data-i="${i}" style="${tone('left')}">${art('left')}<span>${t('Περίσσευμα')}</span></button><button class="quick" data-act="elsewhere" style="${tone('free')}">${art('free')}<span>${t('Κάτι άλλο')}</span></button></div>
     <form class="add" data-form="free" data-i="${i}" ${d?.kind === 'free' ? '' : 'hidden'}><input name="text" aria-label="${t('Κάτι άλλο')}" placeholder="${t('π.χ. Έξω με φίλους')}" value="${d?.kind === 'free' ? esc(d.text) : ''}" autocomplete="off"><button class="primary">${t('Βάλε')}</button></form>`
-    + finder('', `data-find="${i}"`) + `<div id="dfound"></div><div id="dcat"><div class="cats">${DAY_CATS.map(c => `<button data-act="daycat" data-i="${i}" data-c="${c}" aria-pressed="${c === cat}" style="${tone(c)}">${sample(c)}<span>${t(CATS[c])}</span></button>`).join('')}</div>
+    + finder('', `data-find="${i}"`) + `<div id="dfound"></div><div id="dcat"><button class="primary quiet new" data-act="fridge" data-i="${i}">${I.fridge}${t('Τι έχω στο ψυγείο;')}</button><div class="cats">${DAY_CATS.map(c => `<button data-act="daycat" data-i="${i}" data-c="${c}" aria-pressed="${c === cat}" style="${tone(c)}">${sample(c)}<span>${t(CATS[c])}</span></button>`).join('')}</div>
     ${CAT_TIME[cat] ? `<p class="soft time">${t(CAT_TIME[cat])}</p>` : ''}<div class="rows">${ms.map(m => pickRow(i, m, used)).join('')}</div></div>`);
   const on = $('.cats [aria-pressed=true]', sheet); on.parentElement.scrollLeft = on.offsetLeft - 60;
 }
@@ -363,9 +365,22 @@ function dayPicks(act, first, attrs, skip = () => false) {
     return rows && `<h2>${w === now ? t('Αυτή η εβδομάδα') : w === L.addDays(now, 7) ? t('Επόμενη εβδομάδα') : t('Εβδομάδα {date}', { date: fmt(w) })}</h2><div class="rows">${rows}</div>`;
   }).join('');
 }
-function placeSheet(m) {
+// i: η μέρα που διαλέγουμε, ή τίποτα από τα Φαγητά (τότε ρωτάμε μέρα στο τέλος).
+let have = '';
+function fridgeSheet(i) {
+  openSheet(head(t('Τι έχω στο ψυγείο;'), i == null ? '' : `${DAYS()[i]} ${fmt(L.addDays(weekId, i))}`)
+    + `<label>${t('Τι θέλεις να φύγει;')}<input id="have" ${i == null ? '' : `data-i="${i}"`} placeholder="${t('π.χ. κολοκύθια, φέτα')}" value="${esc(have)}" autocomplete="off" enterkeyhint="done"></label><div class="chips">${common(state.meals).map(n => `<button data-act="hav" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div><div id="hfound" aria-live="polite"></div>`);
+  fridgeFound();
+}
+function fridgeFound() {
+  const f = $('#have'), i = f.dataset.i, on = parseHave(have), one = n => parseHave(n)[0], r = fridge(state.meals, have, { weeks: state.weeks, weekId, sweets: i == null });
+  for (const b of sheet.querySelectorAll('.chips button')) b.setAttribute('aria-pressed', on.includes(one(b.dataset.n)));
+  const row = ({ m, names }) => `<button class="pick pic" data-act="${i == null ? 'when' : 'pick'}" ${i == null ? '' : `data-i="${i}"`} data-id="${esc(m.id)}">${tile(m.cat, m)}<span class="t"><b>${esc(m.name)}${liked(m)}</b><span class="soft">${t('Με {what}', { what: esc(names.join(', ')) })}</span></span></button>`;
+  $('#hfound').innerHTML = (r.missing.length ? `<p class="soft">${t('Κανένα φαγητό σας δεν έχει: {what}', { what: esc(r.missing.join(', ')) })}</p>` : '') + (r.found.length ? `<div class="rows">${r.found.slice(0, 20).map(row).join('')}</div>` : '');
+}
+function placeSheet(m, title = t('Αποθηκεύτηκε')) {
   const now = L.weekOf(new Date()), id = `data-id="${esc(m.id)}"`;
-  openSheet(head(t('Αποθηκεύτηκε'), t('Θέλεις να μπει στο πρόγραμμα;')) + (m.cat === 'sweet'
+  openSheet(head(title, t('Θέλεις να μπει στο πρόγραμμα;')) + (m.cat === 'sweet'
     ? `<div class="rows">${[now, L.addDays(now, 7)].map((w, n) => `<button class="pick" data-act="place" data-w="${w}" data-i="sweet" ${id}><b>${n ? t('Επόμενη εβδομάδα') : t('Αυτή η εβδομάδα')}</b><span class="soft">${esc(state.meals[state.weeks[w]?.sweet]?.name) || t('Χωρίς γλυκό')}</span></button>`).join('')}</div>`
     : dayPicks('place', now, id)) + `<button class="plain" data-act="close" style="margin-top:8px">${t('Όχι τώρα')}</button>`);
 }
@@ -471,6 +486,12 @@ const acts = {
   },
   prev() { weekId = L.addDays(weekId, -7); render(); },
   next() { weekId = L.addDays(weekId, 7); render(); },
+  fridge({ i }) { fridgeSheet(i); },
+  hav({ n }) {
+    const all = parseHave(have), x = parseHave(n)[0];
+    have = (all.includes(x) ? all.filter(y => y !== x) : [...all, n]).join(', '); $('#have').value = have; fridgeFound();
+  },
+  when({ id }) { const m = state.meals[id]; if (m) placeSheet(m, esc(m.name)); },
   settings: settingsSheet,
   sources() { setOpen.add('src'); settingsSheet(); },
   close() { sheet.close(); },
@@ -641,6 +662,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'find') { query = e.target.value; $('#found').innerHTML = results(); }
+  if (e.target.id === 'have') { have = e.target.value; fridgeFound(); }
   if (e.target.dataset.find) daySearch(+e.target.dataset.find, e.target.value);
 });
 document.addEventListener('toggle', e => { if (e.target.matches('.home')) homeOpen = e.target.open; if (e.target.matches('.past')) pastOpen = e.target.open; if (e.target.matches('.set')) e.target.open ? setOpen.add(e.target.dataset.k) : setOpen.delete(e.target.dataset.k); }, true);

@@ -138,4 +138,6 @@ export default {
   'Στο ημερολόγιο θα φαίνεται: {title}': 'In the calendar: {title}',
   'Λέξη πριν από κάθε γεύμα': 'Text before each meal', 'Χωρίς': 'None',
   'Αποθηκεύτηκε. Πάτησε «Ενημέρωσε το ημερολόγιο» για να αλλάξουν οι τίτλοι.': 'Saved. Tap “Update the calendar” to change the titles.',
+  'Τι έχω στο ψυγείο;': 'What’s in my fridge?', 'Τι θέλεις να φύγει;': 'What do you want to use up?', 'π.χ. κολοκύθια, φέτα': 'Separated by commas',
+  'Με {what}': 'With {what}', 'Κανένα φαγητό σας δεν έχει: {what}': 'None of your meals have: {what}',
 };
