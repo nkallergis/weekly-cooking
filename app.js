@@ -79,7 +79,7 @@ function dayInfo(i) {
     name = t('Περίσσευμα'); kind = 'left'; m = src < 0 ? null : state.meals[w.days[src].meal];
     sub = m ? esc(m.name) : t('Δεν υπάρχει μαγειρευτό πιο πριν');
   } else if (d?.kind === 'free') { name = esc(d.text); sub = t('Εκτός λίστας'); kind = 'free'; }
-  else { name = `<span class="unset">${t('Διάλεξε φαγητό')}</span>`; sub = tpl === 'left' ? t('Περίσσευμα') : CATS[tpl] ? t(CATS[tpl]) : (tpl === 'mix' ? MIX() : t('Ελεύθερη μέρα')); kind = 'free'; swap = !!CATS[tpl] || tpl === 'mix'; }
+  else { name = `<span class="unset">${t('Διάλεξε φαγητό')}</span>`; sub = L.isBusy(settings().busy, settings().template, i) && !L.QUICK.includes(tpl) ? t('Γρήγορο φαγητό') : tpl === 'left' ? t('Περίσσευμα') : CATS[tpl] ? t(CATS[tpl]) : (tpl === 'mix' ? MIX() : t('Ελεύθερη μέρα')); kind = 'free'; swap = !!CATS[tpl] || tpl === 'mix'; }
   if (warn) sub += ', ' + warn;
   if (own && (d.kind === 'meal' || d.kind === 'left')) sub += ', ' + tn(own, '1 μερίδα', '{n} μερίδες');
   return { d, name, sub, kind, m, swap, more: !!(warn || own || d?.kind === 'left' || (d?.kind === 'meal' && !m)), date: L.addDays(weekId, i) };
@@ -444,6 +444,8 @@ function settingsSheet() {
     <p class="soft" style="margin-top:8px">${t('Ισχύει μόνο σε αυτό το κινητό.')}</p>`) + sec('por', I.plate, t('Μερίδες'), tn(s.portions, '1 μερίδα', '{n} μερίδες'), `<div class="rows"><div class="step"><span>${t('Μερίδες ανά γεύμα')}</span><button data-act="por" data-d="-1" aria-label="${t('Λιγότερες')}">−</button><b>${s.portions}</b><button data-act="por" data-d="1" aria-label="${t('Περισσότερες')}">+</button></div></div>
     `) + sec('tpl', I.week, t('Τι τρώμε κάθε μέρα'), '', `<p class="soft" style="margin-bottom:8px">${t('Από εδώ βγαίνουν οι προτάσεις για τις κενές μέρες.')}</p>
     <div class="rows">${DAYS().map((d, i) => `<label class="tpl">${d}<select data-tpl="${i}">${Object.entries(o).map(([k, l]) => `<option value="${k}"${s.template[i] === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`).join('')}</div>
+    <p style="margin-top:16px;font-weight:600">${t('Μέρες με λίγο χρόνο')}</p><p class="soft">${t('Εκεί προτείνονται γρήγορα φαγητά.')}</p>
+    <div class="hurry" role="group" aria-label="${t('Μέρες με λίγο χρόνο')}">${SHORT().map((d, i) => `<button data-act="busy" data-i="${i}" aria-label="${DAYS()[i]}" aria-pressed="${!!s.busy?.[i]}">${d}</button>`).join('')}</div>
     `) + sec('src', I.book, t('Πηγές συνταγών'), esc(A.activeSources(state.sources).map(x => x.name).join(', ')), `<p class="soft" style="margin-bottom:8px">${t('Από εδώ βγαίνουν οι παρόμοιες συνταγές.')}</p>
     <div class="rows">${Object.values(state.sources).sort((a, b) => (a.at || 0) - (b.at || 0)).map(x => `<div class="src"><button class="sw" role="switch" aria-checked="${!!x.on}" data-act="srcon" data-id="${esc(x.id)}"><span class="t">${esc(x.name)}<small>${esc(x.domain)}${x.recipes?.length ? ', ' + tn(x.recipes.length, '1 συνταγή', '{n} συνταγές') : ', ' + t('μόνο αναζήτηση')}</small></span><i></i></button><button class="icon" data-act="srcdel" data-id="${esc(x.id)}" aria-label="${t('Αφαίρεση: {name}', { name: esc(x.name) })}">${I.x}</button></div>`).join('') || `<p class="empty">${t('Καμία πηγή')}</p>`}</div>
     <form class="add" data-form="source" style="margin-top:10px"><input name="site" aria-label="${t('Διεύθυνση νέας πηγής')}" placeholder="${t('π.χ. cookpad.com')}" inputmode="url" autocapitalize="off" autocomplete="off"><button class="primary">${t('Πρόσθεσε')}</button></form>
@@ -475,15 +477,16 @@ const acts = {
   sources() { setOpen.add('src'); settingsSheet(); },
   close() { sheet.close(); },
   fill() {
-    const days = L.fillWeek({ week: week(), template: settings().template, meals: state.meals, weeks: state.weeks, weekId });
+    const days = L.fillWeek({ week: week(), template: settings().template, busy: settings().busy, staples: settings().staples, meals: state.meals, weeks: state.weeks, weekId });
     if (Object.keys(days).length) store.set('weeks', weekId, { days });
     else toast(t('Δεν υπάρχει κάτι να προτείνω για τις κενές μέρες.'));
   },
   swap({ i }) {
-    const d = week()?.days?.[i], cat = state.meals[d?.meal]?.cat || settings().template[i];
+    const { template, busy, staples } = settings(), tpl = template[i], quick = L.isBusy(busy, template, i), d = week()?.days?.[i];
+    const cat = quick && !L.QUICK.includes(tpl) ? tpl : state.meals[d?.meal]?.cat || tpl;
     const exclude = Object.values(week()?.days || {}).map(x => x.meal).filter(Boolean);
-    const m = L.suggest(cat, { meals: state.meals, weeks: state.weeks, weekId, exclude });
-    m ? setDay(i, L.mealDay(m)) : toast(t('Δεν υπάρχει άλλο φαγητό σε αυτή την κατηγορία.'));
+    const m = L.suggest(cat, { meals: state.meals, weeks: state.weeks, weekId, exclude, near: exclude.filter(id => id !== d?.meal), staples, quick });
+    m ? setDay(i, L.mealDay(m)) : toast(quick ? t('Δεν υπάρχει άλλο γρήγορο φαγητό.') : t('Δεν υπάρχει άλλο φαγητό σε αυτή την κατηγορία.'));
   },
   day({ i }) { daySheet(+i); },
   change({ i }) { pickSheet(+i); },
@@ -597,6 +600,7 @@ const acts = {
     toast(t('Διαγράφηκε: {name}', { name: old.name }), 0, () => store.set('meals', id, old));
   },
   por({ d }, b) { const n = Math.min(12, Math.max(1, settings().portions + +d)); store.set('settings', 'main', { portions: n }); $('b', b.parentElement).textContent = n; },
+  busy({ i }, b) { const on = b.getAttribute('aria-pressed') !== 'true'; store.set('settings', 'main', { busy: { [i]: on } }); b.setAttribute('aria-pressed', on); },
   look({ themeV, accentV }) {
     Look.set(themeV ? { theme: themeV } : { accent: accentV });
     const k = Look.get();

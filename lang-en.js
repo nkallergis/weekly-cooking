@@ -138,4 +138,9 @@ export default {
   'Στο ημερολόγιο θα φαίνεται: {title}': 'In the calendar: {title}',
   'Λέξη πριν από κάθε γεύμα': 'Text before each meal', 'Χωρίς': 'None',
   'Αποθηκεύτηκε. Πάτησε «Ενημέρωσε το ημερολόγιο» για να αλλάξουν οι τίτλοι.': 'Saved. Tap “Update the calendar” to change the titles.',
+  // Μέρες με λίγο χρόνο
+  'Μέρες με λίγο χρόνο': 'Busy days',
+  'Εκεί προτείνονται γρήγορα φαγητά.': 'These days get quick meals.',
+  'Γρήγορο φαγητό': 'Quick meal',
+  'Δεν υπάρχει άλλο γρήγορο φαγητό.': 'There’s no other quick meal.',
 };

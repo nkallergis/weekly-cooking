@@ -154,6 +154,10 @@ form label input,form label select,form label textarea{color:var(--ink);font-siz
 .step button{width:44px;background:var(--tint);color:var(--accent-ink);border-radius:14px;font-size:22px}
 .tpl{display:grid;grid-template-columns:96px 1fr;align-items:center;padding:6px 14px}
 .tpl select{border:0;background:none}
+.hurry{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+.hurry button{padding:0;border-radius:14px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--field);font-size:15px;font-weight:600}
+.hurry button[aria-pressed=true]{background:var(--accent);color:var(--on);box-shadow:none}
+@media(max-width:399px){.hurry{grid-template-columns:repeat(4,1fr);gap:6px}}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(74px + env(safe-area-inset-bottom));max-width:568px;margin:auto;z-index:2;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;opacity:0;transform:translateY(8px);pointer-events:none;transition:.2s}
 #toast.on{opacity:1;transform:none}
 #toast span{flex:1;min-width:0;overflow-wrap:anywhere}
