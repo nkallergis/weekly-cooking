@@ -138,4 +138,9 @@ export default {
   'Στο ημερολόγιο θα φαίνεται: {title}': 'In the calendar: {title}',
   'Λέξη πριν από κάθε γεύμα': 'Text before each meal', 'Χωρίς': 'None',
   'Αποθηκεύτηκε. Πάτησε «Ενημέρωσε το ημερολόγιο» για να αλλάξουν οι τίτλοι.': 'Saved. Tap “Update the calendar” to change the titles.',
+  // Χρονόμετρα
+  'Χρονόμετρα': 'Timers', 'Τέλος!': 'Done!', 'Εντάξει': 'OK', 'Το χρονόμετρο σταμάτησε': 'Timer stopped',
+  'Ξεκίνα χρονόμετρο: {time}': 'Start timer: {time}', 'Τρέχει χρονόμετρο: {time}': 'Timer running: {time}', 'Σταμάτα το χρονόμετρο: {name}': 'Stop timer: {name}',
+  'Για να ακούσεις το χρονόμετρο, κράτα την εφαρμογή ανοιχτή στην οθόνη.': 'To hear the timer, keep the app open on the screen.',
+  '1 ώρα': '1 hour', '{n} ώρες': '{n} hours', '1 λεπτό': '1 minute', '{n} λεπτά': '{n} minutes', '1 δευτερόλεπτο': '1 second', '{n} δευτερόλεπτα': '{n} seconds',
 };
