@@ -155,4 +155,7 @@ export default {
   'Δεν υπάρχει άλλο γρήγορο φαγητό.': 'There’s no other quick meal.',
   // Μαγείρεμα βήμα βήμα
   'Προβολή': 'View', 'Όλα μαζί': 'Overview', 'Βήμα βήμα': 'Step by step', 'Βήμα {n} από {total}': 'Step {n} of {total}', 'Προηγούμενο': 'Previous', 'Επόμενο': 'Next', 'Πάμε': 'Let’s go', 'Έτοιμο!': 'All done!',
+  // Σύρσιμο και καθάρισμα εβδομάδας
+  'Κράτα το πατημένο για να καθαρίσεις την εβδομάδα.': 'Press and hold to clear the week.', 'Η εβδομάδα άδειασε': 'Week cleared', 'Η εβδομάδα είναι ήδη άδεια.': 'This week is already empty.', 'Καθάρισμα εβδομάδας': 'Clear the week', 'Καθάρισε την εβδομάδα': 'Clear this week',
+  'Θα φύγουν όλα τα φαγητά και το γλυκό αυτής της εβδομάδας, για όλο το σπίτι. Τα είδη που έγραψες στα ψώνια μένουν.': 'This removes every meal and the sweet from this week, for your whole home. Items you added to the shopping list stay.',
 };

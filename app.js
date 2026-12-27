@@ -62,7 +62,7 @@ function weekBar(title) {
   const now = L.weekOf(new Date());
   const rel = weekId === now ? t('Αυτή η εβδομάδα') : weekId === L.addDays(now, 7) ? t('Επόμενη εβδομάδα') : weekId < now ? t('Παλιότερη εβδομάδα') : t('Μελλοντική εβδομάδα');
   return `<header class="bar"><div><h1>${title || rel}</h1></div><button class="icon" data-act="settings" aria-label="${t('Ρυθμίσεις')}">${I.gear}</button></header>
-    <div class="when"><button class="icon" data-act="prev" aria-label="${t('Προηγούμενη εβδομάδα')}">${I.prev}</button><span>${fmt(weekId)} – ${fmt(L.addDays(weekId, 6))}</span><button class="icon" data-act="next" aria-label="${t('Επόμενη εβδομάδα')}">${I.next}</button></div>`;
+    <div class="when"><button class="icon" data-act="prev" aria-label="${t('Προηγούμενη εβδομάδα')}">${I.prev}</button><button class="dates" data-act="weekhint" aria-haspopup="dialog">${fmt(weekId)} – ${fmt(L.addDays(weekId, 6))}</button><button class="icon" data-act="next" aria-label="${t('Επόμενη εβδομάδα')}">${I.next}</button></div>`;
 }
 function status() {
   if (syncError) return `<p class="soft danger" style="margin-bottom:12px">${esc(t('Πρόβλημα συγχρονισμού ({code}).', { code: syncError }))}</p>`;
@@ -675,6 +675,13 @@ const acts = {
     try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast(t('Αντιγράφηκε')); } }
     catch (e) { if (e.name !== 'AbortError') toast(t('Η κοινοποίηση απέτυχε.')); }
   },
+  // Παρατεταμένο πάτημα στις ημερομηνίες. Το απλό πάτημα το θυμίζει, και από πληκτρολόγιο ανοίγει κατευθείαν.
+  weekhint(_, b, e) { e.detail ? toast(t('Κράτα το πατημένο για να καθαρίσεις την εβδομάδα.')) : clearSheet(); },
+  clearweek() {
+    const wk = weekId, old = week() || {}, put = (f, sweet) => store.set('weeks', wk, { days: Object.fromEntries(DAYS().map((_, i) => [i, f(i)])), sweet });
+    put(() => ({ ...EMPTY, portions: null }), ''); sheet.close();
+    toast(t('Η εβδομάδα άδειασε'), 0, () => put(i => ({ ...EMPTY, portions: null, ...old.days?.[i] }), old.sweet || ''));
+  },
   cleard({ i }) { const wk = weekId, old = { portions: null, ...week().days[i] }; setDay(i, { ...EMPTY, portions: null }); sheet.close(); toast(t('Η μέρα άδειασε'), 0, () => setDay(i, old, wk)); },
   check({ id }) { const it = list().find(x => x.key === id); if (it) store.set('weeks', weekId, { checked: Object.fromEntries(it.parts.map(p => [id + '|' + p.unit, it.done ? false : p.qty])) }); },
   ranout({ id }) {
@@ -792,8 +799,47 @@ document.addEventListener('click', e => {
   if (e.target === sheet) return sheet.close();
   const b = e.target.closest('[data-act],[data-tab]'); if (!b) return;
   if (b.dataset.tab) { tab = b.dataset.tab; render(); scrollTo(0, 0); return; }
-  acts[b.dataset.act](b.dataset, b);
+  acts[b.dataset.act](b.dataset, b, e);
 });
+/* ---------- Σύρσιμο ανάμεσα στις εβδομάδες και παρατεταμένο πάτημα ---------- */
+function clearSheet() {
+  const w = week(), n = DAYS().filter((_, i) => w?.days?.[i]?.kind).length;
+  if (!n && !w?.sweet) return toast(t('Η εβδομάδα είναι ήδη άδεια.'));
+  hideToast(); // μην σκεπάζει τα κουμπιά η υπόδειξη
+  openSheet(head(t('Καθάρισμα εβδομάδας'), `${fmt(weekId)} – ${fmt(L.addDays(weekId, 6))}`)
+    + `<p>${t('Θα φύγουν όλα τα φαγητά και το γλυκό αυτής της εβδομάδας, για όλο το σπίτι. Τα είδη που έγραψες στα ψώνια μένουν.')}</p><button class="primary" data-act="clearweek" style="margin-top:16px">${t('Καθάρισε την εβδομάδα')}</button><button class="plain" data-act="close" style="margin-top:8px">${t('Άκυρο')}</button>`);
+}
+let drag = null, hold = 0, held = false;
+document.addEventListener('pointerdown', () => { held = false; }, true);
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function endDrag(go) {
+  clearTimeout(hold); const d = drag; drag = null; if (!d?.on) return;
+  const dx = d.dx, quick = Date.now() - d.at < 300; view.style.transform = '';
+  const turn = go && Math.abs(dx) > (quick ? 40 : Math.min(120, innerWidth / 4));
+  if (turn) acts[dx < 0 ? 'next' : 'prev']();
+  if (!calm()) view.animate([{ transform: `translateX(${turn ? -Math.sign(dx) * innerWidth / 2 : dx}px)`, opacity: turn ? 0 : 1 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' });
+}
+view.addEventListener('pointerdown', e => {
+  clearTimeout(hold); if (!e.isPrimary) return endDrag(false);
+  if (tab === 'meals' || e.button) return;
+  if (e.target.closest('.dates')) hold = setTimeout(() => { drag = null; held = true; navigator.vibrate?.(20); clearSheet(); }, 500);
+  // Η σημερινή κάρτα με τις εναλλακτικές σέρνεται μόνη της. Με ποντίκι υπάρχουν τα βελάκια.
+  if (e.target.closest('.deck:not(.one), input')) return;
+  drag = { x: e.clientX, y: e.clientY, dx: 0, at: Date.now(), touch: e.pointerType !== 'mouse' };
+});
+document.addEventListener('pointermove', e => {
+  if (!drag || !e.isPrimary) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.hypot(dx, dy) > 10) clearTimeout(hold);
+  if (!drag.touch) return;
+  if (!drag.on) { if (Math.abs(dx) < 12) return; if (Math.abs(dx) < Math.abs(dy) * 1.2) { drag = null; return; } drag.on = true; }
+  drag.dx = dx; if (!calm()) view.style.transform = `translateX(${dx}px)`;
+});
+document.addEventListener('pointerup', e => { if (e.isPrimary) endDrag(true); });
+document.addEventListener('pointercancel', () => endDrag(false));
+view.addEventListener('contextmenu', e => { if (e.target.closest('.dates')) e.preventDefault(); });
+// Το σήκωμα του δαχτύλου μετά το παρατεταμένο πάτημα δεν είναι πάτημα, αλλιώς θα έκλεινε το παράθυρο που μόλις άνοιξε.
+document.addEventListener('click', e => { if (held) { held = false; e.stopPropagation(); e.preventDefault(); } }, true);
 document.addEventListener('input', e => {
   if (e.target.id === 'find') { query = e.target.value; $('#found').innerHTML = results(); }
   if (e.target.id === 'have') { have = e.target.value; fridgeFound(); }

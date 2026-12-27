@@ -201,7 +201,7 @@ They also run on every push and pull request. If a test fails there, its picture
 | `look` | Themes, colours, contrast, small screens |
 | `lang` | Language choice, every screen in English, Greek values in the database |
 | `home` | Today first, past days, drawings, category filter, settings sections |
-| `today`, `fridge`, `timer`, `steps` | Today's alternatives, finding meals by ingredients, cooking timers, cooking step by step |
+| `today`, `fridge`, `timer`, `steps`, `swipe` | Today's alternatives, finding meals by ingredients, cooking timers, cooking step by step, swiping between weeks and clearing one |
 | `sync` | Two phones, offline, access, calendar, upgrading an old database, restore. Also runs `rules` and `homes`: access rules, invitations, separate homes |
 | `test`, `test-alt`, `test-cal`, `test-ai`, `test-backup`, `test-lang`, `test-fridge`, `test-today`, `test-timer` | The quick ones, in the root folder |
 

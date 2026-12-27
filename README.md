@@ -26,6 +26,8 @@ Tap **Sign in with Google**. You only do this once.
 
 Today's meal comes first, and the rest of the week is below it. The week starts on Saturday. Use the arrows to move between weeks.
 
+- **Change week:** swipe left or right anywhere on the page, or use the arrows. On today's card, swiping shows other ideas instead.
+- **Clear a week:** press and hold the dates at the top. You can undo it right after.
 - **Fill the empty days** suggests meals, avoids what you ate recently and prefers meals that share fresh ingredients, so less is left over.
 - **Change a meal:** tap the day, then **Choose another meal**. The circular arrow gives you a different suggestion.
 - **Not in the mood for today's meal?** Swipe today's card sideways for other ideas. Nothing changes until you tap **We'll have this**. Once you tick items in Shopping, each card also estimates what's missing.
