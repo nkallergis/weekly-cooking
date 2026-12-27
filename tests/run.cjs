@@ -21,9 +21,11 @@ const node = n => () => run(n, process.execPath, [n + '.cjs']);
 const all = { timer: node('timer'), home: node('home'), fridge: node('fridge'), today: node('today'), features: node('features'), alternatives: node('alternatives'), look: node('look'), share: node('share'), safety: node('safety'), planning: node('planning'), shopping: node('shopping'), cooking: node('cooking'), backup: node('backup'), lang: node('lang'),
   sync: () => run('sync', 'firebase', ['emulators:exec', '--project', 'demo-cooking', 'node rules.cjs && node sync.cjs && node homes.cjs']) };
 for (const f of ['test', 'test-alt', 'test-cal', 'test-ai', 'test-backup', 'test-lang', 'test-fridge', 'test-today', 'test-timer']) all[f] = () => run(f, process.execPath, [path.join(root, f + '.mjs')]);
-const pick = process.argv.slice(2);
+const pick = process.argv.slice(2), SLOW = ['sync', 'lang', 'cooking', 'shopping', 'backup'];
 if (pick.includes('screenshots')) all.screenshots = node('screenshots'); // μόνο αν ζητηθεί: ξαναγράφει τις εικόνες του README
 server.listen(process.env.PORT || 8123, async () => {
-  const ok = await Promise.all(Object.keys(all).filter(n => !pick.length || pick.includes(n)).map(n => all[n]()));
+  // Όχι όλες μαζί: με πολλούς browsers ταυτόχρονα, τα όρια χρόνου λήγουν χωρίς να φταίει η εφαρμογή. Πρώτα οι πιο αργές.
+  const todo = Object.keys(all).filter(n => !pick.length || pick.includes(n)).sort((a, b) => SLOW.includes(b) - SLOW.includes(a)), ok = [];
+  await Promise.all(Array.from({ length: Math.max(4, Math.min(8, require('os').cpus().length * 2)) }, async () => { while (todo.length) ok.push(await all[todo.shift()]()); }));
   server.close(); process.exit(ok.every(Boolean) ? 0 : 1);
 }).on('error', e => { console.error(e.message); process.exit(1); });
