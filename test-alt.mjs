@@ -9,10 +9,13 @@ for (const r of all) { assert(CATS[r.c] && r.t, r.u); assert(new URL(r.u).pathna
 const akis = SOURCES[1], argiro = SOURCES[2];
 // κάθε φαγητό έχει κάτι παρόμοιο από κάθε πηγή με κατάλογο
 for (const m of MEALS) for (const s of [akis, argiro]) assert(A.similarFrom(s, m).length >= 3, `${m.id} ${s.id}`);
+// σπίτι με παλιό αντίγραφο της λίστας: βλέπει και τις νέες, χωρίς διπλές, και κρατά όσες έχει μόνο εκείνο
+const old = { ...akis, recipes: [akis.recipes[0], { t: 'Δική μου', u: 'https://akispetretzikis.com/recipe/mine', c: 'wok' }] };
+assert.equal(A.activeSources({ akis: { ...old, on: true }, argiro: { ...argiro, on: false } })[0].recipes.length, akis.recipes.length + 1);
 const t = (s, id) => A.similarFrom(s, meals[id]).map(r => r.t);
 assert.match(t(akis, 'kokkinisto')[0], /Μοσχαρ/);
-assert.match(t(argiro, 'tonos')[0], /τόνο/);
-assert.match(t(akis, 'garides')[0], /γαρίδες/);
+assert.match(t(argiro, 'tonos')[0], /τόνο/i);
+assert.match(t(akis, 'garides')[0], /γαρίδες/i);
 assert.match(t(argiro, 'fakes')[0], /φακ/i);
 assert(t(akis, 'mpiskotoglyko').every(x => !/πίτσα|Τυρόπιτα/.test(x)));
 assert(A.similarMeals(meals.kokkinisto, meals, ['giouvetsi']).every(m => m.id !== 'giouvetsi' && m.id !== 'kokkinisto'));

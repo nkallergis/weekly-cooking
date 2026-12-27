@@ -7,7 +7,8 @@ assert.notEqual(D.urlKey('https://youtube.com/watch?v=1'), D.urlKey('https://you
 assert.equal(D.urlName('https://a.gr/recipe/kotopoulo-lemonato/'), 'Kotopoulo lemonato'); assert.equal(D.urlName('https://a.gr'), 'a.gr');
 assert.deepEqual(D.linksIn('Συνταγές:\n- https://a.gr/x, και (https://b.gr/y).\nhttps://www.a.gr/x/\njavascript:alert(1) http://c.gr/z'), ['https://a.gr/x', 'https://b.gr/y', 'http://c.gr/z']); assert.deepEqual(D.linksIn('τίποτα'), []);
 const meals = Object.fromEntries(MEALS.map(m => [m.id, m])), all = SOURCES.flatMap(s => s.recipes), d = D.deck(SOURCES, meals);
-assert(d.length > 110 && d.length <= all.length - 3); assert(!d.some(r => MEALS.some(m => m.name === r.t))); assert.equal(new Set(d.map(r => r.k)).size, d.length); assert(d.every(r => r.from && r.t && r.c));
+assert(d.length > 200 && d.length <= all.length - 3); assert(!d.some(r => MEALS.some(m => m.name === r.t))); assert.equal(new Set(d.map(r => r.k)).size, d.length); assert(d.every(r => r.from && r.t && r.c));
+assert(d.slice(0, 100).filter(r => r.q).length >= 78);
 const first = new Set(d.slice(0, 16).map(r => r.c)); assert(first.size >= 4, [...first].join());
 assert.equal(D.deck(SOURCES, meals, { [d[0].k]: true, [d[1].k]: false }, [d[2].u]).length, d.length - 2); assert.deepEqual(D.deck([], meals), []);
 assert.deepEqual(D.readQueue('χαλασμένο'), []); assert.deepEqual(D.readQueue(null), []); assert.deepEqual(D.readQueue('[null,{"key":"a","url":"javascript:1"},{"key":"a","url":"https://a.gr"}]').map(x => x.url), ['https://a.gr']);

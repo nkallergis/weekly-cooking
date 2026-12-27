@@ -1,3 +1,4 @@
+import { SOURCES } from './sources.js';
 // Παρόμοιες συνταγές και ανάγνωση υλικών από κείμενο. Χωρίς DOM.
 const plain = s => String(s || '').toLocaleLowerCase('el').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 // Τι «είδους» είναι ένα φαγητό: [ετικέτα για αναζήτηση, μοτίβο, βάρος]
@@ -33,7 +34,12 @@ export function similarFrom(source, meal, n = 5) {
   return rank((source.recipes || []).filter(r => r.u !== meal.url && (r.c === 'sweet') === (meal.cat === 'sweet'))
     .map(r => ({ ...r, s: score(k, meal.cat, kinds(r.t), r.c) })), n, 4);
 }
-export const activeSources = s => Object.values(s).filter(x => x.on).sort((a, b) => (a.at || 0) - (b.at || 0));
+// Η βάση κρατά τη λίστα όπως ήταν την πρώτη φορά. Ό,τι προστέθηκε από τότε στην εφαρμογή έρχεται από εδώ, για όλα τα σπίτια.
+export function upToDate(x) {
+  const ours = SOURCES.find(y => y.domain === x.domain)?.recipes || [], have = new Set(ours.map(r => r.u));
+  return { ...x, recipes: [...ours, ...(x.recipes || []).filter(r => !have.has(r.u))] };
+}
+export const activeSources = s => Object.values(s).filter(x => x.on).map(upToDate).sort((a, b) => (a.at || 0) - (b.at || 0));
 
 const HINT = { batch: 'κατσαρόλας', pasta: 'μακαρονάδα', wok: 'τηγάνι', legumes: 'σούπα', eggs: 'ομελέτα', oven: 'φούρνου', comfort: '', sweet: 'γλυκό' };
 export const nameSearch = (source, name) => `https://www.google.com/search?q=${encodeURIComponent(`site:${source.domain} συνταγή ${name}`)}`;

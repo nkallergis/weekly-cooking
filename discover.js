@@ -27,9 +27,12 @@ export function deck(sources, meals, passed = {}, waiting = [], rnd = Math.rando
     const k = urlKey(r.u); if (!k || skip.has(k) || passed[k] || names.has(plain(r.t))) continue;
     skip.add(k); (by[r.c] ||= []).push({ ...r, k, from: s.name, at: rnd() });
   }
-  const piles = Object.values(by).map(a => a.sort((x, y) => x.at - y.at));
   // Κάθε είδος απλώνεται ομοιόμορφα, ανάλογα με το πόσες έχει.
-  return piles.flatMap(a => a.map((r, i) => ({ r, at: (i + r.at) / a.length }))).sort((x, y) => x.at - y.at).map(x => x.r);
+  const mix = quick => Object.values(by).map(a => a.filter(r => !!r.q === quick).sort((x, y) => x.at - y.at)).flatMap(a => a.map((r, i) => ({ r, at: (i + r.at) / a.length }))).sort((x, y) => x.at - y.at).map(x => x.r);
+  // Τέσσερις γρήγορες για κάθε μία που θέλει χρόνο, όσο υπάρχουν και από τις δύο.
+  const quick = mix(true), slow = mix(false), out = [];
+  while (quick.length || slow.length) out.push(...quick.splice(0, 4), ...slow.splice(0, 1));
+  return out;
 }
 // Η ουρά μένει στο κινητό που διάλεξε τις συνταγές, ώστε να μην τις διαβάζουν δύο κινητά. id = φαγητό που υπάρχει ήδη, αλλιώς μόνο link.
 export function readQueue(text) {

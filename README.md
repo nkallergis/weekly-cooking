@@ -50,7 +50,7 @@ The week's ingredients appear on their own, grouped by supermarket section. Each
 
 ## Meals and new recipes
 
-- **Discover:** in **Meals**, tap **Discover** and swipe through recipes from your active sources, right to keep and left to skip. The ones you keep go straight into Meals. Skipped recipes stay hidden for your whole home, until you've seen them all and ask for them again.
+- **Discover:** in **Meals**, tap **Discover** and swipe through recipes from your active sources, right to keep and left to skip. About four out of five are marked **Quick**, around 30 minutes or less. The ones you keep go straight into Meals. Skipped recipes stay hidden for your whole home, until you've seen them all and ask for them again.
 - **Many links at once:** open **New meal** or **Discover**, tap **Paste many links** and paste a whole note.
 - **From your phone (Android):** on any recipe you like, tap **Share → Weekly Cooking**.
 - **From anywhere:** in **Meals**, tap **New meal** and paste the recipe link.

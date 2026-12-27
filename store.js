@@ -1,6 +1,6 @@
 import config from './firebase-config.js';
 import { MEALS, TEMPLATE, SEED } from './seed.js';
-import { SOURCES } from './sources.js';
+import { bare } from './sources.js';
 import { COLS } from './backup.js';
 import { upgrades, upgradeIds } from './upgrade.js';
 
@@ -23,7 +23,7 @@ function localStore({ onChange, onAuth }) {
   if (data) Object.assign(state, data);
   const s = state.settings.main;
   const seed = s ? s.seed || 1 : 0;
-  if (seed < 3) state.sources = Object.fromEntries(SOURCES.map(x => [x.id, x]));
+  if (seed < 3) state.sources = Object.fromEntries(bare().map(x => [x.id, x]));
   if (seed < SEED) {
     // Μόνο ό,τι λείπει: δεν πειράζουμε φαγητά που έχουν ήδη αλλάξει.
     for (const m of MEALS) if (!state.meals[m.id] && (!s || (seed < 2 && m.url))) state.meals[m.id] = m;
@@ -83,7 +83,7 @@ async function cloudStore({ onChange, onAuth, onError, onHouse }) {
       return b.commit().catch(e => console.error(e));
     }
     for (const m of MEALS) b.set(F.doc(col('meals'), m.id), m);
-    for (const x of SOURCES) b.set(F.doc(col('sources'), x.id), x);
+    for (const x of bare()) b.set(F.doc(col('sources'), x.id), x);
     b.set(F.doc(col('settings'), 'main'), { portions: 2, template: TEMPLATE, seed: SEED });
     await b.commit().catch(onError);
   }

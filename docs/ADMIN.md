@@ -136,7 +136,8 @@ Static files, with no build step.
 | `fridge.js` | "What's in my fridge?": finding meals by ingredients |
 | `timer.js` | Finding times in the steps, timers |
 | `art.js` | Drawings of the meals, made from category and ingredients |
-| `seed.js`, `sources.js` | Starter meals and sources, written to the database only the first time |
+| `seed.js` | Starter meals, written to the database only the first time |
+| `sources.js` | The starter sources and their ready-made recipe links. The links are read from here, not from the database, so new ones reach every home with the next version. One line per recipe, `Title\|path`, under its category; a leading `*` means quick (about 30 minutes or less) |
 | `theme.js` | Theme and colour, per device |
 | `lang.js` | Language, per device. Each text's key is the Greek text itself: `t('Ψώνια')` |
 | `lang-en.js` | English translations |

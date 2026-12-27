@@ -7,9 +7,9 @@ const pressed = async p => { await act(p, 'settings'); const v = await p.getAttr
 async function english(p, where, shot) {
   if (shot) { await p.waitForTimeout(250); await shot('en-' + where); }
   const left = await p.evaluate(async () => {
-    const { state } = await import('./store.js'), own = new Set(['Ελληνικά']);
+    const { state } = await import('./store.js'), { SOURCES } = await import('./sources.js'), own = new Set(['Ελληνικά']);
     const walk = (v, k) => { if (typeof v === 'string') { if (!['aisle', 'unit', 'cal'].includes(k)) for (const x of [v, ...v.split('\n')]) own.add(x.trim()); } else if (v && typeof v === 'object') for (const j in v) walk(v[j], j); };
-    walk({ m: state.meals, s: state.sources, e: state.extras, w: Object.values(state.weeks).map(w => w.days) });
+    walk({ m: state.meals, s: [state.sources, SOURCES], e: state.extras, w: Object.values(state.weeks).map(w => w.days) });
     const texts = [...document.querySelectorAll('#view, #tabs, #sheet, #toast')].flatMap(r => [r, ...r.querySelectorAll('*')]).flatMap(x => [...[...x.childNodes].filter(n => n.nodeType === 3).map(n => n.data), ...['aria-label', 'placeholder', 'title', 'alt'].map(a => x.getAttribute(a) || '')]);
     const names = [...own].filter(Boolean).sort((a, b) => b.length - a.length);
     return texts.map(s => names.reduce((s, n) => s.split(n).join(''), s)).filter(s => /[\u0370-\u03ff\u1f00-\u1fff]/.test(s));

@@ -206,4 +206,5 @@ export default {
   'Μπήκαν στη σειρά {n} links.': '{n} links added to the queue.',
   'Το 1 το έχετε ήδη.': 'You already have 1.',
   'Τα {n} τα έχετε ήδη.': 'You already have {n}.',
+  'Γρήγορη': 'Quick',
 };

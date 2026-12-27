@@ -524,7 +524,7 @@ function drawCard() {
   // Μπορεί στο μεταξύ να την έκρινε το άλλο κινητό.
   while (cards.length && passed()[cards[0].k]) cards.shift();
   const r = cards[0], box = $('#disc'), again = Object.values(passed()).some(Boolean);
-  box.innerHTML = r ? `<article class="disc" style="${tone(r.c)}">${art(r.c, { name: r.t })}<h2>${esc(r.t)}</h2><p>${t(CATS[r.c] || '')}<br>${esc(r.from)}</p><a href="${esc(r.u)}" target="_blank" rel="noopener noreferrer" draggable="false">${link}${t('Δες τη συνταγή')}</a></article>`
+  box.innerHTML = r ? `<article class="disc" style="${tone(r.c)}">${art(r.c, { name: r.t })}<h2>${esc(r.t)}</h2><p>${t(CATS[r.c] || '')}${r.q ? ` · <b>${t('Γρήγορη')}</b>` : ''}<br>${esc(r.from)}</p><a href="${esc(r.u)}" target="_blank" rel="noopener noreferrer" draggable="false">${link}${t('Δες τη συνταγή')}</a></article>`
     : `<p class="empty">${again || kept ? t('Τις είδες όλες!') : t('Καμία ενεργή πηγή δεν έχει έτοιμες συνταγές.')}</p>${again ? `<button class="primary quiet" data-act="rejudge">${t('Ξαναδές όσες δεν κράτησες')}</button>` : `<button class="plain" data-act="sources">${t('Διαχείριση πηγών')}</button>`}`;
   for (const b of sheet.querySelectorAll('[data-act=judge]')) b.disabled = !r;
   $('[data-act=unjudge]', sheet).disabled = !last;
@@ -684,7 +684,7 @@ function settingsSheet() {
     <p style="margin-top:16px;font-weight:600">${t('Μέρες με λίγο χρόνο')}</p><p class="soft">${t('Εκεί προτείνονται γρήγορα φαγητά.')}</p>
     <div class="hurry" role="group" aria-label="${t('Μέρες με λίγο χρόνο')}">${SHORT().map((d, i) => `<button data-act="busy" data-i="${i}" aria-label="${DAYS()[i]}" aria-pressed="${!!s.busy?.[i]}">${d}</button>`).join('')}</div>
     `) + sec('src', I.book, t('Πηγές συνταγών'), esc(A.activeSources(state.sources).map(x => x.name).join(', ')), `<p class="soft" style="margin-bottom:8px">${t('Από εδώ βγαίνουν οι παρόμοιες συνταγές.')}</p>
-    <div class="rows">${Object.values(state.sources).sort((a, b) => (a.at || 0) - (b.at || 0)).map(x => `<div class="src"><button class="sw" role="switch" aria-checked="${!!x.on}" data-act="srcon" data-id="${esc(x.id)}"><span class="t">${esc(x.name)}<small>${esc(x.domain)}${x.recipes?.length ? ', ' + tn(x.recipes.length, '1 συνταγή', '{n} συνταγές') : ', ' + t('μόνο αναζήτηση')}</small></span><i></i></button><button class="icon" data-act="srcdel" data-id="${esc(x.id)}" aria-label="${t('Αφαίρεση: {name}', { name: esc(x.name) })}">${I.x}</button></div>`).join('') || `<p class="empty">${t('Καμία πηγή')}</p>`}</div>
+    <div class="rows">${Object.values(state.sources).map(A.upToDate).sort((a, b) => (a.at || 0) - (b.at || 0)).map(x => `<div class="src"><button class="sw" role="switch" aria-checked="${!!x.on}" data-act="srcon" data-id="${esc(x.id)}"><span class="t">${esc(x.name)}<small>${esc(x.domain)}${x.recipes?.length ? ', ' + tn(x.recipes.length, '1 συνταγή', '{n} συνταγές') : ', ' + t('μόνο αναζήτηση')}</small></span><i></i></button><button class="icon" data-act="srcdel" data-id="${esc(x.id)}" aria-label="${t('Αφαίρεση: {name}', { name: esc(x.name) })}">${I.x}</button></div>`).join('') || `<p class="empty">${t('Καμία πηγή')}</p>`}</div>
     <form class="add" data-form="source" style="margin-top:10px"><input name="site" aria-label="${t('Διεύθυνση νέας πηγής')}" placeholder="${t('π.χ. cookpad.com')}" inputmode="url" autocapitalize="off" autocomplete="off"><button class="primary">${t('Πρόσθεσε')}</button></form>
     `) + sec('ai', I.spark, t('Ανάγνωση συνταγών με AI'), s.aiKey ? t('Αποθηκευμένο ✓') : t('Χωρίς κλειδί'), `<p class="soft" style="margin-bottom:8px">${t('Διαβάζει τα υλικά όταν κοινοποιείς μια συνταγή. Θέλει ένα δωρεάν κλειδί από το {link}.', { link: '<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>' })}</p>
     <form class="add" data-form="aikey"><input name="key" type="password" aria-label="${t('Κλειδί AI')}" placeholder="${s.aiKey ? t('Αποθηκευμένο ✓') : t('Επικόλλησε το κλειδί')}" autocomplete="off"><button class="primary">${t('Βάλε')}</button></form>
@@ -761,7 +761,7 @@ const acts = {
   alt({ i }) { altSheet(i); },
   altpick({ i, id, src, u }) {
     if (id) { setSlot(i, state.meals[id]); sheet.close(); return; }
-    const r = state.sources[src]?.recipes?.find(x => x.u === u); if (r) useFound(i, r.t, r.u, r.c);
+    const s = state.sources[src], r = s && A.upToDate(s).recipes.find(x => x.u === u); if (r) useFound(i, r.t, r.u, r.c);
   },
   parse() {
     const n = parseFloat($('#pn').value.replace(',', '.')), sweet = $('[name=cat]', sheet).value === 'sweet';
@@ -1069,7 +1069,7 @@ const forms = {
     if (Object.values(state.sources).some(x => x.domain === domain)) return toast(t('Υπάρχει ήδη αυτή η πηγή.'));
     // Αν είναι μία από τις αρχικές που είχε αφαιρεθεί, επιστρέφει με τον κατάλογό της.
     const base = SOURCES.find(x => x.domain === domain) || { id: uid(), name: domain, domain, recipes: [] };
-    store.set('sources', base.id, { ...base, on: true, at: Date.now() });
+    store.set('sources', base.id, { ...base, recipes: [], on: true, at: Date.now() });
     refreshSettings();
   },
 };
