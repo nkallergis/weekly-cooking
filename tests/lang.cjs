@@ -1,5 +1,5 @@
 // Γλώσσα: επιλογή, όλες οι οθόνες στα αγγλικά, και τα κοινά δεδομένα που μένουν ελληνικά.
-const { open } = require('./page.cjs'), assert = require('assert');
+const { open, gate } = require('./page.cjs'), assert = require('assert');
 const act = (p, a, more = '') => p.click(`[data-act=${a}]${more}`), tab = (p, t) => p.click(`[data-tab=${t}]`);
 const html = p => p.evaluate(() => document.documentElement.lang), toast = p => p.textContent('#toast span');
 const pressed = async p => { await act(p, 'settings'); const v = await p.getAttribute('[data-act=lang][aria-pressed=true]', 'data-v'); return v; };
@@ -77,9 +77,9 @@ async function english(p, where, shot) {
     const broken = JSON.parse(body); broken.data.extras.bad = 1; await put(JSON.stringify(broken)); await p.getByText('1 item in the file').waitFor(); await see('restore'); await act(p, 'restore'); await english(p, 'restored');
     // AI (ψεύτικο): αναμονή, λάθος, φωτογραφία
     const aiHeaders = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
-    await c.route('https://generativelanguage.googleapis.com/**', async r => { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: aiHeaders }); await new Promise(x => setTimeout(x, 1500)); r.fulfill({ status: 429, headers: aiHeaders, json: {} }); });
+    const g = gate(); await c.route('https://generativelanguage.googleapis.com/**', async r => { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: aiHeaders }); await g.wait; r.fulfill({ status: 429, headers: aiHeaders, json: {} }); });
     await act(p, 'settings'); await p.fill('[name=key]', 'AIzaTESTTESTTESTTESTTEST'); await p.click('[data-form=aikey] .primary'); await act(p, 'close'); await tab(p, 'meals'); await p.fill('[name=link]', 'https://a.gr/x'); await p.click('[data-form=link] .primary');
-    await p.getByText('Reading the recipe').waitFor(); await see('reading'); await p.getByText('free AI limit').waitFor(); await see('ai-error');
+    await p.getByText('Reading the recipe').waitFor(); await see('reading'); g.go(); await p.getByText('free AI limit').waitFor(); await see('ai-error');
   }, { locale: 'en-US', colorScheme });
 
   // Σύνδεση και ημερολόγιο, με ψεύτικη βάση και ψεύτικη Google

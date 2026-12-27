@@ -1,15 +1,15 @@
 // Οθόνη μαγειρέματος, συμπλήρωση με AI, συνταγή από φωτογραφία, ειδοποίηση νέου APK. Το Gemini είναι ψεύτικο.
-const { open } = require('./page.cjs'), assert = require('assert');
+const { open, gate } = require('./page.cjs'), assert = require('assert');
 const APK = +require('fs').readFileSync(__dirname + '/../version.js', 'utf8').match(/APK = (\d+)/)[1];
 const U = `http://localhost:${process.env.PORT || 8123}/`, KEY = 'AIzaTESTTESTTESTTESTTEST';
 open('cooking', async ({ p, c, st, shot }) => {
   const W = '2026-12-26', set = f => p.evaluate(f).then(() => p.reload()), qty = n => p.locator('.sheet .item', { hasText: n }).locator('.q').textContent();
   const look = async n => { for (const t of ['light', 'dark']) { await p.evaluate(t => Look.set({ theme: t }), t); await p.waitForTimeout(250); await shot(n + '-' + t); } await p.evaluate(() => Look.set({ theme: 'auto' })); };
-  let mode = 'ok', sent, calls = 0;
+  let mode = 'ok', sent, calls = 0, g = gate(); g.go(); // ανοιχτό, εκτός αν μια δοκιμή το κλείσει
   const rec = { found: true, name: 'Από AI', cat: 'legumes', servings: 4, note: '', ingredients: [{ name: 'ρεβίθια', qty: 500, unit: 'γρ', aisle: 'Ράφι' }], steps: ['Βράσε', 'Σέρβιρε <b>ζεστό</b>'] };
   await c.route('https://generativelanguage.googleapis.com/**', async r => {
     const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }; if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
-    calls++; sent = r.request().postDataJSON(); await new Promise(x => setTimeout(x, 200));
+    calls++; sent = r.request().postDataJSON(); await g.wait;
     mode === 'ok' ? r.fulfill({ headers: h, json: { candidates: [{ content: { parts: [{ text: JSON.stringify(rec) }] } }] } }) : r.fulfill({ status: +mode, headers: h, json: { error: { message: 'x' } } });
   });
   // μαγειρευτό το Σάββατο για 4 μερίδες, περίσσευμα τη Δευτέρα για 2 → 6 μερίδες
@@ -34,7 +34,7 @@ open('cooking', async ({ p, c, st, shot }) => {
   // με κλειδί: JPEG έως 1600px, και το ίδιο αρχείο δεύτερη φορά
   const size = b => p.evaluate(async b => { const i = await createImageBitmap(await (await fetch('data:image/jpeg;base64,' + b)).blob()); return [i.width, i.height]; }, b);
   for (let n = 1; n < 3; n++) {
-    await pick(big); await p.getByText('Από τη φωτογραφία').waitFor(); if (n === 1) await look('c2'); await p.waitForSelector('[data-form=meal]'); assert.equal(calls, n);
+    g = gate(); await pick(big); await p.getByText('Από τη φωτογραφία').waitFor(); if (n === 1) await look('c2'); g.go(); await p.waitForSelector('[data-form=meal]'); assert.equal(calls, n);
     const d = sent.contents[0].parts[0].inlineData; assert.equal(d.mimeType, 'image/jpeg'); assert(d.data.startsWith('/9j/')); assert.deepEqual(await size(d.data), [1600, 800]);
     assert.equal(await p.inputValue('[name=steps]'), 'Βράσε\nΣέρβιρε <b>ζεστό</b>'); assert.equal(await p.inputValue('.ing .q'), '250'); await p.click('[data-act=close]');
   }
@@ -42,7 +42,7 @@ open('cooking', async ({ p, c, st, shot }) => {
   // μακρύ screenshot: σε κομμάτια που διαβάζονται
   await pick(await img(600, 6000)); await p.waitForSelector('[data-form=meal]'); { const ps = sent.contents[0].parts.filter(x => x.inlineData); assert.equal(ps.length, 5); assert.deepEqual(await size(ps[4].inlineData.data), [600, 1200]); } await p.click('[data-act=close]');
   // αργοπορημένη απάντηση του AI δεν πειράζει άλλη φόρμα
-  await pick(big); await p.getByText('Από τη φωτογραφία').waitFor(); await p.click('[data-act=close]'); await p.click('[data-act=meal][data-id=cacio]'); await p.fill('[name=note]', 'μη χαθώ'); await p.waitForTimeout(700); assert.equal(await p.inputValue('[name=note]'), 'μη χαθώ'); await p.click('[data-act=close]');
+  g = gate(); await pick(big); await p.getByText('Από τη φωτογραφία').waitFor(); await p.click('[data-act=close]'); await p.click('[data-act=meal][data-id=cacio]'); await p.fill('[name=note]', 'μη χαθώ'); g.go(); await p.waitForTimeout(700); assert.equal(await p.inputValue('[name=note]'), 'μη χαθώ'); await p.click('[data-act=close]');
   // το κουμπί ανοίγει πραγματικά την επιλογή αρχείου
   await Promise.all([p.waitForEvent('filechooser'), p.click('[data-act=choose][data-k=photo]')]);
   const before = calls;

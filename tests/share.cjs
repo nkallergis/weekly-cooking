@@ -6,7 +6,8 @@ const p=await c.newPage();p.setDefaultTimeout(6000);const errs=[];p.on('pageerro
 const U=`http://localhost:${process.env.PORT||8123}/`,H=o=>U+'#share='+Buffer.from(JSON.stringify(o)).toString('base64url');
 const st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('cooking-v1')));
 let mode='ok',sent;const rec={found:true,name:'Ρεβίθια λεμονάτα <b>',cat:'legumes',servings:4,note:'40 λεπτά',ingredients:[{name:'ρεβίθια',qty:500,unit:'γρ',aisle:'Ράφι'},{name:'λεμόνι',qty:2,unit:'τεμ',aisle:'Μανάβικο'}]};
-await c.route('https://generativelanguage.googleapis.com/**',async r=>{const h={'access-control-allow-origin':'*','access-control-allow-headers':'*'};if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:h});sent=r.request();await new Promise(x=>setTimeout(x,300));
+const {gate}=require('./page.cjs');let g=gate();g.go();
+await c.route('https://generativelanguage.googleapis.com/**',async r=>{const h={'access-control-allow-origin':'*','access-control-allow-headers':'*'};if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:h});sent=r.request();await g.wait;
  mode==='ok'?r.fulfill({headers:h,json:{candidates:[{content:{parts:[{text:JSON.stringify(rec)}]}}]}}):r.fulfill({status:+mode,headers:h,json:{error:{message:'x'}}})});
 // χωρίς κλειδί: δομημένα υλικά της σελίδας
 await p.goto(H({title:'Φακές',url:'https://a.gr/fakes',text:'κ',ings:['400 γρ. φακές','2 καρότα'],servings:4}));
@@ -14,8 +15,8 @@ await p.waitForSelector('[data-form=meal]');assert.equal(await p.inputValue('[na
 // κλειδί
 await p.click('[data-act=settings]');await p.fill('[name=key]','AIzaTESTTESTTESTTESTTEST');await p.click('[data-form=aikey] .primary');await p.locator('[data-form=aikey]').scrollIntoViewIfNeeded();await p.waitForTimeout(150);await p.screenshot({path:S+'s0.png'});await p.click('[data-act=close]');
 // ζωντανή κοινοποίηση ενώ η εφαρμογή είναι ανοιχτή
-await p.evaluate(h=>{location.hash=h},new URL(H({title:'Ρεβίθια',url:'https://a.gr/rev',text:'λ'.repeat(400)})).hash);
-await p.getByText('Διαβάζω τη συνταγή').waitFor();await p.screenshot({path:S+'s1.png'});await p.waitForSelector('[data-form=meal]');await p.waitForTimeout(200);await p.screenshot({path:S+'s2.png'});
+g=gate();await p.evaluate(h=>{location.hash=h},new URL(H({title:'Ρεβίθια',url:'https://a.gr/rev',text:'λ'.repeat(400)})).hash);
+await p.getByText('Διαβάζω τη συνταγή').waitFor();await p.screenshot({path:S+'s1.png'});g.go();await p.waitForSelector('[data-form=meal]');await p.waitForTimeout(200);await p.screenshot({path:S+'s2.png'});
 assert.equal(sent.headers()['x-goog-api-key'],'AIzaTESTTESTTESTTESTTEST');assert.equal(await p.inputValue('[name=name]'),'Ρεβίθια λεμονάτα <b>');await p.click('[data-form=meal] .primary:not([type=button])');await p.locator('[data-act=place]').first().waitFor();await p.click('.plain[data-act=close]');
 let m=Object.values((await st()).meals).find(x=>x.url==='https://a.gr/rev');assert.equal(m.cat,'legumes');assert.equal(m.ingredients[0].qty,250);
 // ξανά η ίδια, από το web share target
