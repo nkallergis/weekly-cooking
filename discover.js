@@ -1,0 +1,45 @@
+// «Ανακάλυψε»: ποιες συνταγές προτείνονται, links μέσα σε κείμενο και η ουρά ανάγνωσης. Χωρίς DOM.
+import { safeUrl } from './logic.js';
+
+// Η ίδια σελίδα γραμμένη αλλιώς (http, www, τελική κάθετος, utm, αποκωδικοποιημένα ελληνικά) έχει το ίδιο κλειδί.
+export function urlKey(url) {
+  let u; try { u = new URL(url); } catch { return ''; }
+  for (const k of [...u.searchParams.keys()]) if (/^(utm_|fbclid|gclid|igsh|si$)/.test(k)) u.searchParams.delete(k);
+  let p = u.pathname; try { p = decodeURIComponent(p); } catch {}
+  return u.hostname.replace(/^(www|m)\./, '') + p.replace(/\/+$/, '') + (u.searchParams.size ? '?' + u.searchParams : '');
+}
+// Προσωρινό όνομα από τη διεύθυνση, μέχρι να διαβαστεί η συνταγή.
+export function urlName(url) {
+  const last = urlKey(url).split('?')[0].split('/').slice(1).pop() || '';
+  const s = last.replace(/\.\w{2,5}$/, '').replace(/[-_+]+/g, ' ').trim();
+  return s ? s[0].toUpperCase() + s.slice(1) : urlKey(url);
+}
+export function linksIn(text) {
+  const out = new Map();
+  for (const x of String(text).match(/https?:\/\/[^\s<>"]+/g) || []) { const u = safeUrl(x.replace(/[).,;:!?»\]]+$/, '')), k = u && urlKey(u); if (k && !out.has(k)) out.set(k, u); }
+  return [...out.values()];
+}
+const plain = s => String(s || '').toLocaleLowerCase('el').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+// Οι συνταγές των ενεργών πηγών που δεν έχετε (ούτε με το ίδιο όνομα) και δεν έχετε απορρίψει, με τα είδη φαγητού ανακατεμένα ώστε να μη βγαίνουν δέκα ίδια στη σειρά.
+export function deck(sources, meals, passed = {}, waiting = [], rnd = Math.random) {
+  const skip = new Set([...Object.values(meals).map(m => m.url), ...waiting].filter(Boolean).map(urlKey)), names = new Set(Object.values(meals).map(m => plain(m.name))), by = {};
+  for (const s of sources) for (const r of s.recipes || []) {
+    const k = urlKey(r.u); if (!k || skip.has(k) || passed[k] || names.has(plain(r.t))) continue;
+    skip.add(k); (by[r.c] ||= []).push({ ...r, k, from: s.name, at: rnd() });
+  }
+  const piles = Object.values(by).map(a => a.sort((x, y) => x.at - y.at));
+  // Κάθε είδος απλώνεται ομοιόμορφα, ανάλογα με το πόσες έχει.
+  return piles.flatMap(a => a.map((r, i) => ({ r, at: (i + r.at) / a.length }))).sort((x, y) => x.at - y.at).map(x => x.r);
+}
+// Η ουρά μένει στο κινητό που διάλεξε τις συνταγές, ώστε να μην τις διαβάζουν δύο κινητά. id = φαγητό που υπάρχει ήδη, αλλιώς μόνο link.
+export function readQueue(text) {
+  let a; try { a = JSON.parse(text); } catch {}
+  return (Array.isArray(a) ? a : []).filter(x => x && typeof x.key === 'string' && safeUrl(x.url)).map(x => ({ key: x.key, url: x.url, name: String(x.name || ''), cat: String(x.cat || ''), id: String(x.id || ''), home: String(x.home || ''), tries: x.tries | 0, bad: !!x.bad }));
+}
+// Τι συμπληρώνει η ανάγνωση σε φαγητό που υπάρχει: μόνο ό,τι λείπει.
+export function missing(m, r, extra = '') {
+  const p = {};
+  if (!m.ingredients?.length) { p.ingredients = r.ingredients; if (!m.note) p.note = [r.note, extra].filter(Boolean).join(' '); }
+  if (!m.steps && r.steps) p.steps = r.steps;
+  return p;
+}

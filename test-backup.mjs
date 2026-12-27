@@ -24,4 +24,5 @@ assert.deepEqual(d.meals.a.ingredients, ['x', 'y', 'z'].map(name => ({ name, qty
 assert.deepEqual(d.weeks['2026-12-26'], { days: { 1: { kind: '', meal: null, text: '', portions: null } }, checked: {}, need: {}, sweet: '' });
 assert.deepEqual(d.settings.main, { portions: 2, seed: SEED, staples: {} }); assert.deepEqual(d.sources.t.recipes, []); assert.equal(d.extras.e.at, 0);
 assert.deepEqual(readBackup(f({ data: { ...state, settings: { main: { busy: { 0: true, 1: 'x', 7: true, __x__: true } } } } })).data.settings.main.busy, { 0: true });
+assert.deepEqual(readBackup(f({ data: { ...state, settings: { main: { passed: { 'a.gr/x': true, b: 1, __x__: true } } } } })).data.settings.main.passed, { 'a.gr/x': true });
 console.log('backup ok');

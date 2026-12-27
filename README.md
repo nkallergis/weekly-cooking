@@ -50,11 +50,15 @@ The week's ingredients appear on their own, grouped by supermarket section. Each
 
 ## Meals and new recipes
 
+- **Discover:** in **Meals**, tap **Discover** and swipe through recipes from your active sources, right to keep and left to skip. The ones you keep go straight into Meals. Skipped recipes stay hidden for your whole home, until you've seen them all and ask for them again.
+- **Many links at once:** open **New meal** or **Discover**, tap **Paste many links** and paste a whole note.
 - **From your phone (Android):** on any recipe you like, tap **Share → Weekly Cooking**.
 - **From anywhere:** in **Meals**, tap **New meal** and paste the recipe link.
 - **From a picture:** in the same place, tap **From a photo or screenshot**, or share the picture to the app.
 
 AI fills in the name, category, ingredients and steps. It can make mistakes, so check them before you tap **Save**. You can then pick a day for the meal. If it can't read the page, which is common with Instagram and TikTok, copy the ingredients into **Paste ingredients from a recipe**.
+
+With **Discover** and **Paste many links**, recipes are read one by one while the app is open on that phone, and saved without asking you first, so look over the amounts later. The line in Meals shows how many are left. If you reach the free AI limit, reading continues later.
 
 **What's in my fridge?** Enter or tap what you want to use up, separated by commas. Meals that use the most of it come first.
 
