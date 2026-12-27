@@ -1,83 +1,94 @@
 # Weekly Cooking
 
-Τι θα φάμε αυτή την εβδομάδα και τι πρέπει να ψωνίσουμε. Το πρόγραμμα και η λίστα είναι κοινά: ό,τι αλλάζει ο ένας, το βλέπει αμέσως και ο άλλος.
+Decide what to eat this week and what to buy for it. The plan and the shopping list are shared: when one of you changes something, everyone in the home sees it right away.
 
-## Εγκατάσταση
+| Week | Shopping | Cooking |
+|---|---|---|
+| ![The week's plan, one meal per day](docs/screenshots/week.png) | ![Shopping list grouped by supermarket section](docs/screenshots/shopping.png) | ![Cooking screen with ingredients and steps](docs/screenshots/cooking.png) |
 
-- **Android:** κατέβασε το [Weekly Cooking](https://nkallergis.github.io/weekly-cooking/weekly-cooking.apk), άνοιξέ το και επίτρεψε την εγκατάσταση. Η προειδοποίηση εμφανίζεται επειδή δεν έρχεται από το Play Store.
-- **iPhone:** άνοιξε τη [σελίδα](https://nkallergis.github.io/weekly-cooking/) στο Safari → Κοινή χρήση → «Προσθήκη στην οθόνη Αφετηρίας».
-- **Υπολογιστής:** άνοιξε την ίδια [σελίδα](https://nkallergis.github.io/weekly-cooking/).
+| Pick a meal | Similar recipes | Dark theme |
+|---|---|---|
+| ![Choosing a meal for a day](docs/screenshots/day.png) | ![Similar recipes from your own meals and favourite sites](docs/screenshots/similar.png) | ![Meal collection in the dark theme](docs/screenshots/meals-dark.png) |
 
-Πάτησε **Σύνδεση με Google** με τον λογαριασμό σου. Χρειάζεται μία φορά.
+The app is in English and Greek. The starter meals and their ingredients are in Greek, and you can change them.
 
-## Εβδομάδα
+## Install
 
-Η εβδομάδα ξεκινά το Σάββατο. Με τα βελάκια πας στην επόμενη ή την προηγούμενη.
+You need an invitation. Ask someone who already uses the app to invite your Google account.
 
-- **Γέμισε τις κενές μέρες:** προτείνει φαγητά και αποφεύγει όσα φάγατε πρόσφατα.
-- **Αλλαγή φαγητού:** πάτησε τη μέρα και διάλεξε ή ψάξε άλλο. Το κυκλικό βελάκι φέρνει άλλη πρόταση.
-- **Μετακίνηση σε άλλη μέρα:** αν η άλλη μέρα έχει ήδη κάτι, αλλάζουν θέση.
-- **Μερίδες αυτή τη μέρα:** για όταν έχετε καλεσμένους. Αλλάζουν και τα ψώνια.
-- **Μαγείρεψέ το:** υλικά και βήματα σε μία οθόνη.
-- **Δεν θέλω αυτό, δείξε παρόμοια:** παρόμοιες συνταγές, δικές σας και από τα αγαπημένα σας sites.
-- **Περίσσευμα:** όταν ένα μαγειρευτό καλύπτει και άλλη μέρα, οι ποσότητες στα ψώνια αυξάνονται μόνες τους.
-- **Δεν μαγειρεύουμε:** γράψε ό,τι θέλεις, π.χ. «Έξω με φίλους».
+- **Android:** open the [latest release](https://github.com/nkallergis/weekly-cooking/releases/latest), download the `.apk` file, open it and allow the installation. Android warns you because the app doesn't come from the Play Store.
+- **iPhone:** open the [app page](https://nkallergis.github.io/weekly-cooking/) in Safari → Share → **Add to Home Screen**.
+- **Computer:** open the same [page](https://nkallergis.github.io/weekly-cooking/).
 
-Έσβησες κάτι κατά λάθος; Πάτησε αμέσως **Αναίρεση**.
+Tap **Sign in with Google**. You only do this once.
 
-## Ψώνια
+## Week
 
-Τα υλικά της εβδομάδας μπαίνουν μόνα τους, χωρισμένα ανά τμήμα του σούπερ μάρκετ. Κάθε υλικό εμφανίζεται μία φορά, με το σύνολο.
+The week starts on Saturday. Use the arrows to move between weeks.
 
-- Πάτησε ένα υλικό όταν το πάρεις. Δουλεύει και χωρίς σήμα.
-- Στο «Πρόσθεσε κάτι άλλο» γράψε ό,τι λείπει από το σπίτι. Αν επικολλήσεις ολόκληρη λίστα, κάθε γραμμή γίνεται ξεχωριστό είδος.
-- **Τι έχετε πάντα σπίτι;** Όσα διαλέξεις μένουν εκτός λίστας. Αν κάτι τελειώσει, άνοιξε το «Τα έχετε σπίτι» και πάτησε **Τελείωσε**.
+- **Fill the empty days** suggests meals and avoids what you ate recently.
+- **Change a meal:** tap the day, then choose or search for another. The circular arrow gives you a different suggestion.
+- **Move to another day:** if that day already has a meal, the two swap places.
+- **Servings this day:** for when you have guests. The shopping list follows.
+- **Cook it:** ingredients and steps on one screen.
+- **Not this one, show similar:** similar recipes from your own meals and your favourite sites.
+- **Leftovers:** when a batch meal covers another day, the shopping quantities grow to match.
+- **Not cooking?** Write anything you like, such as "Dinner with friends".
 
-## Φαγητά και νέες συνταγές
+Deleted something by mistake? Tap **Undo** right away.
 
-- **Από το κινητό (Android):** σε όποια συνταγή σου αρέσει πάτησε **Κοινοποίηση → Weekly Cooking**.
-- **Από παντού:** στα **Φαγητά** επικόλλησε το link της συνταγής.
-- **Από εικόνα:** πάτησε **Από φωτογραφία ή screenshot**, ή κοινοποίησέ την (Android app 0.2.0).
+## Shopping
 
-Το AI συμπληρώνει όνομα, κατηγορία, υλικά και βήματα. Ρίξε μια ματιά, γιατί μπορεί να κάνει λάθος, και πάτησε **Αποθήκευση**. Μετά, αν θέλεις, διάλεξε μέρα. Αν δεν μπορεί να διαβάσει τη σελίδα (συχνό σε Instagram και TikTok), αντίγραψε τα υλικά στο «Επικόλληση υλικών από συνταγή».
+The week's ingredients appear on their own, grouped by supermarket section. Each ingredient is listed once, with the total.
 
-Ψάξε ένα φαγητό με όνομα ή υλικό και πάτησέ το για αλλαγές:
+- Tap an item when you've picked it up. This works without a signal too.
+- Use **Add something else** for anything the house needs. If you paste a whole list, each line becomes its own item.
+- **What do you always have?** Whatever you select stays off the list. When something runs out, open **Already at home** and tap **Ran out**.
 
-- **Αγαπημένο / Όχι ξανά:** τα αγαπημένα προτείνονται πιο συχνά, τα «Όχι ξανά» ποτέ.
-- **Διάβασε με AI ό,τι λείπει:** συμπληρώνει υλικά ή βήματα από το link.
-- **Διαγραφή φαγητού:** σε προειδοποιεί αν είναι στο πρόγραμμα.
+## Meals and new recipes
+
+- **From your phone (Android):** on any recipe you like, tap **Share → Weekly Cooking**.
+- **From anywhere:** paste the recipe link in **Meals**.
+- **From a picture:** tap **From a photo or screenshot**, or share the picture to the app.
+
+AI fills in the name, category, ingredients and steps. It can make mistakes, so check them before you tap **Save**. You can then pick a day for the meal. If it can't read the page, which is common with Instagram and TikTok, copy the ingredients into **Paste ingredients from a recipe**.
+
+Find a meal by name or ingredient and tap it to edit:
+
+- **Favourite / Not again:** favourites are suggested more often, and "Not again" meals never.
+- **Read what's missing with AI:** fills in ingredients or steps from the link.
+- **Delete meal:** warns you if the meal is in the plan.
 
 ## Google Calendar
 
-Το **Στείλε στο ημερολόγιο**, κάτω από την εβδομάδα, βάζει τα γεύματα στο κοινό ημερολόγιο. Αρκεί να το πατήσει ο ένας. Αν αλλάξει το πρόγραμμα, πάτησε **Ενημέρωσε το ημερολόγιο**.
+**Send to calendar**, below the week, adds the meals to your shared calendar. Only one of you needs to tap it. If the plan changes, tap **Update the calendar**.
 
-Την πρώτη φορά η Google λέει ότι δεν έχει επαληθεύσει την εφαρμογή. Είναι αναμενόμενο, γιατί τη φτιάξαμε εμείς: «Σύνθετες ρυθμίσεις» → «Μετάβαση» και τσέκαρε όλα τα κουτάκια.
+The first time, Google says it hasn't verified the app. This is expected for a small private app: tap **Advanced**, continue to the app, and tick every box.
 
-## Κάλεσε κι άλλους
+## Invite others
 
-Στις Ρυθμίσεις → **Το σπίτι σας** γράψε το Gmail όποιου θέλεις να βλέπει το ίδιο πρόγραμμα και τα ίδια ψώνια. Μετά ανοίγει την εφαρμογή και συνδέεται με αυτόν τον λογαριασμό. Η εφαρμογή δεν στέλνει email, οπότε χρειάζεται να το πεις εσύ.
+In Settings → **Your home**, enter the Gmail address of anyone who should see the same plan and shopping list. The app doesn't send an email, so tell them to open it and sign in with that account.
 
-## Ρυθμίσεις
+## Settings
 
-Από το εικονίδιο πάνω δεξιά:
+Tap the icon at the top right.
 
-- **Μόνο για το δικό σου κινητό:** φωτεινό ή σκούρο θέμα και χρώμα.
-- **Γλώσσα:** ελληνικά ή αγγλικά, επίσης μόνο για το δικό σου κινητό. Το «Αυτόματα» ακολουθεί τη γλώσσα του κινητού. Φαγητά και υλικά μένουν όπως τα γράψατε.
-- **Για όλους:** μερίδες, τι είδους φαγητό τρώτε κάθε μέρα, πηγές συνταγών, ημερολόγιο και αντίγραφο ασφαλείας.
+- **Only on your phone:** theme, colour and language. **Auto** follows the phone's language.
+- **For the whole home:** servings, the kind of meal for each day, recipe sources, calendar and backup.
 
-Το **Κατέβασε αντίγραφο** κρατά τα δεδομένα σας σε ένα αρχείο. Η **Επαναφορά από αρχείο** αντικαθιστά ό,τι έχετε, σε όλα τα κινητά του σπιτιού.
+**Download a backup** saves your data to a file. **Restore from a file** replaces everything you have, on every phone in the home.
 
-Κάτω κάτω φαίνεται η έκδοση. Όταν βγει νέο Android app, θα δεις μήνυμα στην Εβδομάδα: πάτησέ το για να το κατεβάσεις.
+The version is at the bottom. When there is a new Android app, a message appears on the Week screen: tap it to download.
 
-## Κάτι δεν πάει καλά;
+## Something not working?
 
-| Τι βλέπεις | Τι να κάνεις |
+| What you see | What to do |
 |---|---|
-| «Ο λογαριασμός … δεν έχει πρόσβαση» | Συνδέσου με τον σωστό λογαριασμό Google ή ζήτησε να σε προσθέσουν. |
-| Μια αλλαγή δεν εμφανίζεται | Έλεγξε το internet, κλείσε και ξανάνοιξε την εφαρμογή. |
-| Το παράθυρο της Google δεν ανοίγει | Επίτρεψε τα αναδυόμενα παράθυρα στον browser. |
-| «Τελείωσε το δωρεάν όριο του AI» | Ξαναπροσπάθησε αργότερα ή βάλε τα υλικά με επικόλληση. |
+| "The account … doesn't have access" | Sign in with the right Google account, or ask for an invitation. |
+| A change doesn't appear | Check your connection, then close and reopen the app. |
+| The Google window doesn't open | Allow pop-ups in the browser. |
+| "The free AI limit has been reached" | Try again later, or paste the ingredients. |
 
 ---
 
-Στήσιμο, πρόσβαση χρηστών και τεχνικά: [οδηγός διαχείρισης](docs/ADMIN.md).
+Setup, access and technical details: [admin guide](docs/ADMIN.md).

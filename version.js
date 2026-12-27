@@ -1,3 +1,3 @@
 // Η μοναδική πηγή για τον αριθμό έκδοσης: τη διαβάζουν η εφαρμογή και το build του Android.
-// APK = versionCode του weekly-cooking.apk που είναι στο repo. Αυξάνεται σε κάθε νέο APK.
+// Νέο VERSION στο main = νέο release. APK = versionCode: αυξάνεται όποτε αλλάζει ο φάκελος android/.
 export const VERSION = '0.2.0', APK = 3;

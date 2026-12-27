@@ -66,8 +66,11 @@ open('cooking', async ({ p, c, st, shot }) => {
   assert.equal((await st()).meals.fakes.name, 'Φακές ΝΕΕΣ'); assert.equal((await st()).meals.fakes.steps, 'Βράσε\nΣέρβιρε <b>ζεστό</b>');
   await p.click('[data-act=meal][data-id=fasolada]'); await p.click('[data-act=reread]'); await p.getByText('Έλεγξέ την').waitFor(); assert.equal(await p.inputValue('[name=steps]'), 'Δικό μου'); assert.equal(await p.inputValue('.ing .n'), 'ρεβίθια'); await p.click('[data-act=close]');
   // νέα έκδοση του APK: μόνο μέσα στην παλιά εφαρμογή
-  const note = async (q, n) => { const t = await c.newPage(); await t.goto(U + q); await t.locator('.day').first().waitFor(); assert.equal(await t.getByText('Νέα έκδοση του Android app').count(), n, q || 'browser'); return t; };
-  const old = await note('?apk=1', 1); await old.screenshot({ path: __dirname + '/shots/c4.png' }); assert((await c.request.get(U + await old.getByText('Νέα έκδοση του Android app').getAttribute('href'))).ok());
+  let out = false; const file = 'https://github.com/nkallergis/weekly-cooking/releases/download/v9/weekly-cooking-v9.apk', asked = [];
+  await c.route('https://api.github.com/**', r => { asked.push(r.request().url()); return out ? r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { assets: [{ name: 'x.txt', browser_download_url: 'https://x.gr' }, { name: 'weekly-cooking-v9.apk', browser_download_url: file }] } }) : r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, json: {} }); });
+  const note = async (q, n) => { const t = await c.newPage(); await t.goto(U + q); await t.locator('.day').first().waitFor(); await t.waitForTimeout(300); assert.equal(await t.getByText('Νέα έκδοση του Android app').count(), n, q || 'browser'); return t; };
+  await note('?apk=1', 0); out = true; // το release δεν έχει βγει ακόμα
+  const old = await note('?apk=1', 1); assert.match(asked[0], /\/releases\/tags\/v\d+\.\d+\.\d+$/); await old.screenshot({ path: __dirname + '/shots/c4.png' }); assert.equal(await old.getByText('Νέα έκδοση του Android app').getAttribute('href'), file);
   await old.click('[data-act=settings]'); await old.getByText('Android app 1').waitFor(); await old.goto(U); await old.getByText('Νέα έκδοση του Android app').waitFor(); // μένει όσο ζει το παράθυρο
   await note('', 0); await note('?apk=' + APK, 0); await note('', 0);
 });

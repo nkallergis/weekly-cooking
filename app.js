@@ -235,7 +235,11 @@ const android = (() => {
     return +sessionStorage.getItem('apk') || 0;
   } catch { return own; }
 })();
-const newApk = () => android && android < APK ? `<a class="recipe" href="weekly-cooking.apk" style="margin-bottom:14px">${t('Νέα έκδοση του Android app: κατέβασέ την')}</a>` : '';
+// Το APK βγαίνει από το GitHub Release της ίδιας έκδοσης. Όσο δεν υπάρχει ακόμα, δεν δείχνουμε τίποτα.
+let apkUrl = '';
+if (android && android < APK) fetch(`https://api.github.com/repos/nkallergis/weekly-cooking/releases/tags/v${VERSION}`).then(r => r.ok ? r.json() : null)
+  .then(r => { apkUrl = r?.assets?.find(a => a.name.endsWith('.apk'))?.browser_download_url || ''; if (apkUrl) render(); }).catch(() => {});
+const newApk = () => apkUrl ? `<a class="recipe" href="${esc(apkUrl)}" style="margin-bottom:14px">${t('Νέα έκδοση του Android app: κατέβασέ την')}</a>` : '';
 
 /* ---------- Κοινοποίηση συνταγής ---------- */
 // Κρατιέται μέχρι να ολοκληρωθεί η σύνδεση και να φορτώσουν τα δεδομένα.

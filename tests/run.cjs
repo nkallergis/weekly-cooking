@@ -22,6 +22,7 @@ const all = { features: node('features'), alternatives: node('alternatives'), lo
   sync: () => run('sync', 'firebase', ['emulators:exec', '--project', 'demo-cooking', 'node rules.cjs && node sync.cjs && node homes.cjs']) };
 for (const f of ['test', 'test-alt', 'test-cal', 'test-ai', 'test-backup', 'test-lang']) all[f] = () => run(f, process.execPath, [path.join(root, f + '.mjs')]);
 const pick = process.argv.slice(2);
+if (pick.includes('screenshots')) all.screenshots = node('screenshots'); // μόνο αν ζητηθεί: ξαναγράφει τις εικόνες του README
 server.listen(process.env.PORT || 8123, async () => {
   const ok = await Promise.all(Object.keys(all).filter(n => !pick.length || pick.includes(n)).map(n => all[n]()));
   server.close(); process.exit(ok.every(Boolean) ? 0 : 1);

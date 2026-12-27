@@ -1,186 +1,213 @@
-# Οδηγός διαχείρισης
+# Admin guide
 
-Για όποιον στήνει ή αλλάζει την εφαρμογή. Για τη χρήση της, δες το [README](../README.md).
+For whoever sets up or changes the app. To learn how to use it, see the [README](../README.md).
 
-## Συνηθισμένες εργασίες
+## Common tasks
 
-- **Πρόσκληση ή αφαίρεση:** μέσα από την εφαρμογή, Ρυθμίσεις → **Το σπίτι σας** ή **Άλλα σπίτια**. Δες [Σπίτια και προσκλήσεις](#σπίτια-και-προσκλήσεις).
-- **Νέο Android κινητό:** εγκρίνεται μία φορά στο Android Developer Console. Δες [Έγκριση Android κινητών](#έγκριση-android-κινητών).
-- **Κλειδί AI:** δημιουργείται στο [Google AI Studio](https://aistudio.google.com/apikey) και μπαίνει στις Ρυθμίσεις της εφαρμογής. Μένει στη βάση. Μην το γράψεις στον κώδικα.
-- **Δημοσίευση αλλαγών:** ό,τι ανεβαίνει στο `main` βγαίνει online σε λίγα λεπτά, και στο Android app. Νέο APK χρειάζεται μόνο αν αλλάξει ο φάκελος `android/`.
-- **Αντίγραφο ασφαλείας:** Ρυθμίσεις → **Κατέβασε αντίγραφο**. Δεν γίνεται αυτόματα, γι' αυτό κράτα ένα πριν από μεγάλες αλλαγές. Δες [Αντίγραφα ασφαλείας](#αντίγραφα-ασφαλείας).
+- **Invite or remove someone:** in the app, Settings → **Your home** or **Other homes**. See [Homes and invitations](#homes-and-invitations).
+- **New Android phone:** authorize it once in the Android Developer Console. See [Authorizing Android phones](#authorizing-android-phones).
+- **AI key:** create it in [Google AI Studio](https://aistudio.google.com/apikey) and enter it in the app's Settings. It is stored in the database. Never write it in the code.
+- **Publish changes:** whatever is pushed to `main` goes online within minutes, in the Android app too. You only need a new APK when the `android/` folder changes.
+- **New release:** change `VERSION` in `version.js`. See [Releases](#releases).
+- **Backup:** Settings → **Download a backup**. It isn't automatic, so take one before big changes. See [Backups](#backups).
 
-**Δεν μπαίνουν ποτέ στο repo:** emails χρηστών, κλειδί AI, αντίγραφα ασφαλείας, keystore και `signing.properties`. Το repo είναι δημόσιο.
+**Never commit:** user emails, the AI key, backups, the keystore or `signing.properties`. The repo is public.
 
-## Στήσιμο από την αρχή
+## Setup from scratch
 
-### Firebase (δωρεάν πλάνο Spark)
+### Firebase (free Spark plan)
 
-1. [Firebase Console](https://console.firebase.google.com) → νέο project, χωρίς Google Analytics.
-2. **Authentication** → Sign-in method → ενεργοποίησε μόνο το **Google**.
-3. Authentication → Settings → **Authorized domains** → πρόσθεσε το domain της σελίδας, π.χ. `nkallergis.github.io`. Στο User account linking άφησε το «Link accounts that use the same email».
-4. **Firestore Database** → Create database → production mode, περιοχή στην Ευρώπη.
-5. Firestore → **Rules** → επικόλλησε το [`firestore.rules`](../firestore.rules) με τα emails των διαχειριστών, με πεζά, στη θέση των `EMAIL_1` και `EMAIL_2` → Publish. Οι υπόλοιποι προσκαλούνται από την εφαρμογή.
-6. Project settings → Your apps → Web (`</>`) → αντέγραψε τις τιμές στο `firebase-config.js`. Επιτρέπεται να είναι δημόσιες· την πρόσβαση την ελέγχουν οι κανόνες.
+1. [Firebase Console](https://console.firebase.google.com) → new project, without Google Analytics.
+2. **Authentication** → Sign-in method → enable only **Google**.
+3. Authentication → Settings → **Authorized domains** → add the site's domain, such as `nkallergis.github.io`. Under User account linking, keep "Link accounts that use the same email".
+4. **Firestore Database** → Create database → production mode, in a European region.
+5. Firestore → **Rules** → paste [`firestore.rules`](../firestore.rules), replace `EMAIL_1` and `EMAIL_2` with the admins' emails in lower case → Publish. Everyone else is invited from the app.
+6. Project settings → Your apps → Web (`</>`) → copy the values into `firebase-config.js`. They can be public: the rules control access.
 
-Αν το `apiKey` μείνει κενό, η εφαρμογή δουλεύει τοπικά σε μία συσκευή, χωρίς σύνδεση.
+If `apiKey` is empty, the app works locally on one device, without sign-in.
 
 ### Google Calendar
 
-1. Στο Google Cloud του ίδιου project ενεργοποίησε το **Google Calendar API**.
-2. Google Auth Platform → **Audience**: η εφαρμογή πρέπει να είναι «In production» ή οι χρήστες να υπάρχουν στους Test users. Ισχύει και για όσους καλείς σε άλλα σπίτια.
+1. In the same project's Google Cloud, enable the **Google Calendar API**.
+2. Google Auth Platform → **Audience**: the app must be "In production", or every user must be listed under Test users. This includes people you invite to other homes.
 
 ### GitHub Pages
 
 Settings → Pages → Deploy from a branch → `main`, `/ (root)`.
 
+### GitHub Actions
+
+`.github/workflows/ci.yml` runs the tests and publishes releases. Releases need two secrets, under Settings → Secrets and variables → Actions:
+
+| Secret | Value |
+|---|---|
+| `SIGNING_KEYSTORE` | The keystore in base64: `base64 -w0 weekly-cooking.keystore` |
+| `SIGNING_PASSWORD` | The `storePassword` from `signing.properties` |
+
+Only the release job can read them. It never runs for pull requests.
+
+## Releases
+
+1. In `version.js`, change `VERSION`. If the `android/` folder changed since the last release, also increase `APK` by one: it is the `versionCode`.
+2. Push to `main`.
+
+When the tests pass, `ci/release.sh` builds and signs the APK and publishes a `v<VERSION>` release with `weekly-cooking-v<VERSION>.apk`, its SHA-256 and the list of commits. If that version is already released, nothing happens.
+
+The release stops if:
+
+- a test fails
+- `VERSION` is lower than the last release
+- `android/` changed but `APK` didn't increase
+- the APK is signed with a different key
+
+To try again after a failure, open Actions → the failed run → **Re-run failed jobs**.
+
+People with an older Android app see a download message on the Week screen when `APK` is higher than theirs and the release exists. The `weekly-cooking.apk` in the root is version 0.2.0. It stays only so that old links keep working.
+
 ## Android app
 
-Ο φάκελος `android/` ανοίγει την ίδια σελίδα σε πλήρη οθόνη (Trusted Web Activity) και προσθέτει το Weekly Cooking στο μενού κοινοποίησης. Στην κοινοποίηση, το κινητό διαβάζει τη σελίδα της συνταγής και την παραδίδει στην εφαρμογή. Από την έκδοση 0.2.0 δέχεται και εικόνες.
+The `android/` folder opens the same site full screen (a Trusted Web Activity) and adds Weekly Cooking to the share menu. When you share a recipe, the phone reads the page and passes it to the app. Since 0.2.0 it accepts pictures too.
 
-### Νέα έκδοση
+To build it yourself, set `ANDROID_HOME` and run `./gradlew :app:testReleaseUnitTest :app:assembleRelease` inside `android/`. To sign it, create `android/signing.properties` with `storeFile`, `storePassword` and `keyAlias`.
 
-1. Φτιάξε το `android/signing.properties` με `storeFile`, `storePassword` και `keyAlias`, και όρισε το Android SDK (`ANDROID_HOME` ή `android/local.properties`).
-2. Στο `version.js` άλλαξε το `VERSION` (αυτό που φαίνεται στις Ρυθμίσεις) και αύξησε το `APK` κατά ένα. Από εκεί παίρνει το build τα `versionName` και `versionCode`.
-3. Μέσα στο `android/`: `gradle :app:testReleaseUnitTest :app:assembleRelease`
-4. Αντέγραψε το `app/build/outputs/apk/release/app-release.apk` στη ρίζα του repo ως `weekly-cooking.apk`.
-5. Κάνε commit το `version.js` και το APK **μαζί** και ανέβασέ τα στο `main`. Μόλις βγει online μεγαλύτερο `APK`, όσοι έχουν παλιότερο app βλέπουν στην Εβδομάδα το «Νέα έκδοση του Android app: κατέβασέ την».
-6. GitHub → Releases → **Draft a new release**: νέο tag με τον αριθμό έκδοσης (π.χ. `v0.2.0`) και συνημμένο το `weekly-cooking.apk`. Γίνεται με το χέρι.
+- **Always use the same keystore.** With another one, the app can't update and has to be uninstalled first.
+- The app reports its `versionCode` by opening the site with `?apk=`. Versions before 0.2.0 don't: the site recognises them by the referrer and counts them as 2.
+- To hide the address bar, `.well-known/assetlinks.json` in the `nkallergis.github.io` repo must contain the key's SHA-256 fingerprint. That repo also needs `.nojekyll`.
 
-Αν δεν άλλαξε το `android/`, αρκεί το `VERSION`: άφησε το `APK` όπως είναι και παράλειψε τα βήματα 3 και 4.
+## Authorizing Android phones
 
-Το app δηλώνει το `versionCode` του ανοίγοντας τη σελίδα με `?apk=`. Τα APK πριν από την 0.2.0 δεν το κάνουν· η σελίδα τα αναγνωρίζει από το referrer και τα μετράει ως 2.
-
-Χρησιμοποίησε πάντα το ίδιο keystore. Με άλλο, το app δεν ενημερώνεται και θέλει πρώτα απεγκατάσταση.
-
-Για να μη φαίνεται γραμμή διευθύνσεων, το `.well-known/assetlinks.json` στο repo `nkallergis.github.io` πρέπει να έχει το αποτύπωμα SHA-256 του κλειδιού. Εκεί χρειάζεται και το `.nojekyll`.
-
-## Πώς είναι φτιαγμένο
-
-Στατικά αρχεία, χωρίς build.
-
-| Αρχείο | Τι κάνει |
-|---|---|
-| `app.js` | Οθόνες και ενέργειες |
-| `store.js` | Αποθήκευση και συγχρονισμός: Firestore ή τοπικά |
-| `logic.js` | Εβδομάδες, προτάσεις, περισσεύματα, λίστα για ψώνια |
-| `alternatives.js` | Παρόμοιες συνταγές, ανάγνωση υλικών από κείμενο |
-| `ai.js` | Ανάγνωση συνταγής με Gemini από link, κείμενο, βίντεο YouTube ή εικόνα |
-| `backup.js` | Αντίγραφο ασφαλείας: δημιουργία, έλεγχος και καθαρισμός του αρχείου |
-| `upgrade.js` | Συμπληρώνει links και υλικά στα αρχικά φαγητά όσων έχουν ήδη δεδομένα, όταν αυξάνεται το `SEED` |
-| `version.js` | Έκδοση εφαρμογής (`VERSION`) και τελευταίου APK (`APK`) |
-| `calendar.js` | Αποστολή στο Google Calendar |
-| `seed.js`, `sources.js` | Αρχικά φαγητά και πηγές· γράφονται στη βάση μόνο την πρώτη φορά |
-| `theme.js` | Θέμα και χρώμα, ανά συσκευή |
-| `lang.js` | Γλώσσα, ανά συσκευή. Το κλειδί κάθε κειμένου είναι το ίδιο το ελληνικό κείμενο: `t('Ψώνια')` |
-| `lang-en.js` | Οι αγγλικές μεταφράσεις |
-| `sw.js` | Λειτουργία χωρίς σήμα. Κάθε νέο αρχείο μπαίνει και στη λίστα `FILES` |
-| `vendor/firebase.js` | Το Firebase SDK σε ένα αρχείο |
-
-**Νέα γλώσσα:** αντίγραψε το `lang-en.js` (π.χ. `lang-de.js`), μετάφρασε τις τιμές και πρόσθεσέ το στο `ALL` και στην επιλογή `auto` του `lang.js`, στα κουμπιά των Ρυθμίσεων (`app.js`) και στο `FILES` του `sw.js`. Για το Android app, φτιάξε και φάκελο `values-de/`. Στη βάση, στο ημερολόγιο και στο αντίγραφο ασφαλείας γράφονται πάντα οι ελληνικές τιμές.
-
-Τα δεδομένα είναι στο Firestore, κάτω από το `homes/<σπίτι>/`. Το δικό μας είναι το `homes/home/`:
-
-| Συλλογή | Περιεχόμενο |
-|---|---|
-| `meals` | Φαγητά και υλικά, με ποσότητες για 2 μερίδες (στα γλυκά, για όλη τη δόση) |
-| `weeks` | Μία εγγραφή ανά εβδομάδα, με id την ημερομηνία του Σαββάτου |
-| `extras` | Όσα προστέθηκαν με το χέρι στα ψώνια |
-| `sources` | Πηγές συνταγών |
-| `settings` | Κοινές ρυθμίσεις, κλειδί AI, ημερολόγιο |
-
-Πεδία που δεν εξηγούνται από το όνομά τους:
-
-| Πεδίο | Τιμές |
-|---|---|
-| `meals.like` | `1` αγαπημένο, `0` κανονικό, `-1` όχι ξανά. Αν λείπει, κανονικό |
-| `meals.steps` | Κείμενο, ένα βήμα σε κάθε γραμμή |
-| `weeks.days.*.portions` | Μερίδες μόνο για εκείνη τη μέρα (0 = Σάββατο). Κενό = οι κοινές. Μένουν στη μέρα όταν αλλάζει ή μετακινείται το φαγητό |
-| `weeks.checked` | Κλειδί `υλικό\|μονάδα`, τιμή η ποσότητα που πήρατε ή `false`. Αν χρειαστεί μεγαλύτερη, το υλικό ξαναβγαίνει στη λίστα |
-| `weeks.need` | Υλικά που «Τελείωσαν» και μπαίνουν στα ψώνια μόνο εκείνης της εβδομάδας |
-| `settings.staples` | Ανά υλικό: το όνομά του αν το έχετε πάντα σπίτι, `false` αν όχι. Αν λείπει, σπίτι θεωρείται ό,τι είναι στο τμήμα «Ντουλάπι» |
-
-Το «υλικό» στα κλειδιά είναι το όνομα χωρίς τόνους και με ενιαίο ενικό/πληθυντικό (`canon` στο `logic.js`), ώστε «λεμόνι» και «λεμόνια» να είναι ένα. Τα τσεκ με την παλιά μορφή, με το όνομα όπως γράφτηκε, διαβάζονται ακόμα.
-
-Στο ημερολόγιο, κάθε γεύμα έχει κρυφή ετικέτα `titrome`. Η εφαρμογή αλλάζει ή σβήνει μόνο καταχωρίσεις με αυτή την ετικέτα.
-
-## Σπίτια και προσκλήσεις
-
-Κάθε σπίτι έχει δικό του πρόγραμμα, ψώνια, φαγητά, πηγές, κλειδί AI και ημερολόγιο. Κανένα δεν βλέπει τα δεδομένα άλλου.
-
-| Ποιος | Τι μπορεί |
-|---|---|
-| Διαχειριστές: τα emails μέσα στους κανόνες | Ανήκουν πάντα στο αρχικό σπίτι. Ανοίγουν νέα σπίτια. |
-| Μέλη ενός σπιτιού | Καλούν και αφαιρούν άτομα στο δικό τους σπίτι. |
-| Όλοι οι άλλοι | Βλέπουν μόνο την οθόνη σύνδεσης. |
-
-- Η πρόσκληση είναι ένα έγγραφο `people/<email>` με το `home` και το ποιος κάλεσε. Δεν στέλνεται email: πες στον άλλον να ανοίξει την εφαρμογή.
-- Κάθε email ανήκει σε ένα σπίτι. Για να αλλάξει, αφαιρείται πρώτα από το παλιό.
-- Η αφαίρεση κόβει την πρόσβαση, αλλά δεν σβήνει τα δεδομένα του σπιτιού. Νέα πρόσκληση σε «Άλλα σπίτια» ανοίγει καινούργιο, άδειο σπίτι. Το παλιό id μένει στο Firestore, κάτω από το `homes`.
-- Για να αλλάξει διαχειριστής, άλλαξε τα emails στους κανόνες του Firestore → Publish.
-- Το δωρεάν όριο του Firebase είναι κοινό για όλα τα σπίτια.
-
-## Έγκριση Android κινητών
-
-Η Google επεκτείνει μέσα στο 2027 σε όλες τις χώρες τον έλεγχο των APK εκτός Play. Το app είναι δηλωμένο σε δωρεάν λογαριασμό limited distribution στο [Android Developer Console](https://android.google.com/developerconsole/developers), με το όνομα πακέτου και το SHA-256 του κλειδιού υπογραφής.
+During 2027 Google is extending its checks on apps installed from outside the Play Store to all countries. The app is registered in a free limited distribution account in the [Android Developer Console](https://android.google.com/developerconsole/developers), with its package name and the signing key's SHA-256.
 
 1. **Devices** → **Add device**.
-2. Σκάναρε το QR με το κινητό που θέλεις να προσθέσεις και αποδέξου.
-3. Περίμενε να τελειώσει το «Checking authorization code».
+2. Scan the QR code with the phone you want to add, and accept.
+3. Wait for "Checking authorization code" to become "Authorized".
 
-- Χωράνε έως 50 κινητά. Όποιο αφαιρεθεί μετράει στο όριο για άλλες 30 μέρες.
-- Δεν χρειάζεται για iPhone ή για όσους ανοίγουν την εφαρμογή στον browser.
-- Αν αλλάξει το κλειδί υπογραφής, πρόσθεσε και το νέο: **Package names** → το app → **Keys**.
+- The limit is 50 phones. A removed phone still counts for 30 days.
+- iPhones, and anyone using the app in a browser, don't need this.
+- If the signing key changes, add the new one too: **Package names** → the app → **Keys**.
 
-## Αντίγραφα ασφαλείας
+## Homes and invitations
 
-Το αρχείο JSON έχει και τις πέντε συλλογές, **χωρίς το κλειδί AI**. Κράτησέ το ιδιωτικό: περιέχει το id του ημερολογίου, που στη Google είναι συχνά διεύθυνση email.
+Each home has its own plan, shopping list, meals, sources, AI key and calendar. No home can see another's data.
 
-Η επαναφορά δείχνει πρώτα πόσα έχετε και πόσα θα γίνουν. Μετά:
+| Who | What they can do |
+|---|---|
+| Admins: the emails in the rules | Always belong to the original home. Can open new homes. |
+| Members of a home | Invite and remove people in their own home. |
+| Everyone else | Only see the sign-in screen. |
 
-- Αντικαθιστά και τις πέντε συλλογές για όλους και σβήνει ό,τι δεν υπάρχει στο αρχείο. Δεν γίνεται συγχώνευση.
-- Κρατά το κλειδί AI που υπάρχει ήδη στη βάση. Σε νέα βάση θέλει ξανά κλειδί.
-- Δεν αγγίζει τους κανόνες πρόσβασης, τις καταχωρίσεις στο Google Calendar ή το θέμα κάθε συσκευής.
-- Αναιρείται μόνο όσο φαίνεται το μήνυμα, περίπου 8 δευτερόλεπτα.
+- An invitation is a `people/<email>` document with the `home` and who sent it. No email is sent, so tell the person to open the app.
+- Each email belongs to one home. To move someone, remove them from the old one first.
+- Removing someone ends their access but doesn't delete the home's data. Inviting them again under **Other homes** opens a new, empty home. The old one stays in Firestore, under `homes`.
+- To change the admins, change the emails in the Firestore rules → Publish.
+- All homes share Firebase's free quota.
+- Whoever owns the Firebase project can read every home's data in the console, including AI keys.
 
-Ό,τι δεν αναγνωρίζεται παραλείπεται, και η εφαρμογή λέει πόσα στοιχεία λείπουν. **Κάθε νέο πεδίο στα δεδομένα πρέπει να μπει και στο `CLEAN` του `backup.js`**, αλλιώς χάνεται στην επαναφορά.
+## Backups
+
+The JSON file contains all five collections, **without the AI key**. Keep it private: it includes the calendar id, which for Google is often an email address.
+
+Restoring first shows how many items you have now and how many you will have. It then:
+
+- Replaces all five collections for everyone in the home, and deletes whatever isn't in the file. Nothing is merged.
+- Keeps the AI key already in the database. A new database needs the key again.
+- Doesn't touch the access rules, Google Calendar events or each device's theme.
+- Can be undone only while the message is showing, about 8 seconds.
+
+Anything unrecognised is skipped, and the app says how many items are missing. **Every new data field must also be added to `CLEAN` in `backup.js`**, or it is lost when restoring.
+
+## How it's built
+
+Static files, with no build step.
+
+| File | Purpose |
+|---|---|
+| `app.js` | Screens and actions |
+| `store.js` | Storage and sync: Firestore or local |
+| `logic.js` | Weeks, suggestions, leftovers, shopping list |
+| `alternatives.js` | Similar recipes, reading ingredients from text |
+| `ai.js` | Reading a recipe with Gemini from a link, text, YouTube video or picture |
+| `backup.js` | Creating, checking and cleaning the backup file |
+| `upgrade.js` | Adds links and ingredients to the starter meals in existing homes when `SEED` increases |
+| `version.js` | App version (`VERSION`) and Android version code (`APK`) |
+| `calendar.js` | Sending to Google Calendar |
+| `seed.js`, `sources.js` | Starter meals and sources, written to the database only the first time |
+| `theme.js` | Theme and colour, per device |
+| `lang.js` | Language, per device. Each text's key is the Greek text itself: `t('Ψώνια')` |
+| `lang-en.js` | English translations |
+| `sw.js` | Offline support. Add every new file to its `FILES` list |
+| `vendor/firebase.js` | The Firebase SDK in one file |
+| `ci/release.sh` | Checks, builds and publishes a release |
+
+Code comments are in Greek.
+
+**New language:** copy `lang-en.js` (to `lang-de.js`, for example) and translate the values. Add it to `ALL` and to the `auto` choice in `lang.js`, to the Settings buttons in `app.js` and to `FILES` in `sw.js`. For the Android app, also create a `values-de/` folder. The database, the calendar and the backup always use the Greek values.
+
+### Data
+
+Everything is in Firestore, under `homes/<home>/`. The original home is `homes/home/`.
+
+| Collection | Contents |
+|---|---|
+| `meals` | Meals and ingredients, with quantities for 2 servings (sweets: the whole batch) |
+| `weeks` | One document per week. Its id is the Saturday's date |
+| `extras` | Items added to the shopping list by hand |
+| `sources` | Recipe sources |
+| `settings` | Shared settings, AI key, calendar |
+
+Fields whose names don't explain them:
+
+| Field | Values |
+|---|---|
+| `meals.like` | `1` favourite, `0` normal, `-1` not again. Missing means normal |
+| `meals.steps` | Text, one step per line |
+| `weeks.days.*.portions` | Servings for that day only (0 = Saturday). Empty = the shared setting. They stay with the day when its meal changes or moves |
+| `weeks.checked` | Key `ingredient\|unit`, value the quantity bought or `false`. If more is needed later, the ingredient returns to the list |
+| `weeks.need` | Ingredients that ran out, added to that week's list only |
+| `settings.staples` | Per ingredient: its name if you always have it, `false` if not. If missing, anything in the "Ντουλάπι" (pantry) section counts as at home |
+
+In the keys, an ingredient is its name without accents and with singular and plural merged (`canon` in `logic.js`), so "λεμόνι" and "λεμόνια" are one. Ticks saved in the older form, with the name as typed, still work.
+
+Each meal in the calendar has a hidden `titrome` tag. The app only changes or deletes events with that tag.
 
 ## Tests
 
-**Γρήγορα, μόνο η λογική:** `node test.mjs && node test-alt.mjs && node test-cal.mjs && node test-ai.mjs && node test-lang.mjs`
+**Quick, logic only:** `for t in test*.mjs; do node $t || break; done`
 
-**Όλα μαζί, και στον browser:** ο φάκελος `tests/` ανοίγει την εφαρμογή σε browser χωρίς οθόνη και ελέγχει χρήση, εμφάνιση, share και συγχρονισμό δύο κινητών. Το Firebase είναι τοπικός εξομοιωτής, και το ημερολόγιο και το AI ψεύτικα, οπότε δεν αγγίζει τα πραγματικά δεδομένα. Θέλει Node και Java.
+**Everything, in a browser:** the `tests/` folder opens the app in a headless browser and checks usage, appearance, sharing and sync between two phones. Firebase is a local emulator, and the calendar and AI are fake, so real data is never touched. You need Node and Java 21.
 
 ```
 cd tests
-npm install && npx playwright install chromium   # μόνο την πρώτη φορά
-npm test                                         # ή μερικά μόνο: node run.cjs share safety
+npm ci && npx playwright install chromium   # first time only
+npm test                                    # or only some: node run.cjs share safety
 ```
 
-| Όνομα | Τι ελέγχει |
+They also run on every push and pull request. If a test fails there, its pictures are in the run's **screenshots** artifact.
+
+| Name | What it checks |
 |---|---|
-| `features` | Παλιά δεδομένα, γλυκά, links, επικόλληση και κοινοποίηση λίστας |
-| `planning` | Αναζήτηση, αγαπημένα, μετακίνηση, μερίδες ανά μέρα |
-| `safety` | Αναίρεση, προειδοποίηση πριν από διαγραφή, «βάλε το σε μέρα» |
-| `shopping` | Συγχώνευση υλικών, παλιά τσεκ, «Τα έχετε σπίτι» |
-| `cooking` | Οθόνη μαγειρέματος, φωτογραφία, συμπλήρωση με AI, ειδοποίηση νέου APK |
-| `backup` | Αντίγραφο, επαναφορά, χαλασμένα αρχεία |
-| `alternatives` | Παρόμοιες συνταγές, πηγές, μετατροπή υλικών |
-| `share` | Κοινοποίηση συνταγής και AI |
-| `look` | Θέματα, χρώματα, αντίθεση, μικρή οθόνη |
-| `lang` | Επιλογή γλώσσας, όλες οι οθόνες στα αγγλικά, ελληνικές τιμές στη βάση |
-| `rules`, `homes` | Κανόνες πρόσβασης, προσκλήσεις και ξεχωριστά σπίτια. Τρέχουν μαζί με το `sync`. |
-| `sync` | Δύο κινητά, χωρίς σήμα, πρόσβαση, ημερολόγιο, αναβάθμιση παλιάς βάσης, επαναφορά |
-| `test`, `test-alt`, `test-cal`, `test-ai`, `test-backup`, `test-lang` | Τα γρήγορα, από τη ρίζα. |
+| `features` | Older data, sweets, links, pasting and sharing the list |
+| `planning` | Search, favourites, moving meals, servings per day |
+| `safety` | Undo, warning before deleting, picking a day for a new meal |
+| `shopping` | Merging ingredients, older ticks, "Already at home" |
+| `cooking` | Cooking screen, photos, filling in with AI, new APK message |
+| `backup` | Backup, restore, broken files |
+| `alternatives` | Similar recipes, sources, converting ingredients |
+| `share` | Sharing a recipe, and AI |
+| `look` | Themes, colours, contrast, small screens |
+| `lang` | Language choice, every screen in English, Greek values in the database |
+| `sync` | Two phones, offline, access, calendar, upgrading an old database, restore. Also runs `rules` and `homes`: access rules, invitations, separate homes |
+| `test`, `test-alt`, `test-cal`, `test-ai`, `test-backup`, `test-lang` | The quick ones, in the root folder |
 
-- Η σελίδα σερβίρεται στη θύρα 8123. Αν είναι πιασμένη: `PORT=8200 npm test`. Το `sync` χρειάζεται πάντα και τις 8080 και 9099, οπότε δεν τρέχει δύο φορές ταυτόχρονα.
-- Για νέο test ξεκίνα από το `page.cjs`: ανοίγει ένα κινητό με τα αρχικά φαγητά, τοπική αποθήκευση και σταθερή ημερομηνία. Μετά πρόσθεσέ το στο `run.cjs`.
-- Το Gemini, η πραγματική σύνδεση Google και η εγκατάσταση του APK δεν ελέγχονται αυτόματα. Δοκίμασέ τα σε κινητό πριν από κάθε έκδοση.
+- The site is served on port 8123. If it's taken: `PORT=8200 npm test`. `sync` always needs 8080 and 9099 too, so it can't run twice at once.
+- To add a test, start from `page.cjs`: it opens a phone with the starter meals, local storage and a fixed date. Then add it to `run.cjs`.
+- Gemini, the real Google sign-in and installing the APK aren't tested automatically. Try them on a phone before each release.
+- The README pictures are made with `node run.cjs screenshots`.
 
-Οι εικόνες από κάθε οθόνη μένουν στο `tests/shots/`. Τα tests του Android app τρέχουν μαζί με το build του.
+Pictures of each screen are saved in `tests/shots/`. The Android app's own tests run as part of its build.
 
-## Ενημέρωση του Firebase SDK
+## Updating the Firebase SDK
 
-Το `vendor/firebase.js` χτίζεται από το `vendor/firebase.src.js`, σε φάκελο με εγκατεστημένα τα `firebase` και `esbuild`:
+`vendor/firebase.js` is built from `vendor/firebase.src.js`, in a folder with `firebase` and `esbuild` installed:
 
 `npx esbuild firebase.src.js --bundle --minify --format=esm --target=es2020 --legal-comments=none --outfile=firebase.js`
