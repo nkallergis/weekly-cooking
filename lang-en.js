@@ -67,7 +67,7 @@ export default {
   'Μπήκε. Πρόσθεσε τα υλικά για τα ψώνια.': 'Added. Now add its ingredients for the shopping list.', 'Γράψε όνομα και link που αρχίζει με https://': 'Enter a name and a link that starts with https://',
 
   // Ανάγνωση συνταγής
-  'Διαβάζω τη συνταγή…': 'Reading the recipe…', 'Ανάγνωση': 'Reading', 'Παίρνει συνήθως μερικά δευτερόλεπτα.': 'This usually takes a few seconds.', 'Από τη φωτογραφία': 'From the photo',
+  'Διαβάζω τη συνταγή…': 'Reading the recipe…', 'Ανάγνωση': 'Reading', 'Παίρνει συνήθως μερικά δευτερόλεπτα. Αν το AI έχει φόρτο, ξαναπροσπαθώ μόνος μου.': 'This usually takes a few seconds. If the AI is busy, I keep trying.', 'Δοκίμασε ξανά': 'Try again', 'Από τη φωτογραφία': 'From the photo',
   'Την έχετε ήδη στα φαγητά σας.': 'You already have this one in your meals.', 'Έλεγξέ την και πάτησε Αποθήκευση.': 'Check it and tap Save.', 'Έλεγξε υλικά και κατηγορία και πάτησε Αποθήκευση.': 'Check the ingredients and category, then tap Save.',
   'Δεν έγραφε μερίδες, υπέθεσα 4. Έλεγξε τις ποσότητες.': 'It didn’t say how many servings, so I assumed 4. Check the quantities.', 'Δεν μπόρεσα να διαβάσω τα υλικά. Αντίγραψέ τα από τη σελίδα.': 'I couldn’t read the ingredients. Copy them from the page.',
   'Δεν μπόρεσα να διαβάσω συνταγή στη φωτογραφία. Δοκίμασε πιο κοντινή ή πιο καθαρή.': 'I couldn’t read a recipe in the photo. Try a closer or clearer one.', 'Δεν μπόρεσα να διαβάσω τη συνταγή από το link.': 'I couldn’t read the recipe from the link.',

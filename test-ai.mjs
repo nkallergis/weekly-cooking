@@ -17,7 +17,21 @@ const ok = { candidates: [{ content: { parts: [{ text: 'σκέψη {', thought: 
 assert.equal((await R.readRecipe('K', sh, reply(200, ok))).name, 'Ρεβίθια'); assert(calls[0][1].tools && calls[0][2]['x-goog-api-key'] === 'K' && !calls[0][0].includes('K='));
 await R.readRecipe('K', R.fromText({ url: 'https://youtu.be/abc' }), reply(200, ok)); assert.equal(calls[1][1].contents[0].parts[0].fileData.fileUri, 'https://youtu.be/abc');
 await R.readRecipe('K', R.fromText({ url: 'https://a.gr', text: 'λ'.repeat(400) }), reply(200, ok)); assert(!calls[2][1].tools);
-for (const [st, code] of [[403, 'key'], [429, 'quota'], [500, 'ai']]) await assert.rejects(R.readRecipe('K', sh, reply(st, {})), e => e.code === code);
+for (const [st, code] of [[403, 'key'], [429, 'quota'], [500, 'ai']]) await assert.rejects(R.readRecipe('K', sh, reply(st, {}), async () => {}), e => e.code === code);
+// επιμονή: φόρτος, όριο ενός μοντέλου, μισή απάντηση, σελίδα χωρίς συνταγή
+const none = { candidates: [{ content: { parts: [{ text: '{"found":false}' }] } }] }, half = { candidates: [{ content: { parts: [{ text: '{"found":true,"ingr' }] } }] };
+const run = async (share, answers) => { const log = [], waits = []; let k = 0; const f = async (u, o) => { const b = JSON.parse(o.body), a = answers[Math.min(k++, answers.length - 1)]; log.push(b.tools ? 'url' : b.contents[0].parts[0].fileData ? 'video' : 'text'); if (a === 'net') throw new TypeError('x'); const [st, j] = a; return { ok: st < 300, status: st, json: async () => j }; };
+  let r, code; try { r = await R.readRecipe('K', share, f, async ms => waits.push(ms)); } catch (e) { code = e.code; } return { name: r?.name, r, code, log, waits }; };
+const long = R.fromText({ url: 'https://a.gr', text: 'λ'.repeat(400) });
+let t = await run(sh, [[429, {}], [503, {}], [200, ok]]); assert.equal(t.name, 'Ρεβίθια'); assert.equal(t.waits.length, 0);
+t = await run(sh, ['net', [500, {}], [503, {}], [200, ok]]); assert.equal(t.name, 'Ρεβίθια'); assert.equal(t.waits.length, 1);
+t = await run(sh, [[200, half], [200, ok]]); assert.equal(t.name, 'Ρεβίθια');
+t = await run(long, [[200, none], [200, ok]]); assert.deepEqual([t.name, t.log], ['Ρεβίθια', ['text', 'url']]);
+t = await run(long, [[200, none]]); assert.deepEqual([t.r, t.code, t.log], [null, undefined, ['text', 'url']]);
+t = await run(sh, [[503, {}]]); assert.deepEqual([t.code, t.log.length], ['ai', 6]);
+t = await run(sh, [[429, {}]]); assert.deepEqual([t.code, t.log.length], ['quota', 3]);
+t = await run(long, [[403, {}]]); assert.deepEqual([t.code, t.log.length], ['key', 1]);
+t = await run(R.fromText({ url: 'https://youtu.be/a', text: 'λ'.repeat(400) }), [[400, {}], [400, {}], [400, {}], [200, ok]]); assert.deepEqual([t.name, t.log.at(-1), t.log[0]], ['Ρεβίθια', 'text', 'video']);
 let n = 0; await R.readRecipe('K', sh, async (...a) => reply(n++ ? 200 : 404, n > 1 ? ok : {})(...a)); assert.equal(n, 2);
 // εικόνα και βήματα
 const im = R.readShare(base + '#share=' + enc({ image: 'QUJD' })); assert.deepEqual(im.images, ['QUJD']); for (const image of ['x"y', 5, 'data:image/png;base64,QUJD', 'A'.repeat(4e6)]) assert.deepEqual(R.fromText({ image }).images, []);

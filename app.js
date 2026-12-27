@@ -41,9 +41,9 @@ let toastT;
 // Όσο είναι ανοιχτό ένα παράθυρο, ό,τι βρίσκεται έξω του κρύβεται και δεν πατιέται· το μήνυμα μπαίνει μέσα.
 const T = $('#toast'), placeToast = () => (sheet.open ? sheet : document.body).append(T);
 let undoFn = null;
-function toast(msg, ms = 3500, undo = null) {
-  undoFn = undo; T.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button data-act="undo">${t('Αναίρεση')}</button>` : ''}`;
-  placeToast(); T.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(hideToast, undo ? 8000 : ms);
+function toast(msg, ms = 3500, undo = null, label = t('Αναίρεση')) {
+  undoFn = undo; T.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button data-act="undo">${label}</button>` : ''}`;
+  placeToast(); T.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(hideToast, undo ? Math.max(ms, 8000) : ms);
 }
 function hideToast() { T.classList.remove('on'); undoFn = null; }
 // Το close έρχεται λίγο αργότερα: μπορεί στο μεταξύ να έχει ανοίξει ήδη το επόμενο παράθυρο.
@@ -270,10 +270,10 @@ async function addShared(s) {
   if (s.images.length && !key) return toast(t('Για να διαβάσω φωτογραφία, βάλε πρώτα κλειδί AI στις Ρυθμίσεις.'), 7000);
   let r = null, why = s.images.length ? t('Δεν μπόρεσα να διαβάσω συνταγή στη φωτογραφία. Δοκίμασε πιο κοντινή ή πιο καθαρή.') : key ? t('Δεν μπόρεσα να διαβάσω τα υλικά. Αντίγραψέ τα από τη σελίδα.') : t('Για αυτόματη ανάγνωση, βάλε κλειδί AI στις Ρυθμίσεις.');
   if (key) {
-    openSheet(head(t('Διαβάζω τη συνταγή…'), esc(s.title || s.url || t('Από τη φωτογραφία'))) + `<progress class="busy" aria-label="${t('Ανάγνωση')}"></progress><p class="soft">${t('Παίρνει συνήθως μερικά δευτερόλεπτα.')}</p>`);
+    openSheet(head(t('Διαβάζω τη συνταγή…'), esc(s.title || s.url || t('Από τη φωτογραφία'))) + `<progress class="busy" aria-label="${t('Ανάγνωση')}"></progress><p class="soft">${t('Παίρνει συνήθως μερικά δευτερόλεπτα. Αν το AI έχει φόρτο, ξαναπροσπαθώ μόνος μου.')}</p>`);
     const mine = reading;
     try { r = await R.readRecipe(key, s); }
-    catch (e) { why = AI_ERR()[e.code] || (navigator.onLine ? t('Το AI δεν απάντησε. Ξαναπροσπάθησε σε λίγο.') : t('Δεν υπάρχει σύνδεση στο internet.')); }
+    catch (e) { why = AI_ERR()[e.code] || (navigator.onLine ? t('Το AI δεν απάντησε. Ξαναπροσπάθησε σε λίγο.') + (e.status ? ` (${e.status})` : '') : t('Δεν υπάρχει σύνδεση στο internet.')); }
     if (mine !== reading || !sheet.open) return;
   }
   delArmed = false;
@@ -281,7 +281,8 @@ async function addShared(s) {
   // Χωρίς AI: ό,τι υλικά έδινε έτοιμα η σελίδα, αλλιώς μόνο όνομα και link.
   const ings = s.ings.length ? A.parseIngredients(s.ings.join('\n'), s.servings || 4, known()) : [];
   mealSheet(null, { name: s.title, cat: 'batch', note: '', url: s.url, ingredients: ings });
-  toast(ings.length && !key ? t('Έλεγξε υλικά και κατηγορία και πάτησε Αποθήκευση.') : why, 7000);
+  if (!key) return toast(ings.length ? t('Έλεγξε υλικά και κατηγορία και πάτησε Αποθήκευση.') : why, 7000);
+  toast(why, 15e3, () => addShared(s), t('Δοκίμασε ξανά'));
 }
 
 /* ---------- Παράθυρα ---------- */

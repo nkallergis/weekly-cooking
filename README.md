@@ -89,6 +89,7 @@ The version is at the bottom. When there is a new Android app, a message appears
 | "The account … doesn't have access" | Sign in with the right Google account, or ask for an invitation. |
 | A change doesn't appear | Check your connection, then close and reopen the app. |
 | The Google window doesn't open | Allow pop-ups in the browser. |
+| "The AI didn't respond" | Tap **Try again**. The app has already tried several times by then. |
 | "The free AI limit has been reached" | Try again later, or paste the ingredients. |
 
 ---

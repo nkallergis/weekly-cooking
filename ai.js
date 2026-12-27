@@ -1,7 +1,7 @@
 // Ανάγνωση συνταγής με το Gemini. Χωρίς DOM. Το κλειδί έρχεται από τη βάση, ποτέ από τον κώδικα.
 import { CATS, UNITS, AISLES } from './seed.js';
 import { safeUrl } from './logic.js';
-const MODELS = ['gemini-3.8-flash', 'gemini-flash-latest'];
+const MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
 
 // Ό,τι ήρθε από κοινοποίηση: #share=<base64 JSON> από το Android app ή ?title=&text=&url= από το web app.
 export function readShare(href) {
@@ -50,28 +50,60 @@ export function cleanRecipe(r, share) {
 }
 export function parseJson(t) { try { return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch { return null; } }
 
-export async function readRecipe(key, share, fetchFn = (...a) => fetch(...a)) {
-  const long = share.ings.length || share.text.length > 200;
-  const body = { contents: [{ role: 'user', parts: [] }], systemInstruction: { parts: [{ text: PROMPT }] } }, parts = body.contents[0].parts;
-  if (share.images?.length) {
-    body.generationConfig = { responseMimeType: 'application/json' };
-    parts.push(...share.images.map(data => ({ inlineData: { mimeType: 'image/jpeg', data } })), { text: `Διάβασε τη συνταγή από την εικόνα. Αν είναι πολλές, είναι συνεχόμενα κομμάτια της ίδιας σελίδας.\n${share.title}\n${share.text}` });
-  } else if (long) {
-    body.generationConfig = { responseMimeType: 'application/json' };
-    parts.push({ text: `Τίτλος: ${share.title}\nΜερίδες: ${share.servings || 'δες στο κείμενο'}\nΥλικά:\n${share.ings.join('\n') || 'δες στο κείμενο'}\n\nΚείμενο σελίδας:\n${share.text}` });
-  } else if (video(share.url)) parts.push({ fileData: { fileUri: share.url } }, { text: 'Διάβασε τη συνταγή από το βίντεο. ' + share.text });
-  else if (share.url) { body.tools = [{ urlContext: {} }]; parts.push({ text: `Διάβασε τη συνταγή από αυτή τη σελίδα: ${share.url}\n${share.title}\n${share.text}` }); }
-  else parts.push({ text: `${share.title}\n${share.text}` });
+// Οι τρόποι να διαβαστεί η ίδια συνταγή, από τον πιο αξιόπιστο. Αν ένας δεν βρει υλικά, δοκιμάζεται ο επόμενος:
+// π.χ. η σελίδα που πήρε το κινητό μπορεί να είναι μόνο μια φόρμα σύνδεσης ή ένα μήνυμα για cookies.
+function ways(share) {
+  const json = { responseMimeType: 'application/json' }, page = { text: `Τίτλος: ${share.title}\nΜερίδες: ${share.servings || 'δες στο κείμενο'}\nΥλικά:\n${share.ings.join('\n') || 'δες στο κείμενο'}\n\nΚείμενο σελίδας:\n${share.text}` };
+  if (share.images?.length) return [{ generationConfig: json, parts: [...share.images.map(data => ({ inlineData: { mimeType: 'image/jpeg', data } })), { text: `Διάβασε τη συνταγή από την εικόνα. Αν είναι πολλές, είναι συνεχόμενα κομμάτια της ίδιας σελίδας.\n${share.title}\n${share.text}` }] }];
+  const out = [];
+  if (video(share.url)) out.push({ parts: [{ fileData: { fileUri: share.url } }, { text: 'Διάβασε τη συνταγή από το βίντεο. ' + share.text }] });
+  if (share.ings.length || share.text.length > 200) out.push({ generationConfig: json, parts: [page] });
+  if (share.url && !video(share.url)) out.push({ tools: [{ urlContext: {} }], parts: [{ text: `Διάβασε τη συνταγή από αυτή τη σελίδα: ${share.url}\n${share.title}\n${share.text.slice(0, 2000)}` }] });
+  return out.length ? out : [{ parts: [{ text: `${share.title}\n${share.text}` }] }];
+}
+const fail = (code, status, message) => Object.assign(new Error(message || 'HTTP ' + status), { code, status });
+
+async function ask(key, model, { parts, ...rest }, fetchFn) {
   let r, j;
-  for (const m of MODELS) {
-    r = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body) });
-    j = await r.json().catch(() => ({}));
-    if (r.status !== 404 && r.status !== 503) break;
-  }
+  try {
+    r = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(60e3),
+      body: JSON.stringify({ contents: [{ role: 'user', parts }], systemInstruction: { parts: [{ text: PROMPT }] }, ...rest }) });
+    j = await r.json();
+  } catch (e) { if (!r || r.ok) throw fail('ai', 0, e.message); j = {}; }
   if (!r.ok) {
     const bad = r.status === 401 || r.status === 403 || /API.?key/i.test(j.error?.message || '');
-    throw Object.assign(new Error(j.error?.message || 'HTTP ' + r.status), { code: bad ? 'key' : r.status === 429 ? 'quota' : 'ai' });
+    throw fail(bad ? 'key' : r.status === 429 ? 'quota' : 'ai', r.status, j.error?.message);
   }
-  const text = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
-  return cleanRecipe(parseJson(text), share);
+  return parseJson((j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join(''));
+}
+
+// null = το AI απάντησε, αλλά δεν βρήκε συνταγή. Εξαίρεση = δεν απάντησε κανένα μοντέλο.
+export async function readRecipe(key, share, fetchFn = (...a) => fetch(...a), wait = ms => new Promise(ok => setTimeout(ok, ms))) {
+  let answered = false, error = null;
+  const until = Date.now() + 120e3;
+  for (const way of ways(share)) {
+    // Κάθε μοντέλο έχει δικό του όριο και δικό του φόρτο. Δεύτερος γύρος μόνο για ό,τι περνάει μόνο του.
+    round: for (let n = 0; n < 2; n++) {
+      if (n) await wait(2500);
+      let busy = false;
+      for (const model of MODELS) {
+        if (Date.now() > until) break round;
+        try {
+          const j = await ask(key, model, way, fetchFn);
+          if (!j) continue; // μισή ή άκυρη απάντηση: άλλο μοντέλο
+          answered = true;
+          const r = cleanRecipe(j, share);
+          if (r) return r;
+          break round; // διάβασε, δεν βρήκε: άλλος τρόπος
+        } catch (e) {
+          if (e.code === 'key') throw e;
+          if (error?.code !== 'quota') error = e;
+          if (e.code === 'ai' && (!e.status || e.status >= 500)) busy = true;
+        }
+      }
+      if (!busy) break;
+    }
+  }
+  if (!answered && error) throw error;
+  return null;
 }
