@@ -42,17 +42,40 @@ export function lastUsed(weeks, weekId) {
   }
   return out;
 }
+// Μέρα με λίγο χρόνο; Το περίσσευμα και η ελεύθερη μέρα μένουν όπως είναι.
+export const QUICK = ['pasta', 'wok', 'legumes', 'eggs'];
+export const isBusy = (busy, template, i) => !!busy?.[i] && !['left', 'none'].includes(template[i]);
+// Λέει η σημείωση καθαρά πάνω από 30′; «35′», «30-40 λεπτά», «1½ ώρα», «δύο ώρες», όχι «μισή ώρα» ή «της ώρας».
+const HOURS = /(?:^|[^\p{L}\d/.,])(?:[1-9][\d.,]*\s*(?:½|1\/2)?|μια|μιαμιση|δυο|τρεισ|τεσσερισ)\s*(?:ωρα|ωρεσ|hours?|h)(?!\p{L})/u;
+export const isSlow = m => { const s = fold(m.note); return HOURS.test(s) || [...s.matchAll(/(\d+)\s*(?:[′'’´ʹ]|(?:λεπτ(?:α|ο|ων)|λ|min(?:ute)?s?)(?!\p{L}))/gu)].some(x => x[1] > 30); };
+// Φρέσκα υλικά που χαλάνε, άρα αξίζει να τα μοιράζονται δύο φαγητά. Όσα έχει σχεδόν κάθε φαγητό δεν λένε τίποτα.
+const FRESH = ['Μανάβικο', 'Κρέας & ψάρι', 'Ψυγείο'], COMMON = ['κρεμμυδι', 'σκορδα', 'λεμονι']; // όπως τα γράφει το canon
+const fresh = (m, staples) => new Set((m?.ingredients || []).filter(g => g.name?.trim() && FRESH.includes(g.aisle)).map(g => canon(g.name))
+  .filter(k => !(Object.hasOwn(staples, k) && staples[k]) && !k.split(' ').some(w => COMMON.includes(w))));
+function sharedWith(near, meals, staples) {
+  const have = new Set(near.flatMap(id => [...fresh(meals[id], staples)])); if (!have.size) return () => 0;
+  const all = Object.values(meals).filter(m => m.cat !== 'sweet').map(m => fresh(m, staples));
+  const usual = k => all.length >= 12 && all.filter(s => s.has(k)).length > all.length / 4;
+  const count = new Set([...have].filter(k => !usual(k)));
+  return m => [...fresh(m, staples)].filter(k => count.has(k)).length;
+}
 // Πρόταση: τυχαία ανάμεσα στα 2 που έχουμε να φάμε περισσότερο καιρό. Για τα αγαπημένα ο χρόνος μετράει διπλά· τα «όχι ξανά» δεν προτείνονται.
+// near = τα άλλα φαγητά της εβδομάδας: όποιο έχει κοινά φρέσκα υλικά μαζί τους μπαίνει περισσότερες φορές στην κλήρωση. quick = μέρα με λίγο χρόνο.
 export const GROUPS = { mix: ['oven', 'comfort'] };
-export function suggest(cat, { meals, weeks, weekId, exclude = [], rnd = Math.random }) {
-  const cats = GROUPS[cat] || [cat];
-  const pool = Object.values(meals).filter(m => cats.includes(m.cat) && !(m.like < 0) && !exclude.includes(m.id));
+export function suggest(cat, { meals, weeks, weekId, exclude = [], near = [], staples = {}, quick = false, rnd = Math.random }) {
+  const from = cats => Object.values(meals).filter(m => cats.includes(m.cat) && !(m.like < 0) && !exclude.includes(m.id) && !(quick && isSlow(m)));
+  let pool = quick && !QUICK.includes(cat) ? [] : from(GROUPS[cat] || [cat]);
+  if (quick && !pool.length) pool = from(QUICK);
   if (!pool.length) return null;
   const used = lastUsed(weeks, weekId);
-  const age = m => (fromIso(weekId) - fromIso(used[m.id])) / 864e5 * (m.like > 0 ? 2 : 1);
+  const days = m => used[m.id] ? (fromIso(weekId) - fromIso(used[m.id])) / 864e5 : Infinity, age = m => days(m) * (m.like > 0 ? 2 : 1);
+  // Ό,τι φάγαμε την προηγούμενη εβδομάδα δεν κερδίζει τίποτα από τα κοινά υλικά.
+  const count = sharedWith(near, meals, staples), shared = m => days(m) > 7 ? Math.min(2, count(m)) : 0;
   const never = pool.filter(m => !used[m.id] || m.like > 0 && age(m) >= 28);
-  const pick = pool.some(m => !used[m.id]) ? never.flatMap(m => m.like > 0 ? [m, m] : [m]) : pool.sort((a, b) => age(b) - age(a)).slice(0, 2);
-  return pick[Math.floor(rnd() * pick.length)];
+  const pick = pool.some(m => !used[m.id]) ? never.flatMap(m => m.like > 0 ? [m, m] : [m]) : pool.sort((a, b) => age(b) - age(a)).filter((m, i, [a, b]) => i < 2 || i < 3 && days(m) > 14 && shared(m) && !(a.like > 0 || b.like > 0));
+  // Τα αγαπημένα δεν χάνουν από τα κοινά υλικά: παίρνουν τα διπλά από το καλύτερο.
+  const best = Math.max(...pick.map(shared)), lots = pick.flatMap(m => Array(best && m.like > 0 && days(m) > 7 ? 2 + 6 * best : 1 + 3 * shared(m)).fill(m));
+  return lots[Math.floor(rnd() * lots.length)];
 }
 // «γάλα\n- ψωμί» από άλλη εφαρμογή → ξεχωριστά είδη, χωρίς κουκκίδες, τσεκ ή διπλά.
 export const splitItems = t => [...new Set(lines(t))];
@@ -72,10 +95,12 @@ export function plannedIn(weeks, id, from) {
   return out;
 }
 
-export function fillWeek({ week, template, meals, weeks, weekId, rnd }) {
+export function fillWeek({ week, template, busy, staples, meals, weeks, weekId, rnd }) {
   const days = { ...(week?.days || {}) }, added = {};
   const exclude = Object.values(days).filter(isMeal).map(d => d.meal);
-  for (let i = 0; i < 7; i++) {
+  // Τελευταίες οι μέρες που δέχονται κάθε γρήγορο φαγητό, για να μην πάρουν το μοναδικό μιας άλλης.
+  const quick = i => isBusy(busy, template, i), any = i => quick(i) && !QUICK.includes(template[i]);
+  for (const i of [0, 1, 2, 3, 4, 5, 6].sort((a, b) => any(a) - any(b))) {
     if (days[i]?.kind) continue;
     const cat = template[i];
     if (cat === 'none') continue;
@@ -83,7 +108,7 @@ export function fillWeek({ week, template, meals, weeks, weekId, rnd }) {
       if (leftoverSource({ days }, i, meals) < 0) continue;
       days[i] = added[i] = leftDay; continue;
     }
-    const m = suggest(cat, { meals, weeks, weekId, exclude, rnd });
+    const m = suggest(cat, { meals, weeks, weekId, exclude, near: exclude, staples, quick: quick(i), rnd });
     if (m) { days[i] = added[i] = mealDay(m); exclude.push(m.id); }
   }
   return added;

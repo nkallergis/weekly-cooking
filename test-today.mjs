@@ -20,4 +20,5 @@ assert.deepEqual(T.missing(meals[week.days[4].meal], { ...ctx, week: all }), [])
 const m = { ingredients: [{ name: 'μπάμιες', aisle: 'Μανάβικο' }, { name: 'κάρδαμο', aisle: 'Ντουλάπι' }, { name: 'ρύζι ταϊλάνδης', aisle: 'Ράφι' }] };
 assert.deepEqual(T.missing(m, { ...ctx, week: all }), ['μπάμιες', 'ρύζι ταϊλάνδης']); assert.deepEqual(T.missing(m, { ...ctx, week: { ...all, need: { καρδαμα: true } }, staples: { 'ρυζι ταιλανδησ': 'x' } }).includes('κάρδαμο'), true);
 const lacks = go(3, { week: all }).slice(2).map(x => T.missing(meals[x.id], { ...ctx, week: all }).length); assert.deepEqual(lacks, [...lacks].sort((a, b) => a - b));
+assert(go(1, { busy: { 1: true } }).filter(x => x.from == null).every(x => ['pasta', 'wok', 'legumes', 'eggs'].includes(meals[x.id].cat)));
 console.log('today ok', lacks);

@@ -40,6 +40,7 @@ const CLEAN = {
   settings: (s, id) => id === 'main' && {
     portions: num(s.portions, 12) || 2, seed: num(s.seed) || SEED, staples: flat(s.staples, x => x === false || typeof x === 'string'),
     ...(Array.isArray(s.template) && s.template.length === 7 && s.template.every(t => isCat(t) || ['mix', 'left', 'none'].includes(t)) && { template: s.template }),
+    ...(obj(s.busy) && { busy: Object.fromEntries(Object.entries(s.busy).filter(([i, x]) => /^[0-6]$/.test(i) && typeof x === 'boolean')) }),
     ...(typeof s.calPrefix === 'string' && { calPrefix: str(s.calPrefix, 30) }),
     ...(obj(s.cal) && str(s.cal.id) && { cal: { id: str(s.cal.id), name: str(s.cal.name) } }),
   },

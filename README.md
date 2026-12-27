@@ -26,7 +26,7 @@ Tap **Sign in with Google**. You only do this once.
 
 Today's meal comes first, and the rest of the week is below it. The week starts on Saturday. Use the arrows to move between weeks.
 
-- **Fill the empty days** suggests meals and avoids what you ate recently.
+- **Fill the empty days** suggests meals, avoids what you ate recently and prefers meals that share fresh ingredients, so less is left over.
 - **Change a meal:** tap the day, then **Choose another meal**. The circular arrow gives you a different suggestion.
 - **Not in the mood for today's meal?** Swipe today's card sideways for other ideas. Nothing changes until you tap **We'll have this**. Once you tick items in Shopping, each card also estimates what's missing.
 - **Move to another day:** if that day already has a meal, the two swap places.
@@ -79,7 +79,7 @@ In Settings → **Your home**, enter the Gmail address of anyone who should see 
 Tap the icon at the top right, then a section to open it.
 
 - **Only on your phone:** theme, colour and language. **Auto** follows the phone's language.
-- **For the whole home:** servings, the kind of meal for each day, recipe sources, calendar and backup.
+- **For the whole home:** servings, the kind of meal for each day, days with little time (they get quick meals), recipe sources, calendar and backup.
 
 **Download a backup** saves your data to a file. **Restore from a file** replaces everything you have, on every phone in the home.
 

@@ -148,4 +148,9 @@ export default {
   'Ξεκίνα χρονόμετρο: {time}': 'Start timer: {time}', 'Τρέχει χρονόμετρο: {time}': 'Timer running: {time}', 'Σταμάτα το χρονόμετρο: {name}': 'Stop timer: {name}',
   'Για να ακούσεις το χρονόμετρο, κράτα την εφαρμογή ανοιχτή στην οθόνη.': 'To hear the timer, keep the app open on the screen.',
   '1 ώρα': '1 hour', '{n} ώρες': '{n} hours', '1 λεπτό': '1 minute', '{n} λεπτά': '{n} minutes', '1 δευτερόλεπτο': '1 second', '{n} δευτερόλεπτα': '{n} seconds',
+  // Μέρες με λίγο χρόνο
+  'Μέρες με λίγο χρόνο': 'Busy days',
+  'Εκεί προτείνονται γρήγορα φαγητά.': 'These days get quick meals.',
+  'Γρήγορο φαγητό': 'Quick meal',
+  'Δεν υπάρχει άλλο γρήγορο φαγητό.': 'There’s no other quick meal.',
 };
