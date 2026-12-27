@@ -140,4 +140,7 @@ export default {
   'Αποθηκεύτηκε. Πάτησε «Ενημέρωσε το ημερολόγιο» για να αλλάξουν οι τίτλοι.': 'Saved. Tap “Update the calendar” to change the titles.',
   'Τι έχω στο ψυγείο;': 'What’s in my fridge?', 'Τι θέλεις να φύγει;': 'What do you want to use up?', 'π.χ. κολοκύθια, φέτα': 'Separated by commas',
   'Με {what}': 'With {what}', 'Κανένα φαγητό σας δεν έχει: {what}': 'None of your meals have: {what}',
+  'Λείπουν {n}: {what}': '{n} missing: {what}', 'Έχετε τα υλικά': 'You have the ingredients', 'Ή μήπως αυτό;': 'Or maybe this?', 'Αλλαγή με: {day}': 'Swap with {day}',
+  'Θα φάμε αυτό': 'We’ll have this', 'Σήμερα και εναλλακτικές': 'Today and alternatives', 'Εναλλακτική {n}': 'Alternative {n}', 'Το σημερινό': 'Today’s meal',
+  'Άλλαξαν θέση με: {day}': 'Swapped with {day}', 'Σήμερα: {name}': 'Today: {name}',
 };

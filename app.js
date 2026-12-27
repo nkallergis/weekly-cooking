@@ -4,6 +4,7 @@ import * as A from './alternatives.js';
 import * as C from './calendar.js';
 import * as R from './ai.js';
 import * as B from './backup.js';
+import * as D from './today.js';
 import { fridge, common, parseHave } from './fridge.js';
 import { VERSION, APK } from './version.js';
 import { t, tn, unitText, setLang, langChoice, lang, locale } from './lang.js';
@@ -91,11 +92,31 @@ function dayRow(i) {
   const x = dayInfo(i);
   return `<div class="day${x.d?.kind ? '' : ' none'}${x.more ? ' info' : ''}"><button class="open" data-act="day" data-i="${i}">${tile(x.kind, x.m)}<span class="txt"><span class="date">${DAYS()[i]} ${L.fromIso(x.date).getDate()}</span><span class="name">${x.name}</span><span class="cat">${x.sub}</span></span></button>${x.swap ? swapBtn(i) : ''}</div>`;
 }
+// Η σημερινή κάρτα και δίπλα της εναλλακτικές. Τίποτα δεν αλλάζει μέχρι το «Θα φάμε αυτό».
+let slide = 0, deck = { key: '', list: [] };
+const lack = m => {
+  const x = D.missing(m, { week: week(), meals: state.meals, portions: settings().portions, staples: settings().staples }); if (!x) return '';
+  return `<span class="cat lack">${x.length ? t('Λείπουν {n}: {what}', { n: x.length, what: esc(x.slice(0, 3).join(', ')) + (x.length > 3 ? '…' : '') }) : t('Έχετε τα υλικά')}</span>`;
+};
 function hero(i) {
-  const x = dayInfo(i), on = !!x.d?.kind, cook = x.d?.kind === 'meal' && canCook(x.m);
-  return `<div class="day today" style="${tone(x.kind)}"><button class="open" data-act="day" data-i="${i}"><span class="date">${t('Σήμερα, {day}', { day: DAYS()[i] })}</span>${art(x.kind, x.m)}<span class="txt"><span class="name">${on ? x.name : `<span class="unset">${t('Τι θα φάμε σήμερα;')}</span>`}</span><span class="cat">${x.sub}</span></span></button>
-    <div class="do">${cook ? `<button class="strong" data-act="cook" data-i="${i}" data-id="${esc(x.d.meal)}">${t('Μαγείρεψέ το')}</button>` : on ? '' : `<button class="strong" data-act="change" data-i="${i}">${t('Διάλεξε φαγητό')}</button>`}${x.swap ? swapBtn(i) : ''}</div></div>`;
+  const x = dayInfo(i), on = !!x.d?.kind, cook = x.d?.kind === 'meal' && canCook(x.m), key = [weekId, i, ...DAYS().map((_, j) => week()?.days?.[j]?.meal || week()?.days?.[j]?.kind || '')].join();
+  // Οι κάρτες μένουν ίδιες όσο δεν αλλάζει το πρόγραμμα, ακόμα κι αν κάποιος τσεκάρει ψώνια εκείνη την ώρα.
+  if (deck.key !== key) { deck = { key, list: D.options({ week: week(), weekId, i, meals: state.meals, weeks: state.weeks, template: settings().template, portions: settings().portions, staples: settings().staples }) }; slide = 0; }
+  const list = deck.list.filter(o => state.meals[o.id]), opt = ({ id, from }) => { const m = state.meals[id];
+    return `<div class="day today opt" style="${tone(m.cat)}"><button class="open" data-act="peek" data-id="${esc(id)}"><span class="date">${from == null ? t('Ή μήπως αυτό;') : t('Αλλαγή με: {day}', { day: DAYS()[from] })}</span>${art(m.cat, m)}<span class="txt"><span class="name">${esc(m.name)}${liked(m)}</span><span class="cat">${t(CATS[m.cat])}</span>${lack(m)}</span></button>
+    <div class="do"><button class="strong" data-act="eat" data-i="${i}" data-id="${esc(id)}" ${from == null ? '' : `data-from="${from}"`}>${t('Θα φάμε αυτό')}</button></div></div>`; };
+  const cards = [`<div class="day today" style="${tone(x.kind)}"><button class="open" data-act="day" data-i="${i}"><span class="date">${t('Σήμερα, {day}', { day: DAYS()[i] })}</span>${art(x.kind, x.m)}<span class="txt"><span class="name">${on ? x.name : `<span class="unset">${t('Τι θα φάμε σήμερα;')}</span>`}</span><span class="cat">${x.sub}</span>${x.d?.kind === 'meal' && x.m ? lack(x.m) : ''}</span></button>
+    <div class="do">${cook ? `<button class="strong" data-act="cook" data-i="${i}" data-id="${esc(x.d.meal)}">${t('Μαγείρεψέ το')}</button>` : on ? '' : `<button class="strong" data-act="change" data-i="${i}">${t('Διάλεξε φαγητό')}</button>`}</div></div>`, ...list.map(opt)];
+  slide = Math.min(slide, cards.length - 1);
+  return `<section class="deck${list.length ? '' : ' one'}" aria-label="${t('Σήμερα και εναλλακτικές')}">${cards.join('')}</section>${list.length ? `<div class="dots">${cards.map((_, n) => `<button data-act="slide" data-n="${n}" aria-label="${n ? t('Εναλλακτική {n}', { n }) : t('Το σημερινό')}"${n === slide ? ' aria-current="true"' : ''}></button>`).join('')}</div>` : ''}`;
 }
+const slideX = (d, n) => d.children[n].offsetLeft - d.children[0].offsetLeft;
+document.addEventListener('scroll', e => {
+  const d = e.target; if (!d.classList?.contains('deck')) return;
+  const n = [...d.children].reduce((a, _, k) => Math.abs(slideX(d, k) - d.scrollLeft) < Math.abs(slideX(d, a) - d.scrollLeft) ? k : a, 0);
+  if (d.scrollLeft + d.clientWidth >= d.scrollWidth - 2) slide = d.children.length - 1; else slide = n;
+  document.querySelectorAll('.dots button').forEach((b, k) => k === slide ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+}, true);
 let pastOpen = false;
 function renderWeek() {
   const sweet = state.meals[week()?.sweet], today = L.iso(new Date()), all = DAYS().map((_, i) => i), date = i => L.addDays(weekId, i);
@@ -105,6 +126,7 @@ function renderWeek() {
     <div class="day${sweet ? '' : ' none'}"><button class="open" data-act="sweets">${tile('sweet', sweet)}<span class="txt"><span class="date">${t('Γλυκό της εβδομάδας')}</span><span class="name">${sweet ? esc(sweet.name) : `<span class="unset">${t('Και κάτι γλυκό;')}</span>`}</span></span></button></div></div>
     ${past.length ? `<details class="past"${pastOpen ? ' open' : ''}><summary>${t('Μέρες που πέρασαν ({n})', { n: past.length })}</summary><div class="days">${past.map(dayRow).join('')}</div></details>` : ''}
     <div class="after">${calButton()}</div>`;
+  const d = $('.deck'); if (d && slide) d.scrollTo({ left: slideX(d, slide), behavior: 'instant' }); // μετά από αλλαγή της άλλης συσκευής
 }
 
 /* ---------- Google Calendar ---------- */
@@ -487,6 +509,14 @@ const acts = {
   prev() { weekId = L.addDays(weekId, -7); render(); },
   next() { weekId = L.addDays(weekId, 7); render(); },
   fridge({ i }) { fridgeSheet(i); },
+  slide({ n }) { const d = $('.deck'); d.scrollTo({ left: slideX(d, n), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); },
+  peek({ id }) { cookSheet(id, settings().portions); },
+  eat({ i, id, from }) {
+    const m = state.meals[id], w = weekId, days = week()?.days || {}, mine = L.dish(days[i]), other = from == null ? null : L.dish(days[from]); if (!m) return;
+    const put = (a, b) => store.set('weeks', w, { days: { [i]: a, ...(other && { [from]: b }) } });
+    put(L.mealDay(m), mine); view.scrollTop = 0;
+    toast(other ? t('Άλλαξαν θέση με: {day}', { day: DAYS()[from] }) : t('Σήμερα: {name}', { name: m.name }), 0, () => put(mine, other));
+  },
   hav({ n }) {
     const all = parseHave(have), x = parseHave(n)[0];
     have = (all.includes(x) ? all.filter(y => y !== x) : [...all, n]).join(', '); $('#have').value = have; fridgeFound();
