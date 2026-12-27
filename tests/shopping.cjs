@@ -1,5 +1,5 @@
 // Ψώνια: ένα υλικό μία γραμμή, τσεκ ανά μονάδα, όσα έχουμε πάντα σπίτι.
-const { open } = require('./page.cjs'), assert = require('assert');
+const { open, all } = require('./page.cjs'), assert = require('assert');
 open('shopping', async ({ p, st, shot }) => {
   const w = '2026-12-26', g = (name, qty, unit, aisle) => ({ name, qty, unit, aisle }), snap = async n => { await p.waitForTimeout(300); await shot(n); };
   const M = {
@@ -60,7 +60,7 @@ open('shopping', async ({ p, st, shot }) => {
   await p.setViewportSize({ width: 320, height: 640 }); await p.locator('details.home').evaluate(d => { d.open = true; });
   const fits = async (sel, n) => { assert(await p.evaluate(s => { const e = document.querySelector(s); return e.scrollWidth <= e.clientWidth; }, sel), n + ' βγαίνει από την οθόνη'); };
   for (const t of ['light', 'dark']) {
-    await p.click('[data-act=settings]'); await p.click(`[data-theme-v=${t}]`); await sheetClose();
+    await p.click('[data-act=settings]'); await all(p); await p.click(`[data-theme-v=${t}]`); await sheetClose();
     await p.evaluate(() => scrollTo(0, 0)); await snap(`s6-${t}`); await fits('html', 'η λίστα');
     // οι κάρτες κρύβουν ό,τι περισσεύει, γι' αυτό μετράμε και κάθε γραμμή
     const bad = await p.evaluate(() => [...document.querySelectorAll('.item')].filter(e => e.scrollWidth > e.clientWidth || e.querySelector('.t').clientWidth < 70).map(e => e.textContent)); assert.deepEqual(bad, [], 'στριμωγμένες γραμμές');

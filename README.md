@@ -24,16 +24,16 @@ Tap **Sign in with Google**. You only do this once.
 
 ## Week
 
-The week starts on Saturday. Use the arrows to move between weeks.
+Today's meal comes first, and the rest of the week is below it. The week starts on Saturday. Use the arrows to move between weeks.
 
 - **Fill the empty days** suggests meals and avoids what you ate recently.
-- **Change a meal:** tap the day, then choose or search for another. The circular arrow gives you a different suggestion.
+- **Change a meal:** tap the day, then **Choose another meal**. The circular arrow gives you a different suggestion.
 - **Move to another day:** if that day already has a meal, the two swap places.
 - **Servings this day:** for when you have guests. The shopping list follows.
 - **Cook it:** ingredients and steps on one screen.
-- **Not this one, show similar:** similar recipes from your own meals and your favourite sites.
+- **Show similar meals:** similar recipes from your own meals and your favourite sites.
 - **Leftovers:** when a batch meal covers another day, the shopping quantities grow to match.
-- **Not cooking?** Write anything you like, such as "Dinner with friends".
+- **Not cooking?** When you choose a meal, tap **Something else** and write anything you like, such as "Dinner with friends".
 
 Deleted something by mistake? Tap **Undo** right away.
 
@@ -48,12 +48,12 @@ The week's ingredients appear on their own, grouped by supermarket section. Each
 ## Meals and new recipes
 
 - **From your phone (Android):** on any recipe you like, tap **Share → Weekly Cooking**.
-- **From anywhere:** paste the recipe link in **Meals**.
-- **From a picture:** tap **From a photo or screenshot**, or share the picture to the app.
+- **From anywhere:** in **Meals**, tap **New meal** and paste the recipe link.
+- **From a picture:** in the same place, tap **From a photo or screenshot**, or share the picture to the app.
 
 AI fills in the name, category, ingredients and steps. It can make mistakes, so check them before you tap **Save**. You can then pick a day for the meal. If it can't read the page, which is common with Instagram and TikTok, copy the ingredients into **Paste ingredients from a recipe**.
 
-Find a meal by name or ingredient and tap it to edit:
+Every meal gets its own drawing, based on its category and ingredients. Find a meal by name or ingredient and tap it to edit:
 
 - **Favourite / Not again:** favourites are suggested more often, and "Not again" meals never.
 - **Read what's missing with AI:** fills in ingredients or steps from the link.
@@ -63,6 +63,8 @@ Find a meal by name or ingredient and tap it to edit:
 
 **Send to calendar**, below the week, adds the meals to your shared calendar. Only one of you needs to tap it. If the plan changes, tap **Update the calendar**.
 
+Each title starts with "Food:". To change or remove it, go to Settings → **Google Calendar** → **Text before each meal**.
+
 The first time, Google says it hasn't verified the app. This is expected for a small private app: tap **Advanced**, continue to the app, and tick every box.
 
 ## Invite others
@@ -71,7 +73,7 @@ In Settings → **Your home**, enter the Gmail address of anyone who should see 
 
 ## Settings
 
-Tap the icon at the top right.
+Tap the icon at the top right, then a section to open it.
 
 - **Only on your phone:** theme, colour and language. **Auto** follows the phone's language.
 - **For the whole home:** servings, the kind of meal for each day, recipe sources, calendar and backup.

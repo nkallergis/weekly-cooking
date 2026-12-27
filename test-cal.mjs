@@ -6,6 +6,9 @@ const D = id => ({ kind: 'meal', meal: id, text: meals[id].name });
 const week = { days: { 0: D('kokkinisto'), 2: { kind: 'left', meal: null, text: '' }, 3: { kind: 'free', meal: null, text: 'Έξω' }, 5: D('fakes') } };
 const ev = C.weekEvents({ week, weekId, meals });
 assert.deepEqual(ev.map(e => [e.day, e.name]), [['2026-12-26', 'Κοκκινιστό μοσχάρι'], ['2026-12-28', 'Κοκκινιστό μοσχάρι (περίσσευμα)'], ['2026-12-29', 'Έξω'], ['2026-12-31', meals.fakes.name]]);
+assert.deepEqual(C.weekEvents({ week, weekId, meals, prefix: 'Food:' }).map(e => e.name).slice(1, 3), ['Food: Κοκκινιστό μοσχάρι (περίσσευμα)', 'Food: Έξω']);
+assert.notEqual(C.signature('c', ev), C.signature('c', C.weekEvents({ week, weekId, meals, prefix: 'Food:' })));
+assert.deepEqual([' Food:  x ', '', null, 'α'.repeat(40)].map(C.cleanPrefix), ['Food: x', '', '', 'α'.repeat(30)]);
 // Μικρό ψεύτικο ημερολόγιο, με μία ξένη καταχώριση που δεν πρέπει να αλλάξει
 let seq = 0; const db = new Map([['foreign', { id: 'foreign', summary: 'Οδοντίατρος', start: { date: '2026-12-26' } }]]);
 const res = (status, j) => ({ status, ok: status < 300, json: async () => j });

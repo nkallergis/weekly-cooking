@@ -1,5 +1,5 @@
 // Δύο κινητά στον τοπικό εξομοιωτή Firebase: συγχρονισμός, χωρίς σήμα, πρόσβαση, ημερολόγιο (ψεύτικο).
-const { chromium, devices } = require('playwright'); const fs=require('fs'), assert=require('assert');
+const { chromium, devices } = require('playwright'), { all } = require('./page.cjs'); const fs=require('fs'), assert=require('assert');
 const URL0=`http://localhost:${process.env.PORT||8123}/`, S=__dirname+'/shots/';
 (async()=>{
  const b=await chromium.launch();
@@ -10,7 +10,7 @@ const URL0=`http://localhost:${process.env.PORT||8123}/`, S=__dirname+'/shots/';
  assert.equal(await l.locator('[data-act=day] .unset').count(),0); await l.screenshot({path:S+'week.png'});
  await l.click('[data-tab=list]'); await l.locator('[data-act=check]').first().click(); await l.screenshot({path:S+'list.png'});
  await l.click('[data-tab=meals]'); await l.locator('[data-act=meal][data-id]').first().click(); await l.screenshot({path:S+'edit.png'});
- await l.click('[data-act=close]'); await l.click('[data-tab=week]'); await l.locator('[data-act=day]').nth(3).click(); await l.screenshot({path:S+'day.png'});
+ await l.click('[data-act=close]'); await l.click('[data-tab=week]'); await l.locator('[data-act=day]:visible').first().click(); await l.screenshot({path:S+'day.png'});
  await l.reload(); assert.equal(await l.locator('[data-act=day] .unset').count(),0);
  assert(await l.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await l.evaluate(()=>navigator.serviceWorker.ready); await l.waitForTimeout(500); await l.context().setOffline(true); await l.reload(); assert.equal(await l.locator('[data-act=day]').count(),7); console.log('local+offline ok');
@@ -47,11 +47,14 @@ const URL0=`http://localhost:${process.env.PORT||8123}/`, S=__dirname+'/shots/';
  await A.click('[data-act=cal]');await A.getByText('δεν είναι ακόμα ενεργό').waitFor();off=false;
  await A.click('[data-act=cal]');await A.waitForTimeout(250);await A.screenshot({path:S+'c1.png'});await A.click('[data-act=calpick][data-id="fam@g"]');await A.getByText('Είναι στο ημερολόγιο').waitFor();await A.waitForTimeout(200);await A.screenshot({path:S+'c2.png',fullPage:true});
  const c0=db.size;assert(c0>=5,'events '+c0); await B.getByText('Είναι στο ημερολόγιο').waitFor();
- await B.locator('[data-act=day]').nth(5).click();await B.fill('[data-form=free] [name=text]','Έξω με φίλους');await B.click('[data-form=free] .primary');
+ await B.locator('[data-act=day]:visible').last().click();if(await B.locator('[data-act=change]:visible').count())await B.click('#sheet [data-act=change]');await B.click('[data-act=elsewhere]');await B.fill('[data-form=free] [name=text]','Έξω με φίλους');await B.click('[data-form=free] .primary');
  await A.getByText('Ενημέρωσε το ημερολόγιο').waitFor();await B.click('[data-act=cal]');await B.getByText('Είναι στο ημερολόγιο').waitFor();
- assert([...db.values()].some(e=>e.summary==='Έξω με φίλους'));assert(Math.abs(db.size-c0)<=1);assert.equal(new Set([...db.values()].map(e=>e.start.date)).size,db.size);console.log('calendar sync',c0,db.size); }
-  await B.click('[data-act=settings]');await B.click('[data-act=srcon][data-id=argiro]');await B.click('[data-act=close]');
- await A.click('[data-act=settings]');await A.waitForFunction(()=>document.querySelectorAll('.src').length===3); await A.waitForTimeout(700); await A.click('[data-act=close]');await A.click('[data-act=settings]');
+ assert([...db.values()].some(e=>e.summary==='Food: Έξω με φίλους'));
+ const pre=async(p,v,say)=>{await p.click('[data-act=settings]'); await all(p);assert.equal(await p.locator('[data-form=calprefix]').count(),1);await p.fill('[name=prefix]',v);await p.click('[data-form=calprefix] .primary');await p.getByText(say).waitFor();await p.click('[data-act=close]')};
+ await pre(A,'  Φαγητό -  ','Ενημέρωσε το ημερολόγιο» για');await B.getByText('Ενημέρωσε το ημερολόγιο').waitFor();const n1=db.size;await B.click('[data-act=cal]');await B.getByText('Είναι στο ημερολόγιο').waitFor();assert.equal(db.size,n1);assert([...db.values()].every(e=>e.summary.startsWith('Φαγητό - ')));
+ await pre(A,'','Ενημέρωσε το ημερολόγιο» για');await A.getByText('Ενημέρωσε το ημερολόγιο',{exact:true}).click();await A.getByText('Είναι στο ημερολόγιο').waitFor();assert([...db.values()].some(e=>e.summary==='Έξω με φίλους'));assert(Math.abs(db.size-c0)<=1);assert.equal(new Set([...db.values()].map(e=>e.start.date)).size,db.size);console.log('calendar sync',c0,db.size); }
+  await B.click('[data-act=settings]'); await all(B);await B.click('[data-act=srcon][data-id=argiro]');await B.click('[data-act=close]');
+ await A.click('[data-act=settings]'); await all(A);await A.waitForFunction(()=>document.querySelectorAll('.src').length===3); await A.waitForTimeout(700); await A.click('[data-act=close]');await A.click('[data-act=settings]'); await all(A);
  assert.equal(await A.getAttribute('[data-act=srcon][data-id=argiro]','aria-checked'),'false'); assert.equal(await A.getAttribute('[data-act=srcon][data-id=akis]','aria-checked'),'true'); console.log('sources sync');
  // βάση με παλιά αρχικά δεδομένα: παίρνει τα links χωρίς να πειράξει δικές τους αλλαγές
  const D='http://127.0.0.1:8080/v1/projects/demo-cooking/databases/(default)/documents/homes/home/',adm=(path,fields)=>fetch(D+path+'?'+Object.keys(fields).map(k=>'updateMask.fieldPaths='+k).join('&'),{method:'PATCH',headers:{Authorization:'Bearer owner','Content-Type':'application/json'},body:JSON.stringify({fields})}).then(r=>assert(r.ok)),get=async path=>(await(await fetch(D+path,{headers:{Authorization:'Bearer owner'}})).json()).fields;
@@ -59,7 +62,7 @@ const URL0=`http://localhost:${process.env.PORT||8123}/`, S=__dirname+'/shots/';
  for(let i=0;i<40&&(await get('settings/main')).seed.integerValue!=='4';i++)await A.waitForTimeout(100);
  const k=await get('meals/kokkinisto');assert.match(k.url.stringValue,/^https:/);assert.equal(k.note.stringValue,'δικό μας');assert.equal((await get('meals/cacio')),undefined);console.log('upgrade ok');
  // επαναφορά αντιγράφου: ό,τι μπήκε μετά φεύγει και από τα δύο κινητά, το κλειδί AI μένει
- await adm('settings/main',{aiKey:{stringValue:'SECRET'}});await B.waitForTimeout(400);await B.click('[data-act=settings]');const [dl]=await Promise.all([B.waitForEvent('download'),B.click('[data-act=backup]')]);const bk=fs.readFileSync(await dl.path(),'utf8');assert(!bk.includes('SECRET'));await B.click('[data-act=close]');
+ await adm('settings/main',{aiKey:{stringValue:'SECRET'}});await B.waitForTimeout(400);await B.click('[data-act=settings]'); await all(B);const [dl]=await Promise.all([B.waitForEvent('download'),B.click('[data-act=backup]')]);const bk=fs.readFileSync(await dl.path(),'utf8');assert(!bk.includes('SECRET'));await B.click('[data-act=close]');
  await A.click('[data-tab=list]');await A.fill('#extra','μετά το αντίγραφο');await A.click('.add button');await B.click('[data-tab=list]');await B.getByText('μετά το αντίγραφο').waitFor();
  await B.setInputFiles('[data-file=restore]',{name:'b.json',mimeType:'application/json',buffer:Buffer.from(bk)});await B.click('[data-act=restore]');await A.waitForFunction(()=>!document.body.innerText.includes('μετά το αντίγραφο'));assert.equal((await get('settings/main')).aiKey.stringValue,'SECRET');
  await B.click('[data-act=undo]');await A.getByText('μετά το αντίγραφο').waitFor();console.log('restore syncs');

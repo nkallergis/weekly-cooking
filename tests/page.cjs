@@ -3,6 +3,8 @@ const { chromium, devices } = require('playwright'), assert = require('assert');
 // opts: ό,τι αλλάζει στο κινητό, π.χ. { locale: 'en-US' }
 // Κρατά μια ψεύτικη απάντηση μέχρι να ελέγξουμε την οθόνη αναμονής: const g = gate(); … await g.wait (στο route) … g.go()
 exports.gate = () => { const g = {}; g.wait = new Promise(r => { g.go = r; }); return g; };
+// Ανοίγει όλες τις ενότητες των Ρυθμίσεων.
+exports.all = p => p.evaluate(() => { for (const x of document.querySelectorAll('.set')) x.open = true; });
 exports.open = async (name, test, opts = {}) => {
   const b = await chromium.launch(); let page;
   try {

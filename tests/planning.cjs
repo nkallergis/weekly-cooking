@@ -6,7 +6,7 @@ open('planning', async ({ p, st, shot }) => {
   // μερίδες: μόνο εκείνη τη μέρα, και μένουν όταν αλλάζει το φαγητό
   await open(3); await p.click('[data-act=dpor][data-d="1"]'); await p.click('[data-act=dpor][data-d="1"]'); assert.equal((await days())[3].portions, 4); await p.waitForTimeout(250); await shot('p1');
   // αναζήτηση μέσα στη μέρα, σε όλες τις κατηγορίες
-  await p.fill('[data-find]', 'καρμπον'); assert.equal(await p.locator('#dfound .pick').count(), 1); assert(await p.locator('#dcat').isHidden()); await p.click('#dfound .pick');
+  await p.click('[data-act=change]'); await p.fill('[data-find]', 'καρμπον'); assert.equal(await p.locator('#dfound .pick').count(), 1); assert(await p.locator('#dcat').isHidden()); await p.click('#dfound .pick');
   let d = await days(); assert.equal(d[3].meal, 'carbonara'); assert.equal(d[3].portions, 4); await p.getByText('Ζυμαρικά, 4 μερίδες').waitFor();
   // μετακίνηση = ανταλλαγή· οι μερίδες μένουν στη μέρα
   const a = d; await open(3); await p.click('[data-act=move]'); await p.waitForTimeout(250); await shot('p2'); await p.click(`[data-act=moveto][data-w="${w}"][data-i="4"]`);

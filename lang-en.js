@@ -32,9 +32,9 @@ export default {
   'Δεν υπάρχει κάτι να προτείνω για τις κενές μέρες.': 'I have nothing to suggest for the empty days.', 'Δεν υπάρχει άλλο φαγητό σε αυτή την κατηγορία.': 'There are no other meals in this category.',
 
   // Μέρα
-  'Μαγείρεψέ το': 'Cook it', 'Φτιάξε το': 'Make it', 'Άνοιξε τη συνταγή': 'Open the recipe', 'Άνοιξε τη συνταγή: {name}': 'Open the recipe: {name}', 'Δεν θέλω αυτό, δείξε παρόμοια': 'Not this one, show similar',
+  'Μαγείρεψέ το': 'Cook it', 'Φτιάξε το': 'Make it', 'Άνοιξε τη συνταγή': 'Open the recipe', 'Άνοιξε τη συνταγή: {name}': 'Open the recipe: {name}', 
   'Μερίδες αυτή τη μέρα': 'Servings this day', 'Μετακίνηση σε άλλη μέρα': 'Move to another day', 'Μετακίνηση': 'Move', 'Αν η μέρα έχει ήδη κάτι, αλλάζουν θέση.': 'If that day already has something, they swap places.',
-  'Ή κάτι άλλο': 'Or something else', 'Κάτι άλλο': 'Something else', 'Περίσσευμα από το μαγειρευτό': 'Leftovers from the batch cook', 'π.χ. Έξω με φίλους': 'e.g. Out with friends', 'Άδειασε τη μέρα': 'Clear the day', 'Η μέρα άδειασε': 'Day cleared',
+  'Κάτι άλλο': 'Something else', 'π.χ. Έξω με φίλους': 'e.g. Out with friends', 'Άδειασε τη μέρα': 'Clear the day', 'Η μέρα άδειασε': 'Day cleared',
   'Όχι ξανά': 'Not again', 'Τελευταία φορά {date}': 'Last time {date}', 'Όχι πρόσφατα': 'Not recently', 'Χωρίς γλυκό': 'No dessert', 'Αφαιρέθηκε το γλυκό': 'Dessert removed', 'Πρόσθεσε γλυκά από τα Φαγητά.': 'Add desserts from Meals.',
   'Θέλεις να μπει στο πρόγραμμα;': 'Add it to the plan?', 'Όχι τώρα': 'Not now', 'Μπήκε: {what}': 'Added: {what}', 'Πήγε: {what}': 'Moved to: {what}', 'γλυκό {date}': 'dessert {date}',
 
@@ -46,9 +46,9 @@ export default {
   'Σβήστηκε 1 είδος': '1 item cleared', 'Σβήστηκαν {n} είδη': '{n} items cleared', 'Μπήκαν {n} είδη': '{n} items added', 'Δεν λείπει τίποτα.': 'Nothing left to buy.', 'Αντιγράφηκε': 'Copied', 'Η κοινοποίηση απέτυχε.': 'Sharing failed.',
 
   // Φαγητά
-  'Φαγητά': 'Meals', '{n} στη συλλογή σας': '{n} in your collection', 'Νέο φαγητό': 'New meal', 'Νέα συνταγή': 'New recipe', 'Κανένα ακόμα': 'None yet', 'Χωρίς συνταγή': 'No recipe', 'Αγαπημένο': 'Favourite', 'Κανονικό': 'Normal',
+  'Φαγητά': 'Meals', '{n} στη συλλογή σας': '{n} in your collection', 'Νέο φαγητό': 'New meal', 'Νέα συνταγή': 'New recipe', 'Κανένα ακόμα': 'None yet', 'Αγαπημένο': 'Favourite', 'Κανονικό': 'Normal',
   'Αναζήτηση με όνομα ή υλικό': 'Search by name or ingredient', 'Ψάξε όνομα ή υλικό': 'Search name or ingredient', 'Δεν βρέθηκε κάτι με αυτά τα λόγια.': 'Nothing matches that search.',
-  'Link συνταγής': 'Recipe link', 'Ή επικόλλησε link συνταγής': 'Or paste a recipe link', 'Διάβασε': 'Read', 'Από φωτογραφία ή screenshot': 'From a photo or screenshot',
+  'Link συνταγής': 'Recipe link', 'Διάβασε': 'Read', 'Από φωτογραφία ή screenshot': 'From a photo or screenshot',
   'Όνομα': 'Name', 'Κατηγορία': 'Category', 'Πόσο σας αρέσει;': 'How much do you like it?', 'Σημείωση': 'Note', 'Βρες την στο {site}': 'Find it on {site}', 'Διάβασε με AI ό,τι λείπει': 'Read what’s missing with AI',
   'Υλικό': 'Ingredient', 'Υλικά': 'Ingredients', 'Αφαίρεση υλικού': 'Remove ingredient', 'Ποσότητα': 'Quantity', 'Μονάδα': 'Unit', 'Τμήμα': 'Aisle', 'Πρόσθεσε υλικό': 'Add ingredient',
   'Υλικά για όλη τη δόση': 'Ingredients for the whole batch', 'Υλικά για 2 μερίδες': 'Ingredients for 2 servings', 'Επικόλληση υλικών από συνταγή': 'Paste ingredients from a recipe', 'Υλικά, ένα σε κάθε γραμμή': 'Ingredients, one per line',
@@ -123,4 +123,19 @@ export default {
   'Έχει ήδη πρόσβαση.': 'This person already has access.',
   'Δεν έγινε. Ίσως ανήκει ήδη σε άλλο σπίτι.': 'That didn’t work. This person may already belong to another home.',
   'Έτοιμο. Μένει να ανοίξει την εφαρμογή και να συνδεθεί με το {email}.': 'Done. Ask them to open the app and sign in with {email}.',
+  // Νέα εμφάνιση
+  'Σήμερα, {day}': 'Today, {day}',
+  'Τι θα φάμε σήμερα;': 'What’s for dinner today?',
+  'Μέρες που πέρασαν ({n})': 'Past days ({n})',
+  'Διάλεξε άλλο φαγητό': 'Choose another meal',
+  'Δείξε παρόμοια': 'Show similar meals',
+  'Διάλεξε άλλο γλυκό': 'Choose another dessert',
+  'Όλα': 'All',
+  'Επικόλλησε link συνταγής': 'Paste a recipe link',
+  'Γράψε το μόνος σου': 'Type it in yourself',
+  'Μαγειρεύουμε': 'Now cooking',
+  'Χωρίς κλειδί': 'No key',
+  'Στο ημερολόγιο θα φαίνεται: {title}': 'In the calendar: {title}',
+  'Λέξη πριν από κάθε γεύμα': 'Text before each meal', 'Χωρίς': 'None',
+  'Αποθηκεύτηκε. Πάτησε «Ενημέρωσε το ημερολόγιο» για να αλλάξουν οι τίτλοι.': 'Saved. Tap “Update the calendar” to change the titles.',
 };

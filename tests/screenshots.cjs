@@ -6,6 +6,7 @@ const setup = async p => {
   await p.locator('.day').first().waitFor();
   for (const [i, id] of PLAN.entries()) if (id) {
     await p.locator('[data-act=day]').nth(i).click();
+    if (await p.locator('#sheet [data-act=change]').count()) await p.click('#sheet [data-act=change]');
     if (!await p.locator(`[data-act=pick][data-id=${id}]`).count()) for (const c of await p.locator('[data-act=daycat]').evaluateAll(b => b.map(x => x.dataset.c))) { await act(p, 'daycat', `[data-c="${c}"]`); if (await p.locator(`[data-act=pick][data-id=${id}]`).count()) break; }
     await act(p, 'pick', `[data-id=${id}]`);
   }
@@ -17,10 +18,10 @@ const opts = { locale: 'en-GB', deviceScaleFactor: 2, viewport: { width: 390, he
 require('fs').mkdirSync(path.join(__dirname, '../docs/screenshots'), { recursive: true });
 (async () => {
   await Promise.all([open('screenshots light', async ({ p }) => {
-    await setup(p); await save(p, 'week');
+    await setup(p); await p.evaluate(() => scrollTo(0, 0)); await save(p, 'week');
     await p.locator('[data-act=day]').nth(3).click(); await save(p, 'day'); await act(p, 'alt'); await p.waitForTimeout(300); await save(p, 'similar'); await act(p, 'close');
     await tab(p, 'list'); for (const i of [0, 1, 4]) await p.locator('[data-act=check]').nth(i).click(); await save(p, 'shopping');
     await tab(p, 'meals'); await act(p, 'meal', '[data-id=fakes]'); await p.fill('[name=steps]', 'Σοτάρισε το κρεμμύδι και το σκόρδο.\nΠρόσθεσε τις φακές, το καρότο και νερό.\nΣιγόβρασε μέχρι να μαλακώσουν.\nΣέρβιρε με ξίδι.'); await act(p, 'savecook'); await p.waitForTimeout(200);
-    for (const i of [0, 1]) await p.locator('#sheet [data-act=tick]').nth(i).click(); await p.evaluate(() => { document.querySelector('#sheet').scrollTop = 330; }); await save(p, 'cooking');
+    for (const i of [0, 1]) await p.locator('#sheet [data-act=tick]').nth(i).click(); await p.evaluate(() => { document.querySelector('#sheet').scrollTop = 0; }); await save(p, 'cooking');
   }, opts), open('screenshots dark', async ({ p }) => { await setup(p); await tab(p, 'meals'); await save(p, 'meals-dark'); }, { ...opts, colorScheme: 'dark' })]);
 })();

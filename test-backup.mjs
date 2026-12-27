@@ -5,7 +5,7 @@ const meal = { id: 'a', name: 'Φακές', cat: 'legumes', note: 'ν', url: 'ht
 const state = { meals: { a: meal }, extras: { e: { name: 'γάλα', done: true, at: 5 } },
   weeks: { '2026-12-26': { days: { 0: { kind: 'meal', meal: 'a', text: 'Φακές', portions: 4 }, 1: { kind: 'left', meal: null, text: '', portions: null } }, checked: { 'φακεσ|γρ': 400, 'δαφνη|': 0, 'x|': false }, need: { δαφνη: true }, sweet: '', calId: 'c', cal: '["c"]' } },
   sources: { s: { id: 's', name: 'S', domain: 'a.gr', on: false, at: 3, recipes: [{ t: 'τ', u: 'https://a.gr/1', c: 'wok' }] } },
-  settings: { main: { portions: 3, seed: 3, aiKey: 'AIzaSECRET', staples: { λαδι: 'λάδι', x: false }, template: ['batch', 'mix', 'left', 'legumes', 'pasta', 'eggs', 'none'], cal: { id: 'c', name: 'Κ' } } } };
+  settings: { main: { portions: 3, seed: 3, aiKey: 'AIzaSECRET', staples: { λαδι: 'λάδι', x: false }, template: ['batch', 'mix', 'left', 'legumes', 'pasta', 'eggs', 'none'], cal: { id: 'c', name: 'Κ' }, calPrefix: '' } } };
 // γύρος: ίδια δεδομένα, χωρίς το κλειδί, και η κατάσταση δεν πειράζεται
 const file = makeBackup(state); assert(!/aiKey|SECRET/.test(file)); assert.equal(state.settings.main.aiKey, 'AIzaSECRET');
 const { aiKey, ...main } = state.settings.main, r = readBackup(file); assert.deepEqual(r.data, { ...state, settings: { main } }); assert.equal(r.lost, 0); assert(!isNaN(r.at));

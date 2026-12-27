@@ -1,10 +1,10 @@
 // Ξεχωριστά σπίτια και προσκλήσεις, στον εξομοιωτή Firebase. Τρέχει μετά το sync: το πρώτο σπίτι έχει ήδη δεδομένα.
-const { chromium, devices } = require('playwright'), assert = require('assert');
+const { chromium, devices } = require('playwright'), { all } = require('./page.cjs'), assert = require('assert');
 const U = `http://localhost:${process.env.PORT || 8123}/`, errs = [];
 (async () => {
   const b = await chromium.launch();
   const mk = async (who, o = {}) => { const c = await b.newContext({ ...devices['Pixel 7'], defaultBrowserType: undefined, locale: 'el-GR', ...o }), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); p.setDefaultTimeout(8000); await p.goto(`${U}?emu=${who}@example.com`); await p.click('[data-act=login]'); return p; };
-  const shot = (p, n) => p.screenshot({ path: `${__dirname}/shots/${n}.png` }), cfg = p => p.click('[data-act=settings]'), shut = p => p.click('#sheet [data-act=close]');
+  const shot = (p, n) => p.screenshot({ path: `${__dirname}/shots/${n}.png` }), cfg = async p => { await p.click('[data-act=settings]'); await all(p); }, shut = p => p.click('#sheet [data-act=close]');
   const invite = async (p, k, who) => { await p.fill(`[data-form=invite][data-k=${k}] input`, who); await p.click(`[data-form=invite][data-k=${k}] button`); };
   const names = p => p.locator('[data-act=day] .name').allTextContents(), full = p => p.waitForFunction(() => document.querySelectorAll('[data-act=day]').length === 7 && !document.querySelector('[data-act=day] .unset'));
   const [A, B, X] = await Promise.all([mk('a'), mk('b', { locale: 'en-GB', colorScheme: 'dark' }), mk('x')]);

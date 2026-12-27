@@ -82,17 +82,17 @@ function dayInfo(i) {
   else { name = `<span class="unset">${t('Διάλεξε φαγητό')}</span>`; sub = tpl === 'left' ? t('Περίσσευμα') : CATS[tpl] ? t(CATS[tpl]) : (tpl === 'mix' ? MIX() : t('Ελεύθερη μέρα')); kind = 'free'; swap = !!CATS[tpl] || tpl === 'mix'; }
   if (warn) sub += ', ' + warn;
   if (own && (d.kind === 'meal' || d.kind === 'left')) sub += ', ' + tn(own, '1 μερίδα', '{n} μερίδες');
-  return { d, name, sub, kind, m, swap, date: L.addDays(weekId, i) };
+  return { d, name, sub, kind, m, swap, more: !!(warn || own || d?.kind === 'left' || (d?.kind === 'meal' && !m)), date: L.addDays(weekId, i) };
 }
 const swapBtn = i => `<button class="icon" data-act="swap" data-i="${i}" aria-label="${t('Άλλη πρόταση για {day}', { day: DAYS()[i] })}">${I.swap}</button>`;
 function dayRow(i) {
   const x = dayInfo(i);
-  return `<div class="day${x.d?.kind ? '' : ' none'}"><button class="open" data-act="day" data-i="${i}">${tile(x.kind, x.m)}<span class="txt"><span class="date">${DAYS()[i]} ${L.fromIso(x.date).getDate()}</span><span class="name">${x.name}</span><span class="cat">${x.sub}</span></span></button>${x.swap ? swapBtn(i) : ''}</div>`;
+  return `<div class="day${x.d?.kind ? '' : ' none'}${x.more ? ' info' : ''}"><button class="open" data-act="day" data-i="${i}">${tile(x.kind, x.m)}<span class="txt"><span class="date">${DAYS()[i]} ${L.fromIso(x.date).getDate()}</span><span class="name">${x.name}</span><span class="cat">${x.sub}</span></span></button>${x.swap ? swapBtn(i) : ''}</div>`;
 }
 function hero(i) {
   const x = dayInfo(i), on = !!x.d?.kind, cook = x.d?.kind === 'meal' && canCook(x.m);
   return `<div class="day today" style="${tone(x.kind)}"><button class="open" data-act="day" data-i="${i}"><span class="date">${t('Σήμερα, {day}', { day: DAYS()[i] })}</span>${art(x.kind, x.m)}<span class="txt"><span class="name">${on ? x.name : `<span class="unset">${t('Τι θα φάμε σήμερα;')}</span>`}</span><span class="cat">${x.sub}</span></span></button>
-    <div class="do">${cook ? `<button class="strong" data-act="cook" data-i="${i}" data-id="${esc(x.d.meal)}">${t('Μαγείρεψέ το')}</button>` : on ? '' : `<button class="strong" data-act="day" data-i="${i}">${t('Διάλεξε φαγητό')}</button>`}${x.swap ? swapBtn(i) : ''}</div></div>`;
+    <div class="do">${cook ? `<button class="strong" data-act="cook" data-i="${i}" data-id="${esc(x.d.meal)}">${t('Μαγείρεψέ το')}</button>` : on ? '' : `<button class="strong" data-act="change" data-i="${i}">${t('Διάλεξε φαγητό')}</button>`}${x.swap ? swapBtn(i) : ''}</div></div>`;
 }
 let pastOpen = false;
 function renderWeek() {
@@ -107,7 +107,9 @@ function renderWeek() {
 
 /* ---------- Google Calendar ---------- */
 let calToken = null, calBusy = false;
-const calEvents = () => C.weekEvents({ week: week(), weekId, meals: state.meals });
+const calPrefix = () => settings().calPrefix ?? C.PREFIX;
+const calPreview = p => t('Στο ημερολόγιο θα φαίνεται: {title}', { title: esc(`${p} ${Object.values(state.meals)[0]?.name || t('Φαγητά')}`.trim()) });
+const calEvents = () => C.weekEvents({ week: week(), weekId, meals: state.meals, prefix: calPrefix() });
 function calButton() {
   const ev = calEvents(), sent = week()?.cal;
   if (!synced || (!ev.length && !sent)) return '';
@@ -397,7 +399,7 @@ function altSheet(i) {
     + srcs.map(s => `<h2>${esc(s.name)}</h2><div class="rows">${A.similarFrom(s, meal).map(r => row(r.t, `data-src="${esc(s.id)}" data-u="${esc(r.u)}"`, r.u)).join('')}<a class="pick more" href="${esc(A.searchUrl(s, meal))}" target="_blank" rel="noopener noreferrer">${link}${t('Ψάξε στο {site}', { site: esc(s.domain) })}</a></div>`).join('')
     + (srcs.length ? '' : `<p class="empty">${t('Καμία ενεργή πηγή. Ενεργοποίησε κάποια από τις Ρυθμίσεις.')}</p>`)
     + `<h2>${t('Βρήκες κάτι άλλο;')}</h2><form data-form="found" data-i="${i}"><label>${t('Όνομα')}<input name="name" required autocomplete="off"></label><label>Link<input name="url" type="url" inputmode="url" placeholder="https://" required autocomplete="off"></label><button class="primary">${t('Βάλε το στο πρόγραμμα')}</button></form>
-    <button class="plain" data-act="settings" style="margin-top:8px">${t('Διαχείριση πηγών')}</button>`);
+    <button class="plain" data-act="sources" style="margin-top:8px">${t('Διαχείριση πηγών')}</button>`);
 }
 // Νέο φαγητό από link: μπαίνει στη συλλογή και στη θέση του παλιού, και ζητάμε τα υλικά του.
 function useFound(i, name, url, cat) {
@@ -446,7 +448,8 @@ function settingsSheet() {
     <form class="add" data-form="source" style="margin-top:10px"><input name="site" aria-label="${t('Διεύθυνση νέας πηγής')}" placeholder="${t('π.χ. cookpad.com')}" inputmode="url" autocapitalize="off" autocomplete="off"><button class="primary">${t('Πρόσθεσε')}</button></form>
     `) + sec('ai', I.spark, t('Ανάγνωση συνταγών με AI'), s.aiKey ? t('Αποθηκευμένο ✓') : t('Χωρίς κλειδί'), `<p class="soft" style="margin-bottom:8px">${t('Διαβάζει τα υλικά όταν κοινοποιείς μια συνταγή. Θέλει ένα δωρεάν κλειδί από το {link}.', { link: '<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>' })}</p>
     <form class="add" data-form="aikey"><input name="key" type="password" aria-label="${t('Κλειδί AI')}" placeholder="${s.aiKey ? t('Αποθηκευμένο ✓') : t('Επικόλλησε το κλειδί')}" autocomplete="off"><button class="primary">${t('Βάλε')}</button></form>
-    `) + (synced ? sec('cal', I.week, 'Google Calendar', esc(settings().cal?.name || ''), `<div class="rows"><button class="pick" data-act="calset"><b>${settings().cal ? esc(settings().cal.name) : t('Διάλεξε ημερολόγιο')}</b><span class="soft">${settings().cal ? t('Πάτησε για να το αλλάξεις') : t('Για να στέλνεις εκεί την εβδομάδα')}</span></button></div>`) : '') + sec('bak', I.save, t('Αντίγραφο ασφαλείας'), '', `<p class="soft">${t('Όλα τα δεδομένα σας σε ένα αρχείο, χωρίς το κλειδί AI.')}</p>
+    `) + (synced ? sec('cal', I.week, 'Google Calendar', esc(settings().cal?.name || ''), `<div class="rows"><button class="pick" data-act="calset"><b>${settings().cal ? esc(settings().cal.name) : t('Διάλεξε ημερολόγιο')}</b><span class="soft">${settings().cal ? t('Πάτησε για να το αλλάξεις') : t('Για να στέλνεις εκεί την εβδομάδα')}</span></button></div>
+    <form data-form="calprefix"><label>${t('Λέξη πριν από κάθε γεύμα')}</label><div class="add"><input name="prefix" maxlength="30" aria-label="${t('Λέξη πριν από κάθε γεύμα')}" placeholder="${t('Χωρίς')}" value="${esc(calPrefix())}" autocomplete="off"><button class="primary">${t('Βάλε')}</button></div><p class="soft" id="calprev">${calPreview(calPrefix())}</p></form>`) : '') + sec('bak', I.save, t('Αντίγραφο ασφαλείας'), '', `<p class="soft">${t('Όλα τα δεδομένα σας σε ένα αρχείο, χωρίς το κλειδί AI.')}</p>
     <button class="plain" data-act="backup">${t('Κατέβασε αντίγραφο')}</button><button class="plain" data-act="choose" data-k="restore">${t('Επαναφορά από αρχείο')}</button>
     `) + (synced && house.invites ? sec('home', I.house, t('Το σπίτι σας'), esc(house.email), houseHtml()) : '') + `<p class="soft" style="margin:18px 0 4px">${synced ? t('Το πρόγραμμα είναι κοινό για όλο το σπίτι.') : t('Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Ο συγχρονισμός ενεργοποιείται με το Firebase.')}</p>
     <p class="soft">${t('Έκδοση {v}', { v: VERSION })}${android ? `, Android app ${android}` : ''}</p>
@@ -468,6 +471,7 @@ const acts = {
   prev() { weekId = L.addDays(weekId, -7); render(); },
   next() { weekId = L.addDays(weekId, 7); render(); },
   settings: settingsSheet,
+  sources() { setOpen.add('src'); settingsSheet(); },
   close() { sheet.close(); },
   fill() {
     const days = L.fillWeek({ week: week(), template: settings().template, meals: state.meals, weeks: state.weeks, weekId });
@@ -717,6 +721,11 @@ const forms = {
   aikey(f) {
     const v = f.elements.key.value.trim(); if (v && !/^[\w.-]{20,200}$/.test(v)) return toast(t('Αυτό δεν μοιάζει με κλειδί. Αντίγραψέ το ολόκληρο.'));
     store.set('settings', 'main', { aiKey: v }); f.reset(); f.elements.key.placeholder = v ? t('Αποθηκευμένο ✓') : t('Επικόλλησε το κλειδί'); toast(v ? t('Το κλειδί αποθηκεύτηκε.') : t('Το κλειδί αφαιρέθηκε.'));
+  },
+  calprefix(f) {
+    const v = C.cleanPrefix(f.elements.prefix.value); store.set('settings', 'main', { calPrefix: v });
+    f.elements.prefix.value = v; f.elements.prefix.blur(); $('#calprev').innerHTML = calPreview(v);
+    toast(week()?.cal ? t('Αποθηκεύτηκε. Πάτησε «Ενημέρωσε το ημερολόγιο» για να αλλάξουν οι τίτλοι.') : t('Αποθηκεύτηκε'), 6000);
   },
   source(f) {
     const domain = A.toDomain(f.elements.site.value);

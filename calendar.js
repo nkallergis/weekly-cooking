@@ -3,7 +3,10 @@
 import { addDays, leftoverSource, safeUrl } from './logic.js';
 import { locale } from './lang.js';
 
-export function weekEvents({ week, weekId, meals }) {
+// Μπαίνει μπροστά από κάθε τίτλο. Κενό = τίποτα.
+export const PREFIX = 'Food:';
+export const cleanPrefix = s => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 30);
+export function weekEvents({ week, weekId, meals, prefix = '' }) {
   const out = [];
   for (let i = 0; i < 7; i++) {
     const d = week?.days?.[i]; if (!d?.kind) continue;
@@ -12,7 +15,7 @@ export function weekEvents({ week, weekId, meals }) {
       const src = week.days[leftoverSource(week, i, meals)];
       name = src ? `${meals[src.meal]?.name || src.text} (περίσσευμα)` : 'Περίσσευμα';
     } else { const m = meals[d.meal]; name = m?.name || d.text; url = safeUrl(m?.url) || ''; }
-    if (name) out.push({ day: addDays(weekId, i), name, url });
+    if (name) out.push({ day: addDays(weekId, i), name: prefix ? `${prefix} ${name}` : name, url });
   }
   return out;
 }
