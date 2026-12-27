@@ -22,7 +22,7 @@ check)
       [ "$(printf '%s\n' "${prev#v}" "$VERSION" | sort -V | tail -n 1)" = "$VERSION" ] || fail "Το $VERSION είναι μικρότερο από το $prev"
       old=$(git show "$prev:version.js" 2>/dev/null | sed -nE 's/.*APK = ([0-9]+);.*/\1/p'); old=${old:-0}
       [ "$APK" -ge "$old" ] || fail "Το APK στο version.js ($APK) είναι μικρότερο από του $prev ($old)"
-      git diff --quiet "$prev" HEAD -- android || [ "$APK" -gt "$old" ] || fail "Άλλαξε ο φάκελος android/ μετά το $prev: αύξησε το APK στο version.js"
+      git diff --quiet "$prev" HEAD -- android ":!android/gradle*" || [ "$APK" -gt "$old" ] || fail "Άλλαξε ο φάκελος android/ μετά το $prev: αύξησε το APK στο version.js"
     fi
     echo "Νέα έκδοση: v$VERSION (APK $APK)"
   fi

@@ -48,7 +48,7 @@ Only the release job can read them. It never runs for pull requests.
 
 ## Releases
 
-1. In `version.js`, change `VERSION`. If the `android/` folder changed since the last release, also increase `APK` by one: it is the `versionCode`.
+1. In `version.js`, change `VERSION`. If the `android/` folder changed since the last release (the Gradle wrapper doesn't count), also increase `APK` by one: it is the `versionCode`.
 2. Push to `main`.
 
 When the tests pass, `ci/release.sh` builds and signs the APK and publishes a `v<VERSION>` release with `weekly-cooking-v<VERSION>.apk`, its SHA-256 and the list of commits. If that version is already released, nothing happens.
