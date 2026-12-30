@@ -107,7 +107,8 @@ progress{flex:1;height:8px;border:0;border-radius:4px;overflow:hidden;appearance
 progress::-webkit-progress-bar{background:var(--line)}
 progress::-webkit-progress-value{background:var(--accent);border-radius:4px;transition:width .25s}
 progress::-moz-progress-bar{background:var(--accent)}
-.seg{display:flex;background:var(--line);border-radius:16px;padding:4px}
+.ingr{scroll-margin-top:16px}
+.seg{scroll-margin-top:16px;display:flex;background:var(--line);border-radius:16px;padding:4px}
 .seg button{flex:1;border-radius:12px;font-weight:600;font-size:16px;color:var(--soft)}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0003}
 .swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 8px}

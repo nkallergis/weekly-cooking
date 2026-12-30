@@ -72,6 +72,8 @@ Every meal gets its own drawing, based on its category and ingredients. Find a m
 
 **Send to calendar**, below the week, adds the meals to your shared calendar. Only one of you needs to tap it. If the plan changes, tap **Update the calendar**.
 
+Open a meal in the calendar and tap the **Cook it** link: the app opens straight on the ingredients of that day's recipe, with the steps right after. The link belongs to the day, so it always opens the meal that's in the plan now.
+
 Each title starts with "Food:". To change or remove it, go to Settings → **Google Calendar** → **Text before each meal**.
 
 The first time, Google says it hasn't verified the app. This is expected for a small private app: tap **Advanced**, continue to the app, and tick every box.

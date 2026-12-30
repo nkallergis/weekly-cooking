@@ -6,21 +6,25 @@ import { locale } from './lang.js';
 // Μπαίνει μπροστά από κάθε τίτλο. Κενό = τίποτα.
 export const PREFIX = 'Food:';
 export const cleanPrefix = s => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 30);
-export function weekEvents({ week, weekId, meals, prefix = '' }) {
+// Το link δείχνει στη μέρα, όχι στο φαγητό: αν αλλάξει το πρόγραμμα, ανοίγει το καινούργιο. app = η διεύθυνση της εφαρμογής.
+export function weekEvents({ week, weekId, meals, prefix = '', app = '' }) {
   const out = [];
   for (let i = 0; i < 7; i++) {
     const d = week?.days?.[i]; if (!d?.kind) continue;
-    let name = '', url = '';
+    let name = '', url = '', cook = '';
+    const day = addDays(weekId, i);
     if (d.kind === 'left') {
       const src = week.days[leftoverSource(week, i, meals)];
       name = src ? `${meals[src.meal]?.name || src.text} (περίσσευμα)` : 'Περίσσευμα';
-    } else { const m = meals[d.meal]; name = m?.name || d.text; url = safeUrl(m?.url) || ''; }
-    if (name) out.push({ day: addDays(weekId, i), name: prefix ? `${prefix} ${name}` : name, url });
+    } else { const m = meals[d.meal]; name = m?.name || d.text; url = safeUrl(m?.url) || ''; if (m && app) cook = `${app}?cook=${day}`; }
+    if (name) out.push({ day, name: prefix ? `${prefix} ${name}` : name, url, cook });
   }
   return out;
 }
 // Αλλάζει όποτε αυτό που θα στέλναμε διαφέρει από αυτό που στάλθηκε.
-export const signature = (calId, events) => JSON.stringify([calId, ...events.map(e => [e.day, e.name, e.url])]);
+export const signature = (calId, events) => JSON.stringify([calId, ...events.map(e => [e.day, e.name, e.url, e.cook])]);
+// Απλό κείμενο: κάθε εφαρμογή ημερολογίου κάνει μόνη της τα links πατήσιμα. Δίγλωσσο, γιατί το διαβάζει όλο το σπίτι.
+export const details = e => [e.cook && `🍳 Μαγείρεψέ το / Cook it:\n${e.cook}`, e.url && `Συνταγή / Recipe:\n${e.url}`].filter(Boolean).join('\n\n');
 
 export function calendarApi(token, fetchFn = (...a) => fetch(...a)) {
   return async (method, path, body) => {
@@ -58,9 +62,10 @@ export async function syncWeek(api, calId, weekId, events) {
     const day = e.extendedProperties?.private?.titromeDay;
     if (!day || left.has(day)) await remove(e); else left.set(day, e);
   }
-  for (const { day, name, url } of events) {
+  for (const x of events) {
+    const { day, name } = x;
     const e = left.get(day); left.delete(day);
-    const description = url, dates = { start: { date: day }, end: { date: addDays(day, 1) } };
+    const description = details(x), dates = { start: { date: day }, end: { date: addDays(day, 1) } };
     if (!e) {
       await api('POST', `${base}?sendUpdates=none`, { summary: name, description, ...dates, transparency: 'transparent',
         reminders: { useDefault: false, overrides: [] }, extendedProperties: { private: { titrome: weekId, titromeDay: day } } });

@@ -174,7 +174,7 @@ Fields whose names don't explain them:
 
 In the keys, an ingredient is its name without accents and with singular and plural merged (`canon` in `logic.js`), so "λεμόνι" and "λεμόνια" are one. Ticks saved in the older form, with the name as typed, still work.
 
-Each meal in the calendar has a hidden `titrome` tag. The app only changes or deletes events with that tag.
+Each meal in the calendar has a hidden `titrome` tag. The app only changes or deletes events with that tag. The link in its description is `?cook=` and the date; the Android app opens it because it is verified for this address (`assetlinks.json`).
 
 ## Tests
 
@@ -203,6 +203,7 @@ They also run on every push and pull request. If a test fails there, its picture
 | `look` | Themes, colours, contrast, small screens |
 | `lang` | Language choice, every screen in English, Greek values in the database |
 | `home` | Today first, past days, drawings, category filter, settings sections |
+| `callink` | Opening a day's recipe, at its ingredients, from its calendar link |
 | `today`, `fridge`, `timer`, `steps`, `swipe`, `discover` | Today's alternatives, finding meals by ingredients, cooking timers, cooking step by step, swiping between weeks and clearing one, discovering recipes and reading many links |
 | `sync` | Two phones, offline, access, calendar, upgrading an old database, restore. Also runs `rules` and `homes`: access rules, invitations, separate homes |
 | `test`, `test-alt`, `test-cal`, `test-ai`, `test-backup`, `test-lang`, `test-fridge`, `test-today`, `test-timer`, `test-discover` | The quick ones, in the root folder |

@@ -135,7 +135,7 @@ function renderWeek() {
 let calToken = null, calBusy = false;
 const calPrefix = () => settings().calPrefix ?? C.PREFIX;
 const calPreview = p => t('Στο ημερολόγιο θα φαίνεται: {title}', { title: esc(`${p} ${Object.values(state.meals)[0]?.name || t('Φαγητά')}`.trim()) });
-const calEvents = () => C.weekEvents({ week: week(), weekId, meals: state.meals, prefix: calPrefix() });
+const calEvents = () => C.weekEvents({ week: week(), weekId, meals: state.meals, prefix: calPrefix(), app: new URL('./', location.href).href });
 function calButton() {
   const ev = calEvents(), sent = week()?.cal;
   if (!synced || (!ev.length && !sent)) return '';
@@ -259,6 +259,7 @@ function render() {
   const n = list().filter(i => !i.done && !i.home).length + Object.values(state.extras).filter(e => !e.done).length;
   $('#count').textContent = n || '';
   work();
+  openDue();
   if (shared && store && state.settings.main) { const s = shared; shared = null; addShared(s); }
 }
 
@@ -279,13 +280,34 @@ if (android && android < APK) fetch(`https://api.github.com/repos/nkallergis/wee
   .then(r => { apkUrl = r?.assets?.find(a => a.name.endsWith('.apk'))?.browser_download_url || ''; if (apkUrl) render(); }).catch(() => {});
 const newApk = () => apkUrl ? `<a class="recipe" href="${esc(apkUrl)}" style="margin-bottom:14px">${t('Νέα έκδοση του Android app: κατέβασέ την')}</a>` : '';
 
+/* ---------- Από το ημερολόγιο: ?cook=2026-12-29 ανοίγει το μαγείρεμα εκείνης της μέρας ---------- */
+const cleanUrl = () => history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).has('emu') ? location.search : ''));
+let due = null;
+function takeCook() {
+  const day = new URLSearchParams(location.search).get('cook'); if (day == null) return;
+  cleanUrl();
+  const d = new Date(day + 'T12:00'); if (!/^\d{4}-\d\d-\d\d$/.test(day) || isNaN(d) || L.iso(d) !== day) return;
+  tab = 'week'; weekId = L.weekOf(d); due = { i: [0, 1, 2, 3, 4, 5, 6].find(i => L.addDays(weekId, i) === day), was: '' }; render();
+}
+// Πρώτα έρχεται ό,τι θυμάται το κινητό και μετά ο server. Αν στο μεταξύ άλλαξε το φαγητό της μέρας, για λίγο το διορθώνουμε, μέχρι το πρώτο άγγιγμα.
+function openDue() {
+  if (!due || !store || !state.settings.main) return;
+  const d = week()?.days?.[due.i], m = state.meals[d?.meal]; if (!d?.kind || (d.kind === 'meal' && !m)) return;
+  const cook = d.kind === 'meal' && canCook(m), now = [cook, d.kind, d.meal, d.text].join('|');
+  if (now === due.was) return;
+  if (!due.was) { const mine = due; setTimeout(() => { if (due === mine) due = null; }, 10e3); }
+  due.was = now;
+  if (cook) { cookSheet(d.meal, L.portionsFor(week(), due.i, state.meals, settings().portions)); if (!guided()) $('.seg, .ingr', sheet)?.scrollIntoView(); } else daySheet(due.i);
+}
+addEventListener('pointerdown', () => { if (['in', 'local'].includes(auth)) due = null; }, true);
+
 /* ---------- Κοινοποίηση συνταγής ---------- */
 // Κρατιέται μέχρι να ολοκληρωθεί η σύνδεση και να φορτώσουν τα δεδομένα.
 let shared = null, reading = 0;
 function takeShare() {
   const s = R.readShare(location.href);
   if (!location.hash.startsWith('#share=') && !s) return;
-  history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).has('emu') ? location.search : ''));
+  cleanUrl();
   if (s && (s.url || s.text || s.images.length)) { shared = s; render(); }
 }
 const AI_ERR = () => ({ key: t('Το κλειδί AI δεν έγινε δεκτό. Έλεγξέ το στις Ρυθμίσεις.'), quota: t('Τελείωσε το δωρεάν όριο του AI για την ώρα. Ξαναπροσπάθησε αργότερα.') });
@@ -1105,5 +1127,5 @@ openStore({
     render();
   },
 }).then(s => { store = s; render(); }).catch(e => { view.innerHTML = `<p class="empty">${t('Η εφαρμογή δεν ξεκίνησε: {why}', { why: esc(e.message) })}</p>`; });
-takeShare(); addEventListener('hashchange', takeShare);
+takeCook(); takeShare(); addEventListener('hashchange', takeShare);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
