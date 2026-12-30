@@ -1,5 +1,5 @@
 // «Ανακάλυψε»: ποιες συνταγές προτείνονται, links μέσα σε κείμενο και η ουρά ανάγνωσης. Χωρίς DOM.
-import { safeUrl } from './logic.js';
+import { addDays, safeUrl } from './logic.js';
 
 // Η ίδια σελίδα γραμμένη αλλιώς (http, www, τελική κάθετος, utm, αποκωδικοποιημένα ελληνικά) έχει το ίδιο κλειδί.
 export function urlKey(url) {
@@ -38,6 +38,16 @@ export function deck(sources, meals, passed = {}, waiting = [], rnd = Math.rando
 export function readQueue(text) {
   let a; try { a = JSON.parse(text); } catch {}
   return (Array.isArray(a) ? a : []).filter(x => x && typeof x.key === 'string' && safeUrl(x.url)).map(x => ({ key: x.key, url: x.url, name: String(x.name || ''), cat: String(x.cat || ''), id: String(x.id || ''), home: String(x.home || ''), tries: x.tries | 0, bad: !!x.bad }));
+}
+// planned = είναι στο πρόγραμμα από σήμερα και μετά. Όσες έχουν ήδη αποτύχει πάνε τελευταίες.
+export function byPlan(list, weeks, today) {
+  const when = {};
+  for (const [w, k] of Object.entries(weeks || {})) {
+    const put = (id, day) => { if (id && day >= today && !(when[id] <= day)) when[id] = day; };
+    for (const [i, d] of Object.entries(k?.days || {})) if (d?.kind === 'meal') put(d.meal, addDays(w, i));
+    put(k?.sweet, addDays(w, 6));
+  }
+  return list.map((x, n) => ({ x: { ...x, planned: !!when[x.id] }, n, at: when[x.id] || '~' })).sort((a, b) => a.x.tries - b.x.tries || (a.at < b.at ? -1 : a.at > b.at ? 1 : a.n - b.n)).map(o => o.x);
 }
 // Τι συμπληρώνει η ανάγνωση σε φαγητό που υπάρχει: μόνο ό,τι λείπει.
 export function missing(m, r, extra = '') {

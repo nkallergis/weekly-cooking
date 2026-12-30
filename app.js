@@ -593,10 +593,15 @@ function enqueue(items) {
   const have = new Set(queue.map(x => x.key)), add = items.map(x => ({ id: '', name: '', cat: '', tries: 0, bad: false, ...x, key: F.urlKey(x.url), home: house.home })).filter(x => !have.has(x.key));
   saveQueue([...queue, ...add]); work(); return add.length;
 }
-function queueRow() {
-  const all = waiting(), bad = all.filter(x => x.bad).length, n = all.length - bad; if (!all.length) return '';
-  const say = !n ? '' : !settings().aiKey || stuck === 'key' ? tn(n, '1 συνταγή περιμένει κλειδί AI', '{n} συνταγές περιμένουν κλειδί AI') : stuck === 'quota' ? tn(n, '1 συνταγή περιμένει: τελείωσε το δωρεάν όριο για την ώρα', '{n} συνταγές περιμένουν: τελείωσε το δωρεάν όριο για την ώρα')
+// Πρώτα όσες είναι στο πρόγραμμα από σήμερα και μετά, με τη σειρά των ημερών. Όποια απέτυχε πάει πίσω, για να μην κρατά τις άλλες.
+const nextUp = () => F.byPlan(waiting().filter(x => !x.bad), state.weeks, L.iso(new Date()));
+function queueSay() {
+  const n = waiting().filter(x => !x.bad).length;
+  return !n ? '' : !settings().aiKey || stuck === 'key' ? tn(n, '1 συνταγή περιμένει κλειδί AI', '{n} συνταγές περιμένουν κλειδί AI') : stuck === 'quota' ? tn(n, '1 συνταγή περιμένει: τελείωσε το δωρεάν όριο για την ώρα', '{n} συνταγές περιμένουν: τελείωσε το δωρεάν όριο για την ώρα')
     : !navigator.onLine || stuck ? tn(n, '1 συνταγή περιμένει να απαντήσει το AI', '{n} συνταγές περιμένουν να απαντήσει το AI') : tn(n, 'Διαβάζω 1 συνταγή', 'Διαβάζω {n} συνταγές');
+}
+function queueRow() {
+  const all = waiting(), bad = all.filter(x => x.bad).length, say = queueSay(); if (!all.length) return '';
   return `<button class="act" data-act="queue">${I.spark}<span>${[say, bad && tn(bad, '1 δεν διαβάστηκε', '{n} δεν διαβάστηκαν')].filter(Boolean).join(' · ')}</span></button>`;
 }
 function drawQueue() {
@@ -604,9 +609,12 @@ function drawQueue() {
   if (sheet.open && sheet.dataset.view === 'queue') $('#qlist').innerHTML = queueList();
 }
 function queueList() {
-  const all = waiting(), row = x => `<div class="q"><span class="t"><b>${esc(state.meals[x.id]?.name || x.name || F.urlName(x.url))}</b><span class="soft">${esc(hostOf(x.url))}</span></span>${x.bad ? `<button data-act="qretry" data-id="${esc(x.key)}">${t('Ξανά')}</button>` : ''}<button class="icon" data-act="qdrop" data-id="${esc(x.key)}" aria-label="${t('Βγάλε από την αναμονή: {name}', { name: esc(x.name || F.urlName(x.url)) })}">${I.x}</button></div>`;
+  const next = nextUp(), bad = waiting().filter(x => x.bad), key = settings().aiKey && stuck !== 'key', row = x => `<div class="q"><span class="t"><b>${esc(state.meals[x.id]?.name || x.name || F.urlName(x.url))}</b><span class="soft">${esc(hostOf(x.url))}</span></span>${x.bad ? `<button data-act="qretry" data-id="${esc(x.key)}">${t('Ξανά')}</button>` : ''}<button class="icon" data-act="qdrop" data-id="${esc(x.key)}" aria-label="${t('Βγάλε από την αναμονή: {name}', { name: esc(x.name || F.urlName(x.url)) })}">${I.x}</button></div>`;
   const part = (h, a, note) => a.length ? `<h2>${h}</h2>${note ? `<p class="soft keep">${note}</p>` : ''}<div class="rows">${a.map(row).join('')}</div>` : '';
-  return part(t('Δεν διαβάστηκαν'), all.filter(x => x.bad), t('Ίσως το link δεν είναι συνταγή ή η σελίδα δεν αφήνει το AI να τη διαβάσει. Όσες έχουν ήδη μπει στα Φαγητά, μένουν εκεί.')) + part(t('Στη σειρά'), all.filter(x => !x.bad)) || `<p class="empty">${t('Διαβάστηκαν όλες.')}</p>`;
+  const say = queueSay(), again = key && navigator.onLine && (bad.length > 1 || stuck);
+  return (say ? `<p class="keep" role="status"><b>${say}</b></p>` : '') + (stuck === 'quota' ? `<p class="soft keep">${t('Ξαναδοκιμάζω μόνος μου όσο είναι ανοιχτή η εφαρμογή. Αν τελείωσε το όριο της ημέρας, συνεχίζω αύριο.')}</p>` : '')
+    + (again ? `<button class="primary quiet" data-act="qagain">${bad.length ? t('Ξανά όλες') : t('Δοκίμασε τώρα')}</button>` : '')
+    + part(t('Δεν διαβάστηκαν'), bad, t('Ίσως το link δεν είναι συνταγή ή η σελίδα δεν αφήνει το AI να τη διαβάσει. Όσες έχουν ήδη μπει στα Φαγητά, μένουν εκεί.')) + part(t('Πρώτα, για το πρόγραμμά σας'), next.filter(x => x.planned)) + part(t('Στη σειρά'), next.filter(x => !x.planned)) || `<p class="empty">${t('Διαβάστηκαν όλες.')}</p>`;
 }
 const queueSheet = () => openSheet(head(t('Συνταγές σε αναμονή'), t('Διαβάζονται όσο η εφαρμογή είναι ανοιχτή σε αυτό το κινητό.')) + `<div id="qlist">${queueList()}</div>`, 'queue');
 const ready = () => store && ['in', 'local'].includes(auth) && state.settings.main && settings().aiKey && navigator.onLine;
@@ -620,7 +628,7 @@ async function work() {
   if (!rest) rest = setTimeout(() => { rest = 0; work(); }, 4000); // λίγος χώρος ανάμεσα, για το όριο ανά λεπτό
 }
 async function readNext() {
-  queue = loadQueue(); const x = waiting().find(x => !x.bad); if (!x) return drawQueue();
+  queue = loadQueue(); const x = nextUp()[0]; if (!x) return drawQueue();
   const change = f => saveQueue(loadQueue().flatMap(y => y.key === x.key ? f(y) : [y])), mine = () => ready() && x.home === house.home;
   const m = state.meals[x.id]; if (m?.ingredients?.length && m.steps) return change(() => []);
   stuck = ''; drawQueue();
@@ -629,7 +637,7 @@ async function readNext() {
     if (e.code === 'key') { stuck = 'key'; return drawQueue(); }
     if (!navigator.onLine) return pause(30e3, 'ai');
     // Το όριο δεν είναι λάθος της συνταγής. Τα υπόλοιπα σφάλματα τη στέλνουν στο τέλος, για να μην κρατά τις άλλες.
-    if (e.code !== 'quota') saveQueue([...loadQueue().filter(y => y.key !== x.key), { ...x, tries: x.tries + 1, bad: x.tries >= 2 }]);
+    if (e.code !== 'quota') saveQueue([...loadQueue().filter(y => y.key !== x.key), { ...x, planned: undefined, tries: x.tries + 1, bad: x.tries >= 2 }]);
     return pause(Math.min(60, 2 * 2 ** rests++) * 60e3, e.code === 'quota' ? 'quota' : 'ai');
   }
   rests = 0;
@@ -808,6 +816,7 @@ const acts = {
   },
   rejudge() { const p = passed(); store.set('settings', 'main', { passed: Object.fromEntries(Object.keys(p).filter(k => p[k]).map(k => [k, false])) }); setTimeout(discoverSheet); },
   qretry({ id }) { saveQueue(queue.map(x => x.key === id ? { ...x, tries: 0, bad: false } : x)); work(); },
+  qagain() { if (stuck !== 'key') stuck = ''; clearTimeout(rest); rest = rests = 0; const h = house.home; saveQueue(loadQueue().map(x => x.bad && x.home === h ? { ...x, tries: 0, bad: false } : x)); work(); },
   qdrop({ id }) { saveQueue(queue.filter(x => x.key !== id)); },
   sweets: sweetSheet,
   sweetpick: sweetPick,

@@ -58,7 +58,7 @@ The week's ingredients appear on their own, grouped by supermarket section. Each
 
 AI fills in the name, category, ingredients and steps. It can make mistakes, so check them before you tap **Save**. You can then pick a day for the meal. If it can't read the page, which is common with Instagram and TikTok, copy the ingredients into **Paste ingredients from a recipe**.
 
-With **Discover** and **Paste many links**, recipes are read one by one while the app is open on that phone, and saved without asking you first, so look over the amounts later. The line in Meals shows how many are left. If you reach the free AI limit, reading continues later.
+With **Discover** and **Paste many links**, recipes are read one by one while the app is open on that phone, and saved without asking you first, so look over the amounts later. Meals in your plan, from today on, are read first. The line in Meals shows how many are left: tap it to see why they're waiting, or to use **Try now** and **Retry all**. If you reach the free AI limit, reading continues later.
 
 **What's in my fridge?** Enter or tap what you want to use up, separated by commas. Meals that use the most of it come first.
 
