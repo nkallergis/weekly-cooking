@@ -301,4 +301,8 @@ export default {
   'Μανιτάρια': 'Mushrooms',
   'Όσπρια': 'Pulses',
   'Καυτερά': 'Spicy food',
+  'Το {ai} δεν διαβάζει αυτό το site': '{ai} can’t read this site',
+  'Το {ai} δεν διαβάζει το {site}, οπότε σταμάτησα να το δοκιμάζω.': '{ai} can’t read {site}, so I’ve stopped trying it.',
+  'Σε παύση': 'Paused',
+  'Το {ai} δεν διαβάζει αυτά τα sites, οπότε δεν τα δοκιμάζω άλλο. Με «Ξανά» δοκιμάζω μία συνταγή, και αν διαβαστεί συνεχίζουν όλες.': '{ai} can’t read these sites, so I’ve stopped trying them. “Retry” tries one recipe, and if it works the rest continue.',
 };

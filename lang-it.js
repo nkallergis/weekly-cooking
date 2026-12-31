@@ -301,4 +301,8 @@ export default {
   'Μανιτάρια': 'Funghi',
   'Όσπρια': 'Legumi',
   'Καυτερά': 'Piccante',
+  'Το {ai} δεν διαβάζει αυτό το site': '{ai} non riesce a leggere questo sito',
+  'Το {ai} δεν διαβάζει το {site}, οπότε σταμάτησα να το δοκιμάζω.': '{ai} non riesce a leggere {site}, quindi ho smesso di provare.',
+  'Σε παύση': 'In pausa',
+  'Το {ai} δεν διαβάζει αυτά τα sites, οπότε δεν τα δοκιμάζω άλλο. Με «Ξανά» δοκιμάζω μία συνταγή, και αν διαβαστεί συνεχίζουν όλες.': '{ai} non riesce a leggere questi siti, quindi ho smesso di provare. «Riprova» prova una ricetta e, se funziona, continuano tutte.',
 };

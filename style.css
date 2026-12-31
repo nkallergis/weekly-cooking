@@ -349,3 +349,4 @@ body{overflow-x:clip}
 .where{margin:0 0 6px}
 .goal{display:flex;align-items:center;gap:14px;margin:0 0 12px}.goal .primary{width:auto;margin:0;padding-inline:20px}
 .soft.keep{margin:10px 0}
+.sw small.warn{color:var(--warn)}

@@ -170,6 +170,7 @@ Fields whose names don't explain them:
 | Field | Values |
 |---|---|
 | `settings/main.intro` | `0` new home that hasn't finished the setup, `1` done. Missing means an older home |
+| `settings/main.sites` | `'<ai> <site>'`: pages that AI couldn't read, or `['ok']` once it reads one. Three pages pause the site |
 | `meals.like` | `1` favourite, `0` normal, `-1` not again. Missing means normal |
 | `meals.steps` | Text, one step per line |
 | `weeks.days.*.portions` | Servings for that day only (0 = Saturday). Empty = the shared setting. They stay with the day when its meal changes or moves |
@@ -214,6 +215,7 @@ They also run on every push and pull request. If a test fails there, its picture
 | `home` | Today first, past days, drawings, category filter, settings sections |
 | `ais` | Choosing an AI, each key sent only to its own company, the test button, running out of credit |
 | `intro` | Setting up a new home, homes without sources, getting cards from another site with AI |
+| `pause` | Pausing a site the AI can't read, and starting again |
 | `callink` | Opening a day's recipe, at its ingredients, from its calendar link |
 | `today`, `fridge`, `timer`, `steps`, `swipe`, `discover` | Today's alternatives, finding meals by ingredients, cooking timers, cooking step by step, swiping between weeks and clearing one, discovering recipes and reading many links |
 | `sync` | Two phones, offline, access, calendar, upgrading an old database, restore. Also runs `rules` and `homes`: access rules, invitations, separate homes |

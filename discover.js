@@ -41,7 +41,7 @@ export function deck(sources, meals, passed = {}, waiting = [], rnd = Math.rando
 // Η ουρά μένει στο κινητό που διάλεξε τις συνταγές, ώστε να μην τις διαβάζουν δύο κινητά. id = φαγητό που υπάρχει ήδη, αλλιώς μόνο link.
 export function readQueue(text) {
   let a; try { a = JSON.parse(text); } catch {}
-  return (Array.isArray(a) ? a : []).filter(x => x && typeof x.key === 'string' && safeUrl(x.url)).map(x => ({ key: x.key, url: x.url, name: String(x.name || ''), cat: String(x.cat || ''), id: String(x.id || ''), home: String(x.home || ''), tries: x.tries | 0, bad: !!x.bad }));
+  return (Array.isArray(a) ? a : []).filter(x => x && typeof x.key === 'string' && safeUrl(x.url)).map(x => ({ key: x.key, url: x.url, name: String(x.name || ''), cat: String(x.cat || ''), id: String(x.id || ''), home: String(x.home || ''), tries: x.tries | 0, bad: !!x.bad, force: !!x.force }));
 }
 // planned = είναι στο πρόγραμμα από σήμερα και μετά. Όσες έχουν ήδη αποτύχει πάνε τελευταίες.
 export function byPlan(list, weeks, today) {
@@ -55,12 +55,12 @@ export function byPlan(list, weeks, today) {
 }
 // Φαγητά που τους λείπουν υλικά ή βήματα: όσα διαβάζονται από τη σελίδα τους, και όσα θέλουν απόφαση από τον άνθρωπο.
 // tried = η σελίδα διαβάστηκε και δεν είχε βήματα, οπότε δεν ξαναπληρώνουμε γι' αυτήν. keep = «κράτα το όπως είναι».
-export function gaps(meals, queued = [], video = () => false) {
+export function gaps(meals, queued = [], blocked = () => '') {
   const q = new Set(queued), read = [], manual = [];
   for (const m of Object.values(meals)) {
     const k = m.url ? urlKey(m.url) : '';
     if (!m.name || m.like < 0 || m.ingredients?.length && m.steps || q.has(m.id) || k && q.has(k)) continue;
-    const why = !k ? 'link' : video(m.url) ? 'video' : m.ingredients?.length && m.tried === k ? 'page' : '';
+    const why = !k ? 'link' : blocked(m.url) || (m.ingredients?.length && m.tried === k ? 'page' : '');
     if (!why) read.push(m); else if (!m.keep) manual.push({ m, why });
   }
   return { read, manual };

@@ -301,4 +301,8 @@ export default {
   'Μανιτάρια': 'Pilze',
   'Όσπρια': 'Hülsenfrüchte',
   'Καυτερά': 'Scharfes',
+  'Το {ai} δεν διαβάζει αυτό το site': '{ai} kann diese Website nicht lesen',
+  'Το {ai} δεν διαβάζει το {site}, οπότε σταμάτησα να το δοκιμάζω.': '{ai} kann {site} nicht lesen, deshalb versuche ich es nicht weiter.',
+  'Σε παύση': 'Pausiert',
+  'Το {ai} δεν διαβάζει αυτά τα sites, οπότε δεν τα δοκιμάζω άλλο. Με «Ξανά» δοκιμάζω μία συνταγή, και αν διαβαστεί συνεχίζουν όλες.': '{ai} kann diese Websites nicht lesen, deshalb versuche ich es nicht weiter. „Noch mal“ testet ein Rezept, und wenn es klappt, geht es mit allen weiter.',
 };

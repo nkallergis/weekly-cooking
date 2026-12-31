@@ -301,4 +301,8 @@ export default {
   'Μανιτάρια': 'Champignons',
   'Όσπρια': 'Légumes secs',
   'Καυτερά': 'Plats épicés',
+  'Το {ai} δεν διαβάζει αυτό το site': '{ai} n’arrive pas à lire ce site',
+  'Το {ai} δεν διαβάζει το {site}, οπότε σταμάτησα να το δοκιμάζω.': '{ai} n’arrive pas à lire {site}, j’ai donc arrêté d’essayer.',
+  'Σε παύση': 'En pause',
+  'Το {ai} δεν διαβάζει αυτά τα sites, οπότε δεν τα δοκιμάζω άλλο. Με «Ξανά» δοκιμάζω μία συνταγή, και αν διαβαστεί συνεχίζουν όλες.': '{ai} n’arrive pas à lire ces sites, j’ai donc arrêté d’essayer. « Réessayer » essaie une recette, et si ça marche, les autres suivent.',
 };

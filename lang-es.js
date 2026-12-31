@@ -301,4 +301,8 @@ export default {
   'Μανιτάρια': 'Setas',
   'Όσπρια': 'Legumbres',
   'Καυτερά': 'Picante',
+  'Το {ai} δεν διαβάζει αυτό το site': '{ai} no puede leer esta web',
+  'Το {ai} δεν διαβάζει το {site}, οπότε σταμάτησα να το δοκιμάζω.': '{ai} no puede leer {site}, así que he dejado de intentarlo.',
+  'Σε παύση': 'En pausa',
+  'Το {ai} δεν διαβάζει αυτά τα sites, οπότε δεν τα δοκιμάζω άλλο. Με «Ξανά» δοκιμάζω μία συνταγή, και αν διαβαστεί συνεχίζουν όλες.': '{ai} no puede leer estas webs, así que he dejado de intentarlo. «Reintentar» prueba una receta y, si funciona, siguen todas.',
 };

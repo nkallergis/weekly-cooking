@@ -301,4 +301,8 @@ export default {
   'Μανιτάρια': 'Cogumelos',
   'Όσπρια': 'Leguminosas',
   'Καυτερά': 'Picante',
+  'Το {ai} δεν διαβάζει αυτό το site': '{ai} não consegue ler este site',
+  'Το {ai} δεν διαβάζει το {site}, οπότε σταμάτησα να το δοκιμάζω.': '{ai} não consegue ler {site}, por isso deixei de tentar.',
+  'Σε παύση': 'Em pausa',
+  'Το {ai} δεν διαβάζει αυτά τα sites, οπότε δεν τα δοκιμάζω άλλο. Με «Ξανά» δοκιμάζω μία συνταγή, και αν διαβαστεί συνεχίζουν όλες.': '{ai} não consegue ler estes sites, por isso deixei de tentar. «Repetir» testa uma receita e, se resultar, continuam todas.',
 };
