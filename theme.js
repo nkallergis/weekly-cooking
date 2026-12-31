@@ -14,7 +14,7 @@
   // Themes with their own palette (style.css) and, unless plain, a background (themes/<name>.svg). bg: same as the theme's --bg.
   const SKINS = {
     egg: { label: 'Αυγό', mode: 'light', plain: true, bg: '#fff8ea', card: '#fffefa', fill: '#c5341f', on: '#ffffff', ink: '#a32614' },
-    tomato: { label: 'Ντομάτα', mode: 'dark', plain: true, bg: '#a82a18', card: '#8b1f10', fill: '#ffb81c', on: '#33130a', ink: '#ffd685' },
+    tomato: { label: 'Ντομάτα', mode: 'dark', plain: true, bg: '#cc3b27', card: '#fff8ea', fill: '#ffb81c', on: '#33130a', ink: '#fff8ea' },
     pepper: { label: 'Πιπέρι', mode: 'dark', plain: true, bg: '#1c1411', card: '#2a1f1a', fill: '#c5341f', on: '#ffffff', ink: '#ffc44d' },
     paper: { label: 'Χάρτινοι κύκλοι', mode: 'dark', bg: '#0b0d14', card: '#1a1e2b', fill: '#e8a02c', on: '#241500', ink: '#ffcb78' },
     neon: { label: 'Νέον', mode: 'dark', bg: '#05050c', card: '#12111f', fill: '#e64fb8', on: '#1f0418', ink: '#ffb0e3' },

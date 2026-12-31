@@ -8,11 +8,12 @@ open('themes', async ({ p, shot }) => {
     const r = await p.evaluate(async n => {
       Look.set({ theme: n }); const x = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), out = [];
       const lum = c => { const v = [...c].slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
-      const v = c => { const d = document.createElement('i'); d.style.color = c.startsWith('--') ? `var(${c})` : c; document.body.append(d); x.clearRect(0, 0, 1, 1); x.fillStyle = getComputedStyle(d).color; x.fillRect(0, 0, 1, 1); d.remove(); return lum(x.getImageData(0, 0, 1, 1).data); };
+      const v = (c, at = document.body) => { const d = document.createElement('i'); d.style.color = c.startsWith('--') ? `var(${c})` : c; at.append(d); x.clearRect(0, 0, 1, 1); x.fillStyle = getComputedStyle(d).color; x.fillRect(0, 0, 1, 1); d.remove(); return lum(x.getImageData(0, 0, 1, 1).data); };
       const test = (f, g, a, b) => { const k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05); if (k < 4.5) out.push([n, f, g, k.toFixed(2)].join(' ')); };
       const pairs = [['--on', '--accent']]; for (const f of ['--ink', '--soft', '--accent-ink', '--warn']) for (const g of ['--bg', '--card', '--tint']) pairs.push([f, g]); pairs.push(['--soft', '--line']);
       for (const c of ['batch', 'pasta', 'wok', 'legumes', 'eggs', 'oven', 'comfort', 'sweet', 'left', 'free']) { pairs.push(['--deep', n === 'neon' ? `color-mix(in srgb,var(--${c}) 47%,#07060f)` : '--' + c]); if (n === 'neon') pairs.push(['#0a0714', '--' + c]); }
-      for (const [f, g] of pairs) test(f, g, v(f), v(g));
+      for (const [f, g] of pairs) { const at = ['--card', '--tint', '--line'].includes(g) ? document.querySelector('.when') : document.body; test(f, g, v(f, at), v(g, at)); }
+      const day = document.querySelector('.strong'), cs = getComputedStyle(day); test('strong', 'button', v(cs.color), v(cs.backgroundColor));
       if (!Look.SKINS[n].plain) {
       // the background in small squares: the lightest and the darkest
       const im = new Image(); im.src = `themes/${n}.svg`; await im.decode(); const c = document.createElement('canvas'); c.width = 412; c.height = 915; const y = c.getContext('2d'); y.drawImage(im, 0, 0, 412, 915);
@@ -26,6 +27,26 @@ open('themes', async ({ p, shot }) => {
     await p.click('[data-tab=meals]'); await p.waitForTimeout(150); await shot('t-' + n + '-meals'); await p.click('[data-tab=week]'); await p.locator('.day.today .open').first().click(); await p.locator('.cover').waitFor(); await p.waitForTimeout(150); await shot('t-' + n + '-day'); await p.click('[data-act=close]');
   }
   assert.deepEqual(low, []);
+  // plain themes: every visible text against what is really behind it, on the main screens
+  const scan = where => p.evaluate(where => {
+    const x = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), root = document.querySelector('dialog[open]') || document.body, bad = new Set();
+    const rgb = cs => { x.clearRect(0, 0, 1, 1); for (const c of cs) { x.fillStyle = c; x.fillRect(0, 0, 1, 1); } return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+    const lum = c => { const v = c.map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+    for (const e of root.querySelectorAll('*')) {
+      if (![...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest(':disabled,svg,[aria-hidden=true]')) continue;
+      const back = []; for (let q = e; q; q = q.parentElement) back.unshift(getComputedStyle(q).backgroundColor);
+      const a = lum(rgb(back)), b = lum(rgb([...back, getComputedStyle(e).color])), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05); if (k < 4.5) bad.add([where, e.tagName, e.className, e.textContent.trim().slice(0, 25), k.toFixed(2)].join(' '));
+    }
+    return [...bad];
+  }, where);
+  const dim = [], plains = await p.evaluate(() => Object.keys(Look.SKINS).filter(n => Look.SKINS[n].plain));
+  for (const n of plains) {
+    await p.evaluate(n => Look.set({ theme: n }), n); const see = async w => { await p.waitForTimeout(250); dim.push(...await scan(n + ' ' + w)); };
+    for (const t of ['list', 'meals', 'week']) { await p.click(`[data-tab=${t}]`); if (t === 'list') await p.locator('[data-act=check][aria-pressed=false]').first().click(); await see(t); }
+    await p.locator('[data-act=cook]').first().click(); await see('cook'); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+    await p.click('[data-act=settings]'); await all(p); await see('settings'); if (n === 'tomato') { await p.locator('.tpl').nth(3).evaluate(x => x.scrollIntoView({ block: 'center' })); await shot('t-tomato-set'); } await p.click('[data-act=close]');
+  }
+  assert.deepEqual(dim, []);
   // nothing chosen: Egg on a light phone, Pepper on a dark one; a colour chosen in Automatic stays, and Automatic again clears it
   const skin = () => p.evaluate(() => document.documentElement.dataset.skin || ''), stored = async o => { await p.evaluate(o => o ? localStorage.setItem('cooking-look', JSON.stringify(o)) : localStorage.removeItem('cooking-look'), o); await p.reload(); return skin(); };
   assert.equal(await stored(), 'egg'); await p.emulateMedia({ colorScheme: 'dark' }); await p.waitForFunction(() => document.documentElement.dataset.skin === 'pepper'); await p.emulateMedia({ colorScheme: 'light' }); await p.waitForFunction(() => document.documentElement.dataset.skin === 'egg');

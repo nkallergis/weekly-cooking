@@ -360,8 +360,14 @@ body{overflow-x:clip}
  --bg:#fff8ea;--card:#fffefa;--ink:#2e1712;--soft:#6a463a;--line:#f3e6cf;--field:#dcc3a0;--warn:#a3260f;--shadow:0 1px 2px #6b2a0f0d,0 4px 14px #6b2a0f0d;--tint:#ffecc0;
  --batch:#d3e5cf;--pasta:#ffe3a3;--wok:#cde4dc;--legumes:#fbd9bd;--eggs:#fff0c4;--oven:#f3dccb;--comfort:#fbcfc3;--sweet:#f9d9d8;--left:#e4e8be;--free:#f3e9d8;--deep:#2e1712}
 :root[data-skin=tomato]{
- --bg:#a82a18;--card:#8b1f10;--ink:#fff8ea;--soft:#ffe6cb;--line:#a23a28;--field:#d98066;--warn:#ffe0d6;--shadow:none;--tint:#7a190c;
+ --bg:#cc3b27;--card:#fff8ea;--ink:#fff8ea;--soft:#fff5e0;--line:#b23320;--field:#f0a28f;--warn:#fff8ea;--shadow:none;--tint:#ffe6b0;
  --batch:#dfe8cc;--pasta:#ffe3a3;--wok:#cde4dc;--legumes:#fbd9bd;--eggs:#fff0c4;--oven:#f3dccb;--comfort:#fbcfc3;--sweet:#f9d9d8;--left:#e4e8be;--free:#f3e9d8;--deep:#2e1712}
+/* Cream surfaces on the red page: everything inside them switches to dark text and red accents */
+:root[data-skin=tomato] :is(.rows,.when,.day:not(.today,.none),.set,nav,.notice,.queue,.chips button,.guide .ingr,.guide .steps>div,.walk .icon,.yesno [data-act=judge],.timer,.timer.over button,.times button,.seg button[aria-pressed=true],.swatches button[aria-pressed=true],.like input:checked+span,input,select,textarea,.pick[aria-current=true],.step button,.recipe,.alt button,.primary.quiet,.q button:not(.icon),.icon:active){
+ --ink:#2e1712;--soft:#6a463a;--accent:#c5341f;--on:#fff;--accent-ink:#98200f;--line:#f0dfc2;--field:#dcc3a0;--warn:#98200f}
+:root[data-skin=tomato] :is(.rows,.when,.day:not(.today,.none),.set,nav,.notice,.queue,.chips button,.guide .ingr,.guide .steps>div,.timer,input,select,textarea,.pick[aria-current=true]){color:var(--ink)}
+:root[data-skin=tomato] .set{--bg:#fffefa}
+:root:is([data-skin=egg],[data-skin=tomato],[data-skin=pepper]) .strong{background:#c5341f;color:#fff}
 :root[data-skin=pepper]{
  --bg:#1c1411;--card:#2a1f1a;--ink:#fff4e2;--soft:#d0bba9;--line:#3d2e27;--field:#6b5145;--warn:#ffab96;--shadow:none;--tint:#46321a;
  --batch:#a9c4a4;--pasta:#eac26a;--wok:#9cc3b7;--legumes:#e3ab82;--eggs:#ecd796;--oven:#cfae99;--comfort:#e59a88;--sweet:#dfaeae;--left:#c1c988;--free:#cdbba3;--deep:#24130e}
@@ -393,7 +399,7 @@ body{overflow-x:clip}
  --batch:#a9bd6e;--pasta:#f3bd45;--wok:#74b8a8;--legumes:#ee9a55;--eggs:#f8d98a;--oven:#c5a98a;--comfort:#ea7f55;--sweet:#f0ab9c;--left:#cfc65f;--free:#e6d3b2;--deep:#38200f}
 .skins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}
 .skins button{display:grid;align-content:start;gap:6px;padding:4px 4px 8px;border-radius:18px;font-size:14px;line-height:1.2;color:var(--soft);overflow-wrap:anywhere;hyphens:auto}
-.skins i{position:relative;height:96px;border-radius:14px;background:center/cover}
+.skins i{position:relative;height:96px;border-radius:14px;background:center/cover;box-shadow:inset 0 0 0 1px var(--line)}
 .skins i::before,.skins i::after{content:"";position:absolute;left:10px;right:10px;bottom:10px;height:20px;border-radius:8px;background:var(--k)}
 .skins i::after{left:auto;right:15px;bottom:15px;width:18px;height:10px;border-radius:5px;background:var(--s)}
 .skins button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--accent-ink);color:var(--ink);font-weight:650}
