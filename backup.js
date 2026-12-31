@@ -23,7 +23,7 @@ const flat = (v, ok) => Object.fromEntries(Object.entries(obj(v) || {}).filter((
 
 const CLEAN = {
   meals: (m, id) => str(m.name).trim() && isCat(m.cat) && {
-    id, name: str(m.name), cat: m.cat, note: str(m.note, 2000), url: safeUrl(str(m.url, 2000)), like: Math.sign(m.like) || 0, steps: str(m.steps, 20000),
+    id, name: str(m.name), cat: m.cat, note: str(m.note, 2000), url: safeUrl(str(m.url, 2000)), like: Math.sign(m.like) || 0, steps: str(m.steps, 20000), ...(m.keep === true && { keep: true }), ...(str(m.tried) && { tried: str(m.tried, 2000) }),
     ingredients: (Array.isArray(m.ingredients) ? m.ingredients : []).filter(g => obj(g) && str(g.name).trim()).slice(0, 200)
       .map(g => ({ name: str(g.name), qty: num(g.qty), unit: UNITS.includes(g.unit) ? g.unit : '', aisle: AISLES.includes(g.aisle) ? g.aisle : 'Ράφι' })),
   },

@@ -329,3 +329,10 @@ body{overflow-x:clip}
 .notice ul{margin:0;padding-left:18px}
 .notice li{margin:12px 0}
 .rights{font-size:14px;font-weight:500;color:var(--soft);white-space:normal;text-decoration:underline}
+.tidy{flex-wrap:wrap}
+.q.tidy .t{flex:1 1 118px;min-height:44px;padding:0;background:none;color:inherit;text-align:left;font-weight:400;border-radius:12px}
+.tidy .do{display:flex;gap:6px;margin-left:auto}
+.q.tidy .do button{padding:0 12px}
+.q.tidy .danger{background:none;color:var(--soft)}
+.names{margin:8px 0 14px}
+.names summary{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--accent-ink);font-weight:700}

@@ -49,6 +49,18 @@ export function byPlan(list, weeks, today) {
   }
   return list.map((x, n) => ({ x: { ...x, planned: !!when[x.id] }, n, at: when[x.id] || '~' })).sort((a, b) => a.x.tries - b.x.tries || (a.at < b.at ? -1 : a.at > b.at ? 1 : a.n - b.n)).map(o => o.x);
 }
+// Φαγητά που τους λείπουν υλικά ή βήματα: όσα διαβάζονται από τη σελίδα τους, και όσα θέλουν απόφαση από τον άνθρωπο.
+// tried = η σελίδα διαβάστηκε και δεν είχε βήματα, οπότε δεν ξαναπληρώνουμε γι' αυτήν. keep = «κράτα το όπως είναι».
+export function gaps(meals, queued = [], video = () => false) {
+  const q = new Set(queued), read = [], manual = [];
+  for (const m of Object.values(meals)) {
+    const k = m.url ? urlKey(m.url) : '';
+    if (!m.name || m.like < 0 || m.ingredients?.length && m.steps || q.has(m.id) || k && q.has(k)) continue;
+    const why = !k ? 'link' : video(m.url) ? 'video' : m.ingredients?.length && m.tried === k ? 'page' : '';
+    if (!why) read.push(m); else if (!m.keep) manual.push({ m, why });
+  }
+  return { read, manual };
+}
 // Τι συμπληρώνει η ανάγνωση σε φαγητό που υπάρχει: μόνο ό,τι λείπει.
 export function missing(m, r, extra = '') {
   const p = {};

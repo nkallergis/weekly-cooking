@@ -171,6 +171,8 @@ Fields whose names don't explain them:
 | `weeks.checked` | Key `ingredient\|unit`, value the quantity bought or `false`. If more is needed later, the ingredient returns to the list |
 | `weeks.need` | Ingredients that ran out, added to that week's list only |
 | `settings.ai`, `settings.aiKey`, `settings.aiKeys` | The AI in use, the Gemini key, and the `claude` / `openai` keys. They are apart so that an older app version can't send them to Google |
+| `meals.tried` | The link that was read and had no steps, so it isn't read (and charged) again |
+| `meals.keep` | "Keep as it is": don't list this incomplete meal for cleanup |
 | `settings.staples` | Per ingredient: its name if you always have it, `false` if not. If missing, anything in the "Ντουλάπι" (pantry) section counts as at home |
 
 In the keys, an ingredient is its name without accents and with singular and plural merged (`canon` in `logic.js`), so "λεμόνι" and "λεμόνια" are one. Ticks saved in the older form, with the name as typed, still work.

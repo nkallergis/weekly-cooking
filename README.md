@@ -79,7 +79,7 @@ A Claude or ChatGPT subscription isn't enough on its own: you need an API key, w
 Every meal gets its own drawing, based on its category and ingredients. Find a meal by name or ingredient and tap it to edit:
 
 - **Favourite / Not again:** favourites are suggested more often, and "Not again" meals never.
-- **Read what's missing with AI:** fills in ingredients or steps from the link.
+- **Read what's missing with AI:** fills in ingredients or steps from the link. To do this for all your recipes at once, tap **Complete recipes with missing steps or ingredients** at the top of Meals. Only what's missing is added. Recipes the AI can't read, such as those without a link, are listed there too: keep each one as it is, delete it, or tap its name to add a link or steps.
 - **Delete meal:** warns you if the meal is in the plan.
 
 ## Google Calendar

@@ -7,6 +7,6 @@
   <string name="nothing">I couldn’t find a recipe in what you shared.</string>
   <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://nkallergis.github.io\"}}]</string>
   <color name="back">#FBF6F4</color>
-  <color name="coral">#FF7A66</color>
+  <color name="accent">#F5B13D</color>
   <style name="Share" parent="@android:style/Theme.DeviceDefault.Light.Dialog.NoActionBar"/>
 </resources>

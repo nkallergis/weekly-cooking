@@ -223,7 +223,7 @@ function renderMeals() {
   view.innerHTML = `<header class="bar"><div><h1>${t('Φαγητά')}</h1><p class="soft">${t('{n} στη συλλογή σας', { n: all.length })}</p></div>
     <button class="icon" data-act="settings" aria-label="${t('Ρυθμίσεις')}">${I.gear}</button></header>${status()}
     ${finder(query, 'id="find"')}
-    <button class="primary new" data-act="newmeal">${I.plus}${t('Νέο φαγητό')}</button><div class="two pair"><button class="primary quiet new" data-act="discover">${I.spark}${t('Ανακάλυψε')}</button><button class="primary quiet new" data-act="fridge">${I.fridge}${t('Τι έχω στο ψυγείο;')}</button></div><div class="queue">${queueRow()}</div><div id="found">${results()}</div>`;
+    <button class="primary new" data-act="newmeal">${I.plus}${t('Νέο φαγητό')}</button><div class="two pair"><button class="primary quiet new" data-act="discover">${I.spark}${t('Ανακάλυψε')}</button><button class="primary quiet new" data-act="fridge">${I.fridge}${t('Τι έχω στο ψυγείο;')}</button></div><div class="queue">${queueRow()}</div><div class="queue gaps">${gapRow()}</div><div id="found">${results()}</div>`;
   if (at >= 0) { $('#find').focus(); $('#find').setSelectionRange(at, at); }
 }
 let shown = '';
@@ -622,9 +622,27 @@ function queueRow() {
   const all = waiting(), bad = all.filter(x => x.bad).length, say = queueSay(); if (!all.length) return '';
   return `<button class="act" data-act="queue">${I.spark}<span>${[say, bad && tn(bad, '1 δεν διαβάστηκε', '{n} δεν διαβάστηκαν')].filter(Boolean).join(' · ')}</span></button>`;
 }
+const gaps = () => F.gaps(state.meals, waiting().flatMap(x => [x.id, x.key]), u => ai().ai !== 'gemini' && R.video(u));
+function gapRow() {
+  const { read, manual } = gaps(), n = ai().key ? read.length : 0, k = manual.length;
+  return n || k ? `<button class="act" data-act="gaps">${I.book}<span>${n ? tn(n, 'Συμπλήρωσε 1 συνταγή που της λείπουν βήματα ή υλικά', 'Συμπλήρωσε {n} συνταγές που τους λείπουν βήματα ή υλικά') : tn(k, 'Ξεκαθάρισε 1 συνταγή χωρίς βήματα', 'Ξεκαθάρισε {n} συνταγές χωρίς βήματα')}</span></button>` : '';
+}
+function gapList() {
+  const { read, manual } = gaps(), now = L.weekOf(new Date()), can = ai().key && read.length;
+  const why = { link: t('Χωρίς link'), video: t('Βίντεο: το διαβάζει μόνο το Gemini'), page: t('Η σελίδα της δεν είχε βήματα') };
+  const at = m => L.plannedIn(state.weeks, m.id, now).map(x => dateText(x.w, x.i)).join(', ');
+  return (can ? `<p class="soft keep">${t('Διαβάζω τη σελίδα κάθε συνταγής και προσθέτω μόνο ό,τι λείπει. Όσα έχετε γράψει δεν αλλάζουν.')}${R.AIS[ai().ai].paid ? ' ' + t('Θα διαβαστούν με {name}, που χρεώνει κάθε συνταγή.', { name: aiName() }) : ''}</p>
+      <button class="primary" data-act="fillgaps">${tn(read.length, 'Διάβασε 1 συνταγή', 'Διάβασε {n} συνταγές')}</button><details class="names"><summary>${t('Δες ποιες')}</summary><p class="soft">${read.map(m => esc(m.name)).join(' · ')}</p></details>` : '')
+    + (manual.length ? `<h2>${t('Θέλουν απόφαση')}</h2><p class="soft keep">${t('Αυτές δεν μπορώ να τις διαβάσω. Κράτα όσες θέλετε όπως είναι, σβήσε τις υπόλοιπες ή πάτησε το όνομα για να βάλεις link ή βήματα.')}</p>
+      <div class="rows">${manual.map(({ m, why: w }) => `<div class="q tidy"><button class="t" data-act="meal" data-id="${esc(m.id)}"><b>${esc(m.name)}</b><span class="soft">${why[w]}${at(m) ? ' · ' + t('Στο πρόγραμμα: {days}', { days: at(m) }) : ''}</span></button><span class="do"><button data-act="gapkeep" data-id="${esc(m.id)}" aria-label="${t('Κράτα: {name}', { name: esc(m.name) })}">${t('Κράτα')}</button><button class="danger" data-act="gapdel" data-id="${esc(m.id)}" aria-label="${t('Σβήσε: {name}', { name: esc(m.name) })}">${t('Σβήσε')}</button></span></div>`).join('')}</div>
+      ${manual.length > 1 ? `<button class="plain" data-act="gapkeep">${t('Κράτα τες όλες')}</button>` : ''}` : '') || `<p class="empty">${t('Όλα τακτοποιημένα!')}</p>`;
+}
+function gapSheet() { openSheet(head(t('Συνταγές που τους λείπει κάτι')) + `<div id="gaplist">${gapList()}</div>`, 'gaps'); }
+function drawGaps() { if (sheet.open && sheet.dataset.view === 'gaps') { const h = gapList(), x = $('#gaplist'); if (x.innerHTML !== h) x.innerHTML = h; } }
 function drawQueue() {
-  for (const x of document.querySelectorAll('.queue')) { const h = queueRow(); if (x.innerHTML !== h) x.innerHTML = h; }
+  for (const x of document.querySelectorAll('.queue')) { const h = x.matches('.gaps') ? gapRow() : queueRow(); if (x.innerHTML !== h) x.innerHTML = h; }
   if (sheet.open && sheet.dataset.view === 'queue') $('#qlist').innerHTML = queueList();
+  drawGaps();
 }
 function queueList() {
   const next = nextUp(), bad = waiting().filter(x => x.bad), key = ai().key && stuck !== 'key', row = x => `<div class="q"><span class="t"><b>${esc(state.meals[x.id]?.name || x.name || F.urlName(x.url))}</b><span class="soft">${esc(hostOf(x.url))}</span></span>${x.bad ? `<button data-act="qretry" data-id="${esc(x.key)}">${t('Ξανά')}</button>` : ''}<button class="icon" data-act="qdrop" data-id="${esc(x.key)}" aria-label="${t('Βγάλε από την αναμονή: {name}', { name: esc(x.name || F.urlName(x.url)) })}">${I.x}</button></div>`;
@@ -666,7 +684,7 @@ async function readNext() {
   if (!mine() || !loadQueue().some(y => y.key === x.key)) return;
   if (!r) return change(y => [{ ...y, tries: y.tries + 1, bad: true }]);
   const now = x.id ? state.meals[x.id] : Object.values(state.meals).find(m => F.urlKey(m.url) === x.key), extra = r.servings || r.cat === 'sweet' ? '' : t('Δεν έγραφε μερίδες, υπέθεσα 4.');
-  if (now) { const p = F.missing(now, r, extra); if (Object.keys(p).length) store.set('meals', now.id, p); }
+  if (now) { const p = F.missing(now, r, extra); if (!now.steps && !p.steps) p.tried = x.key; if (Object.keys(p).length) store.set('meals', now.id, p); }
   else if (!x.id) { const id = uid(), { servings, ...rest } = r; store.set('meals', id, { ...rest, id, name: r.name || F.urlName(x.url), note: [r.note, extra].filter(Boolean).join(' '), url: x.url }); }
   doneNow++; change(() => []);
   if (!waiting().some(y => !y.bad)) { if (!undoFn) toast(tn(doneNow, 'Διαβάστηκε 1 συνταγή. Ρίξε μια ματιά στις ποσότητες.', 'Διαβάστηκαν {n} συνταγές. Ρίξε μια ματιά στις ποσότητες.'), 6000); doneNow = 0; }
@@ -851,6 +869,15 @@ const acts = {
   },
   rejudge() { const p = passed(); store.set('settings', 'main', { passed: Object.fromEntries(Object.keys(p).filter(k => p[k]).map(k => [k, false])) }); setTimeout(discoverSheet); },
   qretry({ id }) { saveQueue(queue.map(x => x.key === id ? { ...x, tries: 0, bad: false } : x)); work(); },
+  gapkeep({ id }) {
+    const ids = id ? [id] : gaps().manual.map(x => x.m.id), put = keep => { for (const i of ids) if (state.meals[i]) store.set('meals', i, { keep }); drawQueue(); };
+    put(true); toast(tn(ids.length, 'Κρατήθηκε 1 συνταγή όπως είναι.', 'Κρατήθηκαν {n} συνταγές όπως είναι.'), 0, () => put(false));
+  },
+  gapdel({ id }) {
+    const old = state.meals[id]; if (!old) return drawQueue();
+    store.del('meals', id); drawQueue(); toast(t('Διαγράφηκε: {name}', { name: old.name }), 0, () => { store.set('meals', id, old); drawQueue(); });
+  },
+  gaps: gapSheet, fillgaps() { const n = enqueue(gaps().read.map(m => ({ url: m.url, id: m.id, name: m.name, cat: m.cat }))); queueSheet(); toast(tn(n, 'Μπήκε στη σειρά 1 συνταγή.', 'Μπήκαν στη σειρά {n} συνταγές.')); },
   qagain() { if (stuck !== 'key') stuck = ''; clearTimeout(rest); rest = rests = 0; const h = house.home; saveQueue(loadQueue().map(x => x.bad && x.home === h ? { ...x, tries: 0, bad: false } : x)); work(); },
   aipick({ id }) { aiTab = id; if (R.keyFor(settings(), id)) useAi(id); refreshSettings(); },
   aidrop({ id }) { store.set('settings', 'main', id === 'gemini' ? { aiKey: '' } : { aiKeys: { [id]: '' } }); aiTry = null; refreshSettings(); toast(t('Το κλειδί αφαιρέθηκε.')); },
