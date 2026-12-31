@@ -21,9 +21,11 @@ async function english(p, where, shot) {
   await p.setViewportSize(size);
 }
 
+// Σε δύο μισά, για να χωρά στο χρονικό όριο: node lang.cjs light | dark. Χωρίς όρισμα τρέχουν όλα.
+const half = process.argv[2];
 (async () => {
   // Χωρίς επιλογή ακολουθεί το κινητό· η ρητή επιλογή υπερισχύει και μένει.
-  await open('lang el', async ({ p }) => {
+  if (half !== 'dark') await open('lang el', async ({ p }) => {
     assert.equal(await html(p), 'el'); await p.getByText('Αυτή η εβδομάδα').waitFor(); assert.equal(await p.evaluate(() => localStorage.getItem('cooking-lang')), null);
     assert.equal(await pressed(p), 'auto'); await act(p, 'lang', '[data-v=en]');
     // αμέσως: ανοιχτό παράθυρο, σελίδα, καρτέλες, html
@@ -32,13 +34,13 @@ async function english(p, where, shot) {
     await p.reload(); await p.getByText('This week').waitFor(); assert.equal(await pressed(p), 'en');
     await act(p, 'lang', '[data-v=auto]'); assert.equal(await html(p), 'el'); await p.reload(); await p.getByText('Αυτή η εβδομάδα').waitFor(); assert.equal(await pressed(p), 'auto');
   });
-  for (const [locale, want] of [['en-US', 'en'], ['de-AT', 'de'], ['pt-BR', 'pt'], ['sv-SE', 'en'], ['el', 'el']]) await open('lang ' + locale, async ({ p }) => {
+  for (const [locale, want] of [['en-US', 'en'], ['de-AT', 'de'], ['pt-BR', 'pt'], ['sv-SE', 'en'], ['el', 'el']]) if (half !== 'light') await open('lang ' + locale, async ({ p }) => {
     await p.locator('.day').first().waitFor(); assert.equal(await html(p), want); assert.equal(await pressed(p), 'auto');
     const other = want === 'en' ? 'el' : 'en'; await act(p, 'lang', `[data-v=${other}]`); await p.reload(); await p.locator('.day').first().waitFor(); assert.equal(await html(p), other);
   }, { locale });
 
   // Όλες οι οθόνες, σε φωτεινό και σκούρο
-  for (const colorScheme of ['light', 'dark']) await open('lang en ' + colorScheme, async ({ p, c, st, shot }) => {
+  for (const colorScheme of ['light', 'dark']) if (!half || half === colorScheme) await open('lang en ' + colorScheme, async ({ p, c, st, shot }) => {
     const pic = n => shot(n + (colorScheme === 'dark' ? '-dark' : '')), see = w => english(p, w, pic), day = i => p.locator('[data-act=day]').nth(i).click();
     await p.locator('.day').first().waitFor(); await see('week-empty');
     await act(p, 'fill'); await day(6); await act(p, 'change'); await act(p, 'elsewhere'); await see('pick'); await p.fill('[data-form=free] input', 'Έξω με φίλους'); await p.click('[data-form=free] .primary');
@@ -83,7 +85,7 @@ async function english(p, where, shot) {
   }, { locale: 'en-US', colorScheme });
 
   // Σύνδεση και ημερολόγιο, με ψεύτικη βάση και ψεύτικη Google
-  await open('lang shared', async ({ p, c, shot }) => {
+  if (half !== 'light') await open('lang shared', async ({ p, c, shot }) => {
     await act(p, 'fill'); await p.evaluate(() => localStorage.setItem('demo', localStorage.getItem('cooking-v1')));
     await c.route('**/store.js', r => r.fulfill({ contentType: 'text/javascript', body: `export const house = { email: 'a@example.com', home: 'home', admin: true, invites: true, members: { 'a@example.com': { by: 'a@example.com', at: 1 } }, guests: { 'c@example.com': { by: 'a@example.com', at: 2 } } };
       export const synced = true, state = JSON.parse(localStorage.demo), settings = () => state.settings.main;

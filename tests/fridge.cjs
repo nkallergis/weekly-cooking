@@ -2,7 +2,7 @@
 const { open } = require('./page.cjs'), assert = require('assert');
 open('fridge', async ({ p, st, shot }) => {
   const W = '2026-12-26', rows = () => p.locator('#hfound .pick b').allInnerTexts(), look = async n => { for (const t of ['light', 'dark']) { await p.evaluate(t => Look.set({ theme: t }), t); await p.waitForTimeout(250); await shot(n + '-' + t); } await p.evaluate(() => Look.set({ theme: 'auto' })); };
-  await p.click('[data-tab=meals]'); await p.click('[data-act=fridge]'); assert.equal((await rows()).length, 0); assert.equal(await p.locator('.chips button').count(), 9);
+  await p.click('[data-tab=meals]'); await p.click('[data-act=fridge]'); assert.equal((await rows()).length, 0); assert.equal(await p.locator('#sheet .chips button').count(), 9);
   // γραφή και πατήματα μιλάνε για το ίδιο πεδίο
   await p.fill('#have', 'κοτόπουλο, λεμόνι'); assert((await rows()).length > 2); assert.match(await p.locator('#hfound .soft').first().innerText(), /κοτόπουλο.*λεμόνι|κοτόπουλου.*λεμόνι/);
   assert.equal(await p.locator('.chips [data-n="λεμόνι"]').getAttribute('aria-pressed'), 'true'); await p.click('.chips [data-n="λεμόνι"]'); assert.equal(await p.inputValue('#have'), 'κοτόπουλο'); await p.click('.chips [data-n="φέτα"]'); assert.equal(await p.inputValue('#have'), 'κοτόπουλο, φέτα');

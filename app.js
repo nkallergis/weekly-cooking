@@ -219,7 +219,20 @@ let query = '';
 const finder = (v, attrs = '') => `<input class="find" type="search" ${attrs} aria-label="${t('Αναζήτηση με όνομα ή υλικό')}" placeholder="${t('Ψάξε όνομα ή υλικό')}" value="${esc(v)}" autocomplete="off" enterkeyhint="search">`;
 const NONE = () => `<p class="empty">${t('Δεν βρέθηκε κάτι με αυτά τα λόγια.')}</p>`;
 // Όσο γράφει κάποιος, αλλάζουν μόνο τα αποτελέσματα και όχι το πεδίο.
-const results = () => query.trim() ? L.searchMeals(state.meals, query).length ? `<div class="grid">${L.searchMeals(state.meals, query).map(mealRow).join('')}</div>` : NONE() : byCat();
+const results = () => { const c = cooks(); return srcFilter(c) + (query.trim() ? found() : byCat()); };
+const found = () => { const a = L.searchMeals(state.meals, query).filter(fits); return a.length ? `<div class="grid">${a.map(mealRow).join('')}</div>` : NONE(); };
+// Φίλτρο πηγών: από ποια sites ήρθαν τα φαγητά. '' = χωρίς link. Ισχύει μέχρι να κλείσει η εφαρμογή.
+const from = new Set(); let fromOpen = false;
+const mealSite = m => L.safeUrl(m.url) ? siteOf(m.url) : '', siteName = d => d ? placeOf(d)?.name || srcOf(d)?.name || d : t('Χωρίς link');
+// Πηγές με το πλήθος τους, πρώτα οι μεγαλύτερες. Όποια άδειασε φεύγει και από το φίλτρο.
+function cooks() {
+  const n = {}; for (const m of Object.values(state.meals)) { const d = mealSite(m); n[d] = (n[d] || 0) + 1; }
+  for (const d of from) if (!n[d]) from.delete(d);
+  return Object.entries(n).sort((a, b) => !a[0] - !b[0] || b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+const fits = m => !from.size || from.has(mealSite(m));
+const srcFilter = c => c.length < 2 ? '' : `<details class="from"${fromOpen ? ' open' : ''}><summary><span>${t('Πηγές')}: ${from.size ? esc([...from].map(siteName).join(', ')) : t('όλες')}</span></summary><div class="chips" role="group" aria-label="${t('Πηγές')}">${from.size ? `<button data-act="fromall">${t('Όλες')}</button>` : ''}${c.map(([d, n]) => `<button data-act="from" data-d="${esc(d)}" aria-pressed="${from.has(d)}">${esc(siteName(d))} <small>${n}</small></button>`).join('')}</div></details>`;
+const redrawFound = focus => { const x = $('.cats')?.scrollLeft; $('#found').innerHTML = results(); if (x) $('.cats').scrollLeft = x; $(focus)?.focus({ preventScroll: true }); };
 function renderMeals() {
   const all = Object.values(state.meals), old = $('#find'), at = document.activeElement === old && old ? old.selectionStart : -1;
   view.innerHTML = `<header class="bar"><div><h1>${t('Φαγητά')}</h1><p class="soft">${t('{n} στη συλλογή σας', { n: all.length })}</p></div>
@@ -230,9 +243,10 @@ function renderMeals() {
 }
 let shown = '';
 function byCat() {
-  const all = Object.values(state.meals);
+  const all = Object.values(state.meals).filter(fits);
   return `<div class="cats"><button data-act="show" data-c="" aria-pressed="${!shown}" style="${tone('free')}">${art('free')}<span>${t('Όλα')}</span></button>${Object.entries(CATS).map(([c, l]) => `<button data-act="show" data-c="${c}" aria-pressed="${c === shown}" style="${tone(c)}">${sample(c)}<span>${t(l)}</span></button>`).join('')}</div>` + Object.entries(CATS).filter(([c]) => !shown || c === shown).map(([c, label]) => {
     const ms = all.filter(m => m.cat === c).sort((a, b) => a.name.localeCompare(b.name, locale));
+    if (!ms.length && from.size && !shown) return '';
     return `<h2>${t(label)}</h2>${ms.length ? `<div class="grid">${ms.map(mealRow).join('')}</div>` : `<p class="empty">${t('Κανένα ακόμα')}</p>`}`;
   }).join('');
 }
@@ -667,11 +681,12 @@ let queue = loadQueue(), working = false, rest = 0, rests = 0, stuck = '', doneN
 const waiting = () => queue.filter(x => x.home === house.home && (!x.id || state.meals[x.id]));
 // Site που το AI δεν μπορεί να διαβάσει: 3 διαφορετικές συνταγές χωρίς αποτέλεσμα και καμία επιτυχία. Ισχύει για όλο το σπίτι, χωριστά για κάθε AI.
 // settings.sites['claude pingodoce.pt'] = οι σελίδες που απέτυχαν, ή ['ok'] μόλις διαβαστεί μία.
-const LIMIT = 3, siteKey = url => {
-  let h = hostOf(url); // ricette.site.it → site.it, αν αυτή είναι η πηγή
-  for (let d = h; d.includes('.'); d = d.slice(d.indexOf('.') + 1)) if (placeOf(d) || srcOf(d)) { h = d; break; }
-  return `${ai().ai} ${h}`;
-};
+const LIMIT = 3, siteKey = url => `${ai().ai} ${siteOf(url)}`;
+function siteOf(url) {
+  const h = hostOf(url); // ricette.site.it → site.it, αν αυτή είναι η πηγή
+  for (let d = h; d.includes('.'); d = d.slice(d.indexOf('.') + 1)) if (placeOf(d) || srcOf(d)) return d;
+  return h;
+}
 const siteLog = k => { const a = settings().sites?.[k]; return Array.isArray(a) ? a : []; };
 const shut = url => siteLog(siteKey(url)).length >= LIMIT, shutNote = () => t('Το {ai} δεν διαβάζει αυτό το site', { ai: aiName() });
 function siteRead(url, ok) {
@@ -720,15 +735,26 @@ function drawQueue() {
   if (sheet.open && sheet.dataset.view === 'queue') $('#qlist').innerHTML = queueList();
   drawGaps();
 }
+// Όσες δεν διαβάστηκαν και μένουν μισές στα Φαγητά. asking = για ποια ρωτάμε αν θα σβηστεί, '*' = για όλες.
+let asking = '';
+const toss = x => (x.bad || paused(x)) && !!state.meals[x.id] && !(state.meals[x.id].ingredients?.length && state.meals[x.id].steps);
+const plans = ids => [...new Set(ids.flatMap(id => L.plannedIn(state.weeks, id, L.weekOf(new Date())).map(p => dateText(p.w, p.i))))].join(', ');
+function tossOut(items) {
+  const old = items.map(x => state.meals[x.id]), keys = new Set(items.map(x => x.key)), back = queue.filter(x => keys.has(x.key));
+  asking = ''; for (const m of old) store.del('meals', m.id); saveQueue(loadQueue().filter(x => !keys.has(x.key)));
+  toast(tn(old.length, 'Διαγράφηκε: {name}', 'Διαγράφηκαν {n} φαγητά', { name: old[0]?.name }), 0, () => { for (const m of old) store.set('meals', m.id, m); saveQueue([...loadQueue().filter(x => !keys.has(x.key)), ...back]); });
+}
 function queueList() {
-  const next = nextUp(), off = waiting().filter(x => shut(x.url) && !x.force), bad = waiting().filter(x => x.bad && !off.includes(x)), key = ai().key && stuck !== 'key', row = x => `<div class="q"><span class="t"><b>${esc(state.meals[x.id]?.name || x.name || F.urlName(x.url))}</b><span class="soft">${esc(hostOf(x.url))}</span></span>${x.bad || off.includes(x) ? `<button data-act="qretry" data-id="${esc(x.key)}">${t('Ξανά')}</button>` : ''}<button class="icon" data-act="qdrop" data-id="${esc(x.key)}" aria-label="${t('Βγάλε από την αναμονή: {name}', { name: esc(x.name || F.urlName(x.url)) })}">${I.x}</button></div>`;
+  const next = nextUp(), off = waiting().filter(x => shut(x.url) && !x.force), bad = waiting().filter(x => x.bad && !off.includes(x)), key = ai().key && stuck !== 'key', row = x => asking === x.key && toss(x) ? `<div class="q tidy"><span class="t"><b>${esc(state.meals[x.id].name)}</b><span class="soft">${t('Να σβηστεί και από τα Φαγητά;')}${plans([x.id]) ? ' ' + t('Στο πρόγραμμα: {days}', { days: plans([x.id]) }) : ''}</span></span><span class="do"><button data-act="qdrop" data-id="${esc(x.key)}">${t('Κράτα')}</button><button class="danger" data-act="qdel" data-id="${esc(x.key)}">${t('Σβήσε')}</button></span></div>` : `<div class="q"><span class="t"><b>${esc(state.meals[x.id]?.name || x.name || F.urlName(x.url))}</b><span class="soft">${esc(hostOf(x.url))}</span></span>${x.bad || off.includes(x) ? `<button data-act="qretry" data-id="${esc(x.key)}">${t('Ξανά')}</button>` : ''}<button class="icon" data-act="${toss(x) ? 'qask' : 'qdrop'}" data-id="${esc(x.key)}" aria-label="${t('Βγάλε από την αναμονή: {name}', { name: esc(x.name || F.urlName(x.url)) })}">${I.x}</button></div>`;
   const part = (h, a, note) => a.length ? `<h2>${h}</h2>${note ? `<p class="soft keep">${note}</p>` : ''}<div class="rows">${a.map(row).join('')}</div>` : '';
+  const lost = waiting().filter(toss), days = lost.length > 1 && asking === '*' ? plans(lost.map(x => x.id)) : '';
+  const all = lost.length > 1 ? `<button class="plain danger" data-act="qclear">${asking !== '*' ? t('Σβήσε και τις {n} από τα Φαγητά', { n: lost.length }) : days ? t('Είναι στο πρόγραμμα ({days}). Πάτησε ξανά για διαγραφή', { days }) : t('Πάτησε ξανά για διαγραφή')}</button>` : '';
   const say = queueSay(), again = key && navigator.onLine && (bad.length > 1 || stuck);
   return (say ? `<p class="keep" role="status"><b>${say}</b></p>` : '') + (stuck === 'quota' && !R.AIS[ai().ai].paid ? `<p class="soft keep">${t('Ξαναδοκιμάζω μόνος μου όσο είναι ανοιχτή η εφαρμογή. Αν τελείωσε το όριο της ημέρας, συνεχίζω αύριο.')}</p>` : '')
     + (again ? `<button class="primary quiet" data-act="qagain">${bad.length ? t('Ξανά όλες') : t('Δοκίμασε τώρα')}</button>` : '')
-    + part(t('Δεν διαβάστηκαν'), bad, t('Ίσως το link δεν είναι συνταγή ή η σελίδα δεν αφήνει το AI να τη διαβάσει. Όσες έχουν ήδη μπει στα Φαγητά, μένουν εκεί.')) + part(t('Σε παύση'), off, t('Το {ai} δεν διαβάζει αυτά τα sites, οπότε δεν τα δοκιμάζω άλλο. Με «Ξανά» δοκιμάζω μία συνταγή, και αν διαβαστεί συνεχίζουν όλες.', { ai: aiName() })) + part(t('Πρώτα, για το πρόγραμμά σας'), next.filter(x => x.planned)) + part(t('Στη σειρά'), next.filter(x => !x.planned)) || `<p class="empty">${t('Διαβάστηκαν όλες.')}</p>`;
+    + part(t('Δεν διαβάστηκαν'), bad, t('Ίσως το link δεν είναι συνταγή ή η σελίδα δεν αφήνει το AI να τη διαβάσει. Όσες έχουν ήδη μπει στα Φαγητά, μένουν εκεί.')) + part(t('Σε παύση'), off, t('Το {ai} δεν διαβάζει αυτά τα sites, οπότε δεν τα δοκιμάζω άλλο. Με «Ξανά» δοκιμάζω μία συνταγή, και αν διαβαστεί συνεχίζουν όλες.', { ai: aiName() })) + all + part(t('Πρώτα, για το πρόγραμμά σας'), next.filter(x => x.planned)) + part(t('Στη σειρά'), next.filter(x => !x.planned)) || `<p class="empty">${t('Διαβάστηκαν όλες.')}</p>`;
 }
-const queueSheet = () => openSheet(head(t('Συνταγές σε αναμονή'), t('Διαβάζονται όσο η εφαρμογή είναι ανοιχτή σε αυτό το κινητό.')) + `<div id="qlist">${queueList()}</div>`, 'queue');
+const queueSheet = () => { asking = ''; openSheet(head(t('Συνταγές σε αναμονή'), t('Διαβάζονται όσο η εφαρμογή είναι ανοιχτή σε αυτό το κινητό.')) + `<div id="qlist">${queueList()}</div>`, 'queue'); };
 const ready = () => store && ['in', 'local'].includes(auth) && state.settings.main && ai().key && navigator.onLine;
 function pause(ms, why) { stuck = why; clearTimeout(rest); rest = setTimeout(() => { rest = 0; work(); }, ms); drawQueue(); }
 function useAi(id) { if (settings().ai !== id) store.set('settings', 'main', { ai: id }); stuck = ''; clearTimeout(rest); rest = rests = 0; setTimeout(work); }
@@ -983,7 +1009,10 @@ const acts = {
     }
     mine.busy = false; show();
   },
-  qdrop({ id }) { saveQueue(queue.filter(x => x.key !== id)); },
+  qask({ id }) { asking = id; drawQueue(); $('.tidy .danger', sheet)?.focus({ preventScroll: true }); },
+  qdrop({ id }) { asking = ''; saveQueue(loadQueue().filter(x => x.key !== id)); },
+  qdel({ id }) { const x = waiting().filter(x => x.key === id && toss(x)); x.length ? tossOut(x) : drawQueue(); },
+  qclear() { if (asking !== '*') { asking = '*'; return drawQueue(); } tossOut(waiting().filter(toss)); },
   sweets: sweetSheet,
   sweetpick: sweetPick,
   sweet({ id }) {
@@ -1067,7 +1096,8 @@ const acts = {
     sheet.close(); toast(t('Τα δεδομένα επανήλθαν'), 0, () => store.replace(old));
   },
   newmeal: newSheet,
-  show({ c }, b) { shown = c; const x = b.parentElement.scrollLeft; $('#found').innerHTML = byCat(); $('.cats').scrollLeft = x; $(`.cats [data-c="${c}"]`).focus({ preventScroll: true }); },
+  show({ c }, b) { shown = c; const x = b.parentElement.scrollLeft; $('#found').innerHTML = results(); $('.cats').scrollLeft = x; $(`.cats [data-c="${c}"]`).focus({ preventScroll: true }); },
+  from({ d }) { from.has(d) ? from.delete(d) : from.add(d); redrawFound(`.from [data-d="${d}"]`); }, fromall() { from.clear(); redrawFound('.from summary'); },
   meal({ id }) { delArmed = false; mealSheet(id); },
   adding() { $('#ings').insertAdjacentHTML('beforeend', ingRow()); $('#ings').lastElementChild.querySelector('.n').focus(); },
   rming(_, b) { b.closest('.ing').remove(); },
@@ -1167,7 +1197,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'have') { have = e.target.value; fridgeFound(); }
   if (e.target.dataset.find) daySearch(+e.target.dataset.find, e.target.value);
 });
-document.addEventListener('toggle', e => { if (e.target.matches('.home')) homeOpen = e.target.open; if (e.target.matches('.past')) pastOpen = e.target.open; if (e.target.matches('.set')) e.target.open ? setOpen.add(e.target.dataset.k) : setOpen.delete(e.target.dataset.k); }, true);
+document.addEventListener('toggle', e => { if (e.target.matches('.home')) homeOpen = e.target.open; if (e.target.matches('.from')) fromOpen = e.target.open; if (e.target.matches('.past')) pastOpen = e.target.open; if (e.target.matches('.set')) e.target.open ? setOpen.add(e.target.dataset.k) : setOpen.delete(e.target.dataset.k); }, true);
 async function changeFood(to) {
   const from = food(); if (to === from) return;
   const [a, b] = await Promise.all([stepsIn(from), stepsIn(to)].map(p => p.catch(() => ({})))), list = retell(state.meals, from, to, a, b);

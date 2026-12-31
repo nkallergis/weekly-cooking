@@ -85,9 +85,11 @@ In Settings → **Reading recipes with AI**, choose one for your whole home and 
 | Claude | Charged per recipe, usually under 1 cent | [Claude Console](https://platform.claude.com/settings/keys) |
 | ChatGPT | Charged per recipe, usually a few cents | [OpenAI Platform](https://platform.openai.com/api-keys) |
 
-A Claude or ChatGPT subscription isn't enough on its own: you need an API key, which is billed separately. Set a monthly spending limit there. Everyone in your home can use the key. If three recipes from the same site can't be read, and none has worked, the app stops trying that site and marks it in your sources. Tap **Retry** on one of them to test the site again. **Test it** reads one recipe from each of your sources, so you can see which sites that AI can open. The app never switches to another AI by itself.
+A Claude or ChatGPT subscription isn't enough on its own: you need an API key, which is billed separately. Set a monthly spending limit there. Everyone in your home can use the key. When a recipe can't be read, tap **✕** in the queue to choose whether to keep it in Meals or delete it there too. If three recipes from the same site can't be read, and none has worked, the app stops trying that site and marks it in your sources. Tap **Retry** on one of them to test the site again. **Test it** reads one recipe from each of your sources, so you can see which sites that AI can open. The app never switches to another AI by itself.
 
 **What's in my fridge?** Enter or tap what you want to use up, separated by commas. Meals that use the most of it come first.
+
+**Sources** shows only the meals from the sites you pick. It works together with the categories and the search. **No link** shows the ones without a recipe page.
 
 Every meal gets its own drawing, based on its category and ingredients. Find a meal by name or ingredient and tap it to edit:
 

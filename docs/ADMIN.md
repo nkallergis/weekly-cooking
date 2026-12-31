@@ -211,10 +211,11 @@ They also run on every push and pull request. If a test fails there, its picture
 | `share` | Sharing a recipe, and AI |
 | `look` | Themes, colours, contrast, small screens |
 | `foodlang` | Homes in other languages: starter meals, changing the recipe language, AI, and the main screens at 320px |
-| `lang` | Language choice, every screen in English, Greek values in the database |
+| `lang`, `lang-dark` | Language choice, every screen in English, Greek values in the database |
 | `home` | Today first, past days, drawings, category filter, settings sections |
 | `ais` | Choosing an AI, each key sent only to its own company, the test button, running out of credit |
 | `intro` | Setting up a new home, homes without sources, getting cards from another site with AI |
+| `filter` | Filtering meals by source, deleting unread recipes from the queue and Meals |
 | `pause` | Pausing a site the AI can't read, and starting again |
 | `callink` | Opening a day's recipe, at its ingredients, from its calendar link |
 | `today`, `fridge`, `timer`, `steps`, `swipe`, `discover` | Today's alternatives, finding meals by ingredients, cooking timers, cooking step by step, swiping between weeks and clearing one, discovering recipes and reading many links |

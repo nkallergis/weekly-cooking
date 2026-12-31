@@ -305,4 +305,9 @@ export default {
   'Το {ai} δεν διαβάζει το {site}, οπότε σταμάτησα να το δοκιμάζω.': '{ai} no puede leer {site}, así que he dejado de intentarlo.',
   'Σε παύση': 'En pausa',
   'Το {ai} δεν διαβάζει αυτά τα sites, οπότε δεν τα δοκιμάζω άλλο. Με «Ξανά» δοκιμάζω μία συνταγή, και αν διαβαστεί συνεχίζουν όλες.': '{ai} no puede leer estas webs, así que he dejado de intentarlo. «Reintentar» prueba una receta y, si funciona, siguen todas.',
+  'όλες': 'todas',
+  'Όλες': 'Todas',
+  'Να σβηστεί και από τα Φαγητά;': '¿Borrarla también de Platos?',
+  'Σβήσε και τις {n} από τα Φαγητά': 'Borrar las {n} de Platos',
+  'Διαγράφηκαν {n} φαγητά': '{n} platos borrados',
 };
