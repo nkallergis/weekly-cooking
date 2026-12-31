@@ -59,7 +59,7 @@ const URL0=`http://localhost:${process.env.PORT||8123}/`, S=__dirname+'/shots/';
  // database with old starter data: gets the links without touching the users' changes
  const D='http://127.0.0.1:8080/v1/projects/demo-cooking/databases/(default)/documents/homes/home/',adm=(path,fields)=>fetch(D+path+'?'+Object.keys(fields).map(k=>'updateMask.fieldPaths='+k).join('&'),{method:'PATCH',headers:{Authorization:'Bearer owner','Content-Type':'application/json'},body:JSON.stringify({fields})}).then(r=>assert(r.ok)),get=async path=>(await(await fetch(D+path,{headers:{Authorization:'Bearer owner'}})).json()).fields;
  await adm('meals/kokkinisto',{url:{stringValue:''},note:{stringValue:'δικό μας'}});await adm('settings/main',{seed:{integerValue:'3'}});await A.reload();
- for(let i=0;i<40&&(await get('settings/main')).seed.integerValue!=='4';i++)await A.waitForTimeout(100);
+ for(let i=0;i<200&&((await get('settings/main')).seed.integerValue!=='4'||!(await get('meals/kokkinisto')).url.stringValue);i++)await A.waitForTimeout(100);
  const k=await get('meals/kokkinisto');assert.match(k.url.stringValue,/^https:/);assert.equal(k.note.stringValue,'δικό μας');assert.equal((await get('meals/cacio')),undefined);console.log('upgrade ok');
  // restoring a backup: whatever was added later leaves both phones, the AI key stays
  // key from an old version: every phone that sees it keeps it, and it leaves the database

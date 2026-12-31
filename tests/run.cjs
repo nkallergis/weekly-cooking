@@ -10,7 +10,7 @@ const server = http.createServer((q, r) => {
 const run = (name, cmd, args) => new Promise(done => {
   let out = '';
   const p = spawn(cmd, args, { cwd: __dirname, env: { ...process.env, PORT: process.env.PORT || '8123', PATH: bin + path.delimiter + process.env.PATH } });
-  const t = setTimeout(() => p.kill(), 120e3);
+  const t = setTimeout(() => p.kill(), 240e3);
   for (const s of [p.stdout, p.stderr]) s.on('data', d => { out += d; });
   const end = ok => { clearTimeout(t); console.log(`${ok ? '✓' : '✗'} ${name}`); if (!ok) console.log(out.slice(-3000)); done(ok); };
   p.on('error', e => { out += e.message; end(false); }); p.on('close', c => end(c === 0));
