@@ -353,6 +353,9 @@ body{overflow-x:clip}
 /* Themes with a background. The background stays still behind the page, and sheets have the theme's plain colour. */
 :root[data-skin] body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--wall) center/cover}
 :root[data-skin] .day.none{background:color-mix(in srgb,var(--bg) 72%,transparent)}
+:root[data-skin=egg]{--wall:url(themes/egg.svg);
+ --bg:#fff8ea;--card:#fffefa;--ink:#2e1712;--soft:#5f392c;--line:#f5e3c3;--field:#dcb98a;--warn:#8a1c0d;--shadow:0 1px 2px #6b2a0f12,0 6px 20px #6b2a0f14;
+ --batch:#8cc795;--pasta:#ffb81c;--wok:#7cc4b4;--legumes:#ffa66b;--eggs:#ffe08a;--oven:#f2b59b;--comfort:#ff8b73;--sweet:#ffb3b0;--left:#c7d36c;--free:#f0dfc2;--deep:#2e1712}
 :root[data-skin=paper]{--wall:url(themes/paper.svg);
  --bg:#0b0d14;--card:#1a1e2b;--ink:#f6ecd9;--soft:#dfd3bd;--line:#30364a;--field:#56607a;--warn:#ffc0b1;
  --batch:#58a6ae;--pasta:#eba636;--wok:#3a9fb8;--legumes:#ec7d50;--eggs:#dcc8a0;--oven:#86b9be;--comfort:#f26a50;--sweet:#eab89f;--left:#bcb56c;--free:#cdbb98;--deep:#14110d}

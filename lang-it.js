@@ -317,4 +317,5 @@ export default {
   'Αιγαίο': 'Egeo',
   'Ελαιώνας': 'Uliveto',
   'Ρετρό': 'Retrò',
+  'Αυγό και ντομάτα': 'Uovo e pomodoro',
 };

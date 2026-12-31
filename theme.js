@@ -13,6 +13,7 @@
   };
   // Themes with their own palette (style.css) and background (themes/<name>.svg). bg: same as the theme's --bg.
   const SKINS = {
+    egg: { label: 'Αυγό και ντομάτα', mode: 'light', bg: '#fff8ea', card: '#fffefa', fill: '#c5341f', on: '#ffffff', ink: '#8f2010' },
     paper: { label: 'Χάρτινοι κύκλοι', mode: 'dark', bg: '#0b0d14', card: '#1a1e2b', fill: '#e8a02c', on: '#241500', ink: '#ffcb78' },
     neon: { label: 'Νέον', mode: 'dark', bg: '#05050c', card: '#12111f', fill: '#e64fb8', on: '#1f0418', ink: '#ffb0e3' },
     sunset: { label: 'Ηλιοβασίλεμα', mode: 'dark', bg: '#1a1030', card: '#2b1a40', fill: '#ff8a5c', on: '#35100a', ink: '#ffc09c' },

@@ -1,7 +1,7 @@
 // Themes with a background: every text is readable on the palette and on the background, the choice stays, small screen.
 const { open, all } = require('./page.cjs'), assert = require('assert'), fs = require('fs'), path = require('path');
 open('themes', async ({ p, shot }) => {
-  const names = await p.evaluate(() => Object.keys(Look.SKINS)), sw = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8'); assert(names.length >= 6);
+  const names = await p.evaluate(() => Object.keys(Look.SKINS)), sw = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8'); assert(names.length >= 7);
   await p.click('[data-act=fill]'); const low = [];
   for (const n of names) {
     assert(sw.includes(`'themes/${n}.svg'`), n + ' λείπει από το sw.js');
