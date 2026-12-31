@@ -1,5 +1,6 @@
 // Καθαρή λογική, χωρίς DOM — τρέχει και σε node για tests.
 import { locale } from './lang.js';
+import { greekFor } from './foods.js';
 const pad = n => String(n).padStart(2, '0');
 export const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const fromIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
@@ -46,12 +47,12 @@ export function lastUsed(weeks, weekId) {
 export const QUICK = ['pasta', 'wok', 'legumes', 'eggs'];
 export const isBusy = (busy, template, i) => !!busy?.[i] && !['left', 'none'].includes(template[i]);
 // Λέει η σημείωση καθαρά πάνω από 30′; «35′», «30-40 λεπτά», «1½ ώρα», «δύο ώρες», όχι «μισή ώρα» ή «της ώρας».
-const HOURS = /(?:^|[^\p{L}\d/.,])(?:[1-9][\d.,]*\s*(?:½|1\/2)?|μια|μιαμιση|δυο|τρεισ|τεσσερισ)\s*(?:ωρα|ωρεσ|hours?|h)(?!\p{L})/u;
-export const isSlow = m => { const s = fold(m.note); return HOURS.test(s) || [...s.matchAll(/(\d+)\s*(?:[′'’´ʹ]|(?:λεπτ(?:α|ο|ων)|λ|min(?:ute)?s?)(?!\p{L}))/gu)].some(x => x[1] > 30); };
+const HOURS = /(?:^|[^\p{L}\d/.,])(?:[1-9][\d.,]*\s*(?:½|1\/2)?|μια|μιαμιση|δυο|τρεισ|τεσσερισ)\s*(?:ωρα|ωρεσ|hours?|heures?|stunden?|std|horas?|ore|ora|h)(?!\p{L})/u;
+export const isSlow = m => { const s = fold(m.note); return HOURS.test(s) || [...s.matchAll(/(\d+)\s*(?:[′'’´ʹ]|(?:λεπτ(?:α|ο|ων)|λ|min(?:ute[ns]?|ut[oi]s?|s)?)(?!\p{L}))/gu)].some(x => x[1] > 30); };
 // Φρέσκα υλικά που χαλάνε, άρα αξίζει να τα μοιράζονται δύο φαγητά. Όσα έχει σχεδόν κάθε φαγητό δεν λένε τίποτα.
 const FRESH = ['Μανάβικο', 'Κρέας & ψάρι', 'Ψυγείο'], COMMON = ['κρεμμυδι', 'σκορδα', 'λεμονι']; // όπως τα γράφει το canon
 const fresh = (m, staples) => new Set((m?.ingredients || []).filter(g => g.name?.trim() && FRESH.includes(g.aisle)).map(g => canon(g.name))
-  .filter(k => !(Object.hasOwn(staples, k) && staples[k]) && !k.split(' ').some(w => COMMON.includes(w))));
+  .filter(k => !(Object.hasOwn(staples, k) && staples[k]) && !k.split(' ').some(w => COMMON.includes(w)) && !/κρεμμύδι|σκόρδο|λεμόνι/.test(greekFor(k))));
 function sharedWith(near, meals, staples) {
   const have = new Set(near.flatMap(id => [...fresh(meals[id], staples)])); if (!have.size) return () => 0;
   const all = Object.values(meals).filter(m => m.cat !== 'sweet').map(m => fresh(m, staples));
@@ -123,7 +124,19 @@ export const roundQty = (q, unit) => (unit === 'γρ' || unit === 'ml') ? Math.c
 const SPELL = new Map(Object.entries({ τομάτα: 'ντομάτα', τομάτες: 'ντομάτα', ξίδι: 'ξύδι', μπίρα: 'μπύρα', μπίρες: 'μπύρα', σπαγέτι: 'σπαγγέτι' }));
 const stem = w => w.length < 4 || w === 'φέτες' ? w : (/[άέήίόύώΐΰ]/.test(w) ? w.replace(/ι(α|ες|ο)$/, 'ι') : w)
   .replace(/^(τυρ|ψωμ|κρασ|αρν)ιά$/, '$1ί').replace(/(ες|ος|ο)$/, 'α').replace(/(ές|ός|ό)$/, 'ά');
-export const canon = name => name.trim().toLocaleLowerCase('el').normalize('NFC').replace(/αβγ/g, 'αυγ').split(/\s+/).map(w => fold(stem(SPELL.get(w) || w))).join(' ');
+// Στις άλλες γλώσσες φτάνει να συμπίπτουν ενικός και πληθυντικός. Σε ελληνικό σπίτι τα λατινικά (noodles, kimchi) μένουν όπως γράφονται.
+let food = 'el';
+export const setFood = v => { food = v; };
+const one = {
+  de: w => w.replace(/(el|er)n$/, '$1').replace(/en$/, 'e').replace(/e$/, ''),
+  it: w => w.length > 4 ? w.replace(/(chi|che)$/, 'c').replace(/[aeio]$/, '') : w,
+  pt: w => w.replace(/oes$/, 'ao').replace(/([aeiou]r|z)es$/, '$1').replace(/s$/, ''),
+  es: w => w.replace(/([aeiou][nrl]|z)es$/, '$1').replace(/s$/, ''),
+  fr: w => w.replace(/[sx]$/, ''),
+  en: w => w.replace(/ies$/, 'y').replace(/oes$/, 'o').replace(/([^s])s$/, '$1'),
+};
+const single = w => food === 'el' || w.length < 4 || !/^[a-z]+$/.test(w) ? w : one[food](w);
+export const canon = name => name.trim().toLocaleLowerCase('el').normalize('NFC').replace(/αβγ/g, 'αυγ').split(/\s+/).map(w => single(fold(stem(SPELL.get(w) || w)))).join(' ');
 
 // Κάθε υλικό μία φορά, με μία ποσότητα ανά μονάδα (parts). home = το έχουμε πάντα σπίτι, δεν μετράει στα ψώνια.
 export function shoppingList({ week, meals, portions, staples = {} }) {

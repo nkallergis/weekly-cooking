@@ -10,7 +10,7 @@ Decide what to eat this week and what to buy for it. The plan and the shopping l
 |---|---|---|
 | ![Choosing a meal for a day](docs/screenshots/day.png) | ![Similar recipes from your own meals and favourite sites](docs/screenshots/similar.png) | ![Meal collection in the dark theme](docs/screenshots/meals-dark.png) |
 
-The app is in English and Greek. The starter meals and their ingredients are in Greek, and you can change them.
+The app is in English, French, German, Greek, Italian, Portuguese and Spanish, and follows your phone's language. A new home gets its starter meals in the same language.
 
 ## Install
 
@@ -101,6 +101,7 @@ In Settings → **Your home**, enter the Gmail address of anyone who should see 
 Tap the icon at the top right, then a section to open it.
 
 - **Only on your phone:** theme, colour and language. **Auto** follows the phone's language.
+- **Recipe language, for the whole home:** new recipes and the shopping list are written in it. The AI translates what it reads, from any site. If you change it, the starter meals you haven't edited are translated too. Your own recipes stay as they are.
 - **For the whole home:** servings, the kind of meal for each day, days with little time (they get quick meals), recipe sources, calendar and backup.
 
 **Download a backup** saves your data to a file. **Restore from a file** replaces everything you have, on every phone in the home.

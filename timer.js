@@ -4,18 +4,18 @@ export const MAX = 12 * 3600, KEEP = 6 * 3600e3; // πάνω από 12 ώρες 
 const plain = s => s.replace(/[^\x00-\x60]/g, c => c.normalize('NFD')[0].toLowerCase()[0]).toLowerCase();
 const WORDS = { ενα: 1, ενας: 1, μια: 1, μιας: 1, δυο: 2, τρια: 3, τρεις: 3, τεσσερα: 4, τεσσερις: 4, πεντε: 5, εξι: 6, επτα: 7, εφτα: 7, οκτω: 8, οχτω: 8, εννεα: 9, εννια: 9, δεκα: 10, δωδεκα: 12, δεκαπεντε: 15, εικοσι: 20, τριαντα: 30, σαραντα: 40, πενηντα: 50, εξηντα: 60,
   μιση: .5, μισης: .5, μιαμιση: 1.5, μιαμισης: 1.5, δυομισι: 2.5, δυομιση: 2.5, τρεισημισι: 3.5, τρεισιμισι: 3.5,
-  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, half: .5 };
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, half: .5, une: 1, eine: 1, einer: 1, una: 1, uma: 1, un: 1, um: 1 };
 const FRAC = { '½': .5, '¼': .25, '¾': .75, '⅓': 1 / 3, '⅔': 2 / 3, '1/2': .5, '1/4': .25, '3/4': .75 };
 const any = o => Object.keys(o).sort((a, b) => b.length - a.length).join('|'), END = '(?![\\p{L}\\d])';
 const F = any(FRAC), W = `(?:${any(WORDS)})${END}`;
 const NUM = `(?:\\d+:\\d\\d(?!\\d)|(?:${F})(?!\\d)|\\d+(?:[.,]\\d+)?(?:\\s*(?:[½¼¾⅓⅔])|\\s+(?:${F})(?!\\d))?|${W}(?:[\\s-]+${W})?)`;
-const TO = '(?:-|–|—|~|εως|μεχρι|ως|με|η|to|or)';
+const TO = '(?:-|–|—|~|εως|μεχρι|ως|με|η|to|or|a|ou|bis|oder|hasta|ate|o)';
 // Τα «3 λεπτά φύλλα» είναι λεπτά σε πάχος, όχι σε χρόνο.
 const THIN = '(?!\\s+(?:κομματ|φυλλ|φιλετ|φετ|στρωμ|ροδελ|λωριδ|μπαστουν|στικ|πιτ|ζυμαρ|σνιτσελ))';
-const UNIT = `(?:(?<h>(?:ωρες|ωρας|ωρων|ωρα|ωρο|ωριτσα|hours?|hrs?|h)(?!\\p{L}))|(?<m>λεπτ(?:α|ο|ων|ου|ακια)(?!\\p{L})${THIN}|(?:λεπ|minutes?|mins?|m)(?!\\p{L})|['′’´\`](?!['′’´\`\\p{L}]))|(?<s>(?:δευτερολεπτ(?:α|ο|ων|ου)|δευτ|seconds?|secs?)(?!\\p{L})|″|''|′′|’’))`;
-const PART = new RegExp(`(?:(?:(?<a>${NUM})(?:\\s*${TO}\\s*(?<b>${NUM}))?[\\s-]*(?:an?\\s+)?|(?<one>an?)\\s+)${UNIT}|(?<fix>μισαωρο|ημιωρο|πενταλεπτο|δεκαλεπτο|δεκαπενταλεπτο|εικοσαλεπτο|(?:(?:τρια|three)\\s+)?(?:τεταρτ[οα]\\s+της\\s+ωρας|quarters?\\s+of\\s+an\\s+hour))${END})`, 'gu');
+const UNIT = `(?:(?<h>(?:ωρες|ωρας|ωρων|ωρα|ωρο|ωριτσα|hours?|hrs?|heures?|stunden?|std|horas?|ore|ora|h)(?!\\p{L}))|(?<m>λεπτ(?:α|ο|ων|ου|ακια)(?!\\p{L})${THIN}|(?:λεπ|minute[ns]?|minut[oi]s?|mins?|m)(?!\\p{L})|['′’´\`](?!['′’´\`\\p{L}]))|(?<s>(?:δευτερολεπτ(?:α|ο|ων|ου)|δευτ|seconds?|secs?|secondes?|sekunden?|segundos?|second[oi])(?!\\p{L})|″|''|′′|’’))`;
+const PART = new RegExp(`(?:(?:(?<a>${NUM})(?:\\s*${TO}\\s*(?<b>${NUM}))?[\\s-]*(?:an?\\s+)?|(?<one>an?)\\s+)${UNIT}|(?<fix>demi-heure|halbe\\s+stunde|halben\\s+stunde|media\\s+hora|meia\\s+hora|mezz.ora|mezza\\s+ora|viertelstunde|trois\\s+quarts\\s+d.heure|quart\\s+d.heure|un.ora|cuarto\\s+de\\s+hora|quarto\\s+de\\s+hora|quarto\\s+d.ora|μισαωρο|ημιωρο|πενταλεπτο|δεκαλεπτο|δεκαπενταλεπτο|εικοσαλεπτο|(?:(?:τρια|three)\\s+)?(?:τεταρτ[οα]\\s+της\\s+ωρας|quarters?\\s+of\\s+an\\s+hour))${END})`, 'gu');
 const FIX = { μισαωρο: 1800, ημιωρο: 1800, πενταλεπτο: 300, δεκαλεπτο: 600, δεκαπενταλεπτο: 900, εικοσαλεπτο: 1200 };
-const HALF = /^\s+(?:και|and)\s+(?:an?\s+|ενα\s+)?(?:(μιση|half)|τεταρτο|quarter)(?![\p{L}\d])(?!\s+(?:κουπ|φλιτζ|κιλ|κουτ|ποτηρ|δοσ|ποσοτ|cup|tea|table|of|the|ωρ|hour))/u;
+const HALF = /^\s+(?:και|and|et|y|e)\s+(?:an?\s+|ενα\s+)?(?:(μιση|half|demie?|media|meia|mezzo|mezza)|τεταρτο|quarter)(?![\p{L}\d])(?!\s+(?:κουπ|φλιτζ|κιλ|κουτ|ποτηρ|δοσ|ποσοτ|cup|tea|table|of|the|ωρ|hour))/u;
 const RANGE = new RegExp(`^\\s*${TO}\\s*$`);
 
 function value(s) {
@@ -31,14 +31,14 @@ export function parseTimes(text) {
   for (const m of low.matchAll(PART)) {
     const g = m.groups, from = m.index, p = found.at(-1); let to = m.index + m[0].length, unit = g.h ? 3600 : g.m ? 60 : 1, secs;
     if (/\d[/.,:]?$/.test(low.slice(0, from)) || (/\p{L}$/u.test(low.slice(0, from)) && p?.to !== from)) continue; // μέρος άλλου αριθμού ή λέξης
-    if (g.fix) { unit = 3600; secs = FIX[g.fix] || (/^(τρια|three)/.test(g.fix) ? 2700 : 900); }
+    if (g.fix) { unit = 3600; secs = FIX[g.fix] || (/^(demi|halbe|media|meia|mezz)/.test(g.fix) ? 1800 : /^un.ora/.test(g.fix) ? 3600 : 0) || (/^(τρια|three|trois)/.test(g.fix) ? 2700 : 900); }
     else secs = unit * (g.one ? 1 : Math.min(value(g.a), g.b ? value(g.b) : Infinity));
     let weak = g.m === 'm' || (/^[″'′’]/.test(g.s || '') && !/(?:για|for)\s+$/.test(low.slice(0, from))); // 2 m, ταψί 30″
     if (g.h) {
-      const half = low.slice(to).match(HALF), min = g.h === 'h' && low.slice(to).match(/^([0-5]\d)(?![\d\p{L}'′’])/u);
-      if (half) { secs += half[1] ? 1800 : 900; to += half[0].length; } else if (min) { secs += min[1] * 60; to += 2; }
+      const half = low.slice(to).match(HALF), min = /^(h|heures?)$/.test(g.h) && low.slice(to).match(/^(?:\s(?!\d\d\s?(?:min|[-–′'’]|a\s|ou\s|to\s)))?([0-5]\d)(?![\d\p{L}'′’])/u);
+      if (half) { secs += half[1] ? 1800 : 900; to += half[0].length; } else if (min) { secs += min[1] * 60; to += min[0].length; }
     }
-    if (p && !p.weak && secs < p.unit && /^\s*(?:(?:και|and|&)\s+)?$/.test(low.slice(p.to, from))) { p.secs += secs; p.to = to; p.unit = unit; } // 1 ώρα και 15 λεπτά
+    if (p && !p.weak && secs < p.unit && /^\s*(?:(?:και|and|&|et|und|y|e)\s+)?$/.test(low.slice(p.to, from))) { p.secs += secs; p.to = to; p.unit = unit; } // 1 ώρα και 15 λεπτά
     else found.push({ secs, unit, from, to, weak });
   }
   const out = [];
@@ -53,7 +53,7 @@ export function parseTimes(text) {
 // Η πρόταση του χρόνου, από τον προηγούμενο χρόνο και μετά, έως 60 χαρακτήρες.
 function piece(s, x, prev) {
   const start = Math.max(prev, ...[...s.slice(0, x.from).matchAll(/[.;!·:]\s+/g)].map(m => m.index + m[0].length)), end = s.slice(x.to).search(/[.;!·](?:\s|$)/);
-  const p = s.slice(start, end < 0 ? undefined : x.to + end).replace(/^[\s,.;:)–—-]+(?:(?:και|and)\s+)?/i, '').trim();
+  const p = s.slice(start, end < 0 ? undefined : x.to + end).replace(/^[\s,.;:)–—-]+(?:(?:και|and|et|und|y|e)\s+)?/i, '').trim();
   return p.length <= 60 ? p : p.slice(0, 60).replace(/\s+\S*$/, '') + '…';
 }
 

@@ -1,4 +1,5 @@
 import { SOURCES } from './sources.js';
+import { FOOD_LANGS, greekFor, kindWord } from './foods.js';
 // Παρόμοιες συνταγές και ανάγνωση υλικών από κείμενο. Χωρίς DOM.
 const plain = s => String(s || '').toLocaleLowerCase('el').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 // Τι «είδους» είναι ένα φαγητό: [ετικέτα για αναζήτηση, μοτίβο, βάρος]
@@ -13,7 +14,8 @@ const KINDS = [
   ['ρύζι', /ρυζι|ριζοτο|rice/, 1], ['πατάτες', /πατατ/, 1], ['λεμονάτο', /λεμονατ/, 1], ['κοκκινιστό', /κοκκινιστ/, 1],
   ['μπισκότα', /μπισκοτ/, 1], ['σοκολάτα', /σοκολατ|nutella|κουβερτουρ/, 1],
 ];
-const kinds = text => new Set(KINDS.filter(k => k[1].test(plain(text))).map(k => k[0]));
+const both = s => plain(s + ' ' + greekFor(s));
+const kinds = text => new Set(KINDS.filter(k => k[1].test(both(text))).map(k => k[0]));
 const weight = Object.fromEntries(KINDS.map(k => [k[0], k[2]]));
 // Από τα υλικά μετράνε μόνο τα κύρια (κρέας, ψάρι, όσπρια)· αλλιώς όλα θα έμοιαζαν λόγω πατάτας ή ρυζιού.
 export function mealKinds(m) {
@@ -42,11 +44,13 @@ export function upToDate(x) {
 export const activeSources = s => Object.values(s).filter(x => x.on).map(upToDate).sort((a, b) => (a.at || 0) - (b.at || 0));
 
 const HINT = { batch: 'κατσαρόλας', pasta: 'μακαρονάδα', wok: 'τηγάνι', legumes: 'σούπα', eggs: 'ομελέτα', oven: 'φούρνου', comfort: '', sweet: 'γλυκό' };
-export const nameSearch = (source, name) => `https://www.google.com/search?q=${encodeURIComponent(`site:${source.domain} συνταγή ${name}`)}`;
-export function searchUrl(source, meal) {
-  const main = [...mealKinds(meal)].sort((a, b) => weight[b] - weight[a]).slice(0, 1);
-  const q = [...main, HINT[meal.cat] || ''].filter(Boolean).join(' ') || meal.name;
-  return `https://www.google.com/search?q=${encodeURIComponent(`site:${source.domain} συνταγή ${q}`)}`;
+// Στα δικά μας (ελληνικά) sites ψάχνουμε ελληνικά, στα υπόλοιπα στη γλώσσα του σπιτιού.
+const tongue = (source, food) => SOURCES.some(y => y.domain === source.domain) ? 'el' : food;
+const google = (source, food, q) => `https://www.google.com/search?q=${encodeURIComponent(`site:${source.domain} ${FOOD_LANGS[tongue(source, food)].recipe} ${q}`)}`;
+export const nameSearch = (source, name, food = 'el') => google(source, food, name);
+export function searchUrl(source, meal, food = 'el') {
+  const own = tongue(source, food), main = [...mealKinds(meal)].sort((a, b) => weight[b] - weight[a]).slice(0, 1).map(k => kindWord(k, own));
+  return google(source, food, [...main, own === 'el' ? HINT[meal.cat] : ''].filter(Boolean).join(' ') || meal.name);
 }
 // «https://www.Site.gr/x» → «site.gr»· '' αν δεν είναι διεύθυνση.
 export function toDomain(s) {
@@ -58,6 +62,11 @@ export function toDomain(s) {
 
 const FR = { '½': .5, '¼': .25, '¾': .75, '⅓': 1 / 3, '⅔': 2 / 3 };
 const UNIT = [
+  [/^(kilos?|quilos?|chili?|chilo)(?=\s|$)/, 'γρ', 1000], [/^(gram(me|o|m|as|os|mes|mi|s)?|grs?)(?=\s|$|\.)\.?/, 'γρ', 1], [/^(cl)(?=\s|$)/, 'ml', 10], [/^(dl)(?=\s|$)/, 'ml', 100], [/^(litres?|liters?|litros?|litr[oi]|litre)(?=\s|$)/, 'ml', 1000],
+  [/^(tbsps?|tablespoons?|el|essloffel|cuill?eres? a soupe|c\. ?a ?\.?s\.?|cas|cucharadas?|cdas?|colher(es)? de sopa|c\. ?sopa|cucchiai[o]?)(?=\s|$|\.)\.?/, 'κ.σ.', 1],
+  [/^(tsps?|teaspoons?|tl|teeloffel|cuill?eres? a cafe|c\. ?a ?\.?c\.?|cac|cucharaditas?|cdtas?|colher(es)? de cha|c\. ?cha|cucchiaini?o?)(?=\s|$|\.)\.?/, 'κ.γ.', 1],
+  [/^(cloves?|gousses?|zehen?|dientes?|dentes?|spicchi[o]?)(?=\s|$)/, 'σκελίδες', 1], [/^(slices?|tranches?|scheiben?|rebanadas?|lonchas?|fatias?|fett[ae])(?=\s|$)/, 'φέτες', 1], [/^(tins?|cans?|boites?|dosen?|latas?|lattin[ae]|scatol[ae])(?=\s|$)/, 'κονσέρβα', 1],
+  [/^(bunch(es)?|bouquets?|bottes?|bund|manojos?|molhos?|ramos?|mazz[oi]|mazzett[oi])(?=\s|$)/, 'ματσάκι', 1], [/^(packets?|packs?|sachets?|paquets?|packung(en)?|pack?chen|paquetes?|sobres?|pacotes?|saquetas?|pacchett[oi]|bustin[ae])(?=\s|$)/, 'πακέτο', 1], [/^(pieces?|stuck|stk|unidades?|uds?|pezz[oi])(?=\s|$|\.)\.?/, 'τεμ', 1],
   [/^(κιλ[αό]|κιλο|kg)(?=\s|$|\.)\.?/, 'γρ', 1000], [/^(γραμμαρια|γραμμαριο|γρ|gr|g)(?=\s|$|\.)\.?/, 'γρ', 1],
   [/^(λιτρ[αο]|lt|l)(?=\s|$|\.)\.?/, 'ml', 1000], [/^ml(?=\s|$|\.)\.?/, 'ml', 1],
   [/^(κ\. ?σ\.?|κουταλι(α|ες) της σουπας)/, 'κ.σ.', 1], [/^(κ\. ?γ\.?|κουταλακι(α)? του γλυκου)/, 'κ.γ.', 1],
@@ -70,7 +79,7 @@ export function parseIngredients(text, servings, aisles = {}, factor = 2 / servi
   const out = [];
   for (let line of text.split(/\r?\n/)) {
     line = line.replace(/^\s*[-*•◦–☐]\s*/, '').replace(/\s+/g, ' ').trim();
-    if (!line || /^(υλικα|για (τη|το|την|τον|τις|τα)\b|εκτελεση)/.test(plain(line)) || /:$/.test(line)) continue;
+    if (!line || /^(ingredient|zutaten|preparation|zubereitung|preparacion|preparacao|preparazione|υλικα|για (τη|το|την|τον|τις|τα)\b|εκτελεση)/.test(plain(line)) || /:$/.test(line)) continue;
     const m = line.match(/^(\d+(?:[.,]\d+)?)?\s*([½¼¾⅓⅔])?(\d+\/\d+)?\s*(?:[-–]\s*\d+(?:[.,]\d+)?)?\s*/);
     let q = 0, rest = line;
     if (m && m[0]) {
@@ -84,9 +93,9 @@ export function parseIngredients(text, servings, aisles = {}, factor = 2 / servi
       const hit = plain(rest).match(re);
       if (hit) { unit = u; q *= k; rest = rest.slice(hit[0].length).trim(); break; }
     }
-    const name = rest.replace(/\s*\([^)]*\)/g, '').split(',')[0].replace(/^(από|του|της)\s+/, '').trim().toLocaleLowerCase('el');
-    if (!name || name.length > 60 || /^αλατι( |$)/.test(plain(name)) && !/πιπερι/.test(plain(name))) continue;
-    const p = PANTRY.test(plain(name)) || /^αλατ/.test(plain(name));
+    const name = rest.replace(/\s*\([^)]*\)/g, '').split(',')[0].replace(/^((από|του|της|of|de la|de|du|des|di)\s+|d['’]\s*)/i, '').trim().toLocaleLowerCase('el');
+    if (!name || name.length > 60 || /(^| )αλατι( |$)/.test(both(name)) && !/πιπερι/.test(both(name))) continue;
+    const p = PANTRY.test(both(name)) || /^αλατ/.test(plain(name));
     out.push({ name, qty: q && !p ? Math.round(q * factor * 100) / 100 : null, unit: p ? '' : unit, aisle: aisles[name] || (p ? 'Ντουλάπι' : 'Ράφι') });
   }
   return out;

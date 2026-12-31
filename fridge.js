@@ -1,5 +1,6 @@
 // «Τι έχω στο ψυγείο;»: ποια φαγητά χρησιμοποιούν τα υλικά που έχουμε. Χωρίς DOM.
 import { canon, fold, lastUsed } from './logic.js';
+import { greekFor } from './foods.js';
 
 // Πιο χαλαρή σύγκριση από τα ψώνια: και άλλες πτώσεις (κοτόπουλου) και υποκοριστικά (κολοκυθάκια).
 // Η πιπεριά όμως δεν είναι πιπέρι, ούτε το κολοκύθι κολοκύθα.
@@ -10,10 +11,10 @@ const root = w => {
   const r = a + (/^(ια|ιεσ|ιων)$/.test(end) ? 'ια' : /^ι(ου)?$/.test(end) ? 'ι' : '');
   return r.replace(/^(.{5,})ακι$/, '$1ι').replace(/^(.{5,})ινι$/, '$1');
 };
-const SMALL = new Set(['με', 'για', 'σε', 'απο', 'και', 'τα', 'το', 'τη', 'την', 'του', 'λιγο', 'λιγη', 'λιγα']);
+const SMALL = new Set(['με', 'για', 'σε', 'απο', 'και', 'τα', 'το', 'τη', 'την', 'του', 'λιγο', 'λιγη', 'λιγα', 'a', 'the', 'of', 'some', 'with', 'de', 'du', 'des', 'un', 'une', 'la', 'le', 'les', 'el', 'los', 'las', 'der', 'die', 'das', 'mit', 'con', 'com', 'di', 'il', 'i', 'o', 'os', 'as']);
 const roots = s => canon(s.replace(/[^\p{L}\s]/gu, ' ')).split(' ').filter(w => w && !SMALL.has(w)).map(root);
 // «2 κολοκύθια, φέτα και κιμά» → [κολοκύθια, φέτα, κιμά]
-export const parseHave = text => [...new Map(text.split(/[,;\n+&]|\sκαι\s|\sκι\s|\sand\s/i).map(x => x.replace(/[\d.,/½¼¾]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(x => roots(x).length).map(x => [roots(x).join(' '), x])).values()];
+export const parseHave = text => [...new Map(text.split(/[,;\n+&]|\sκαι\s|\sκι\s|\s(?:and|et|und|y|e)\s/i).map(x => x.replace(/[\d.,/½¼¾]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(x => roots(x).length).map(x => [roots(x).join(' '), x])).values()];
 
 // Κάθε φαγητό με τα υλικά του που ταιριάζουν. Πρώτα όσα χρησιμοποιούν τα περισσότερα, μετά όσα έχουμε να φάμε καιρό.
 export function fridge(meals, text, { weeks = {}, weekId = '9999', sweets = true } = {}) {
@@ -38,6 +39,6 @@ export function fridge(meals, text, { weeks = {}, weekId = '9999', sweets = true
 // Τα φρέσκα υλικά που υπάρχουν στα περισσότερα φαγητά, για να μη χρειάζεται γράψιμο. Κρεμμύδι και σκόρδο έχουν σχεδόν όλα, δεν βοηθούν.
 export function common(meals, n = 9) {
   const c = new Map();
-  for (const m of Object.values(meals)) for (const g of m.ingredients || []) if (['Μανάβικο', 'Κρέας & ψάρι', 'Ψυγείο'].includes(g.aisle) && !/^(κρεμμυδι|σκορδο)/.test(fold(g.name)) && g.name.trim().split(/\s+/).length < 3) { const k = canon(g.name); c.set(k, { name: c.get(k)?.name || g.name, n: (c.get(k)?.n || 0) + 1 }); }
+  for (const m of Object.values(meals)) for (const g of m.ingredients || []) if (['Μανάβικο', 'Κρέας & ψάρι', 'Ψυγείο'].includes(g.aisle) && !/^(κρεμμυδι|σκορδο)/.test(fold(g.name)) && !/κρεμμύδι|σκόρδο/.test(greekFor(g.name)) && g.name.trim().split(/\s+/).length < 3) { const k = canon(g.name); c.set(k, { name: c.get(k)?.name || g.name, n: (c.get(k)?.n || 0) + 1 }); }
   return [...c.values()].sort((a, b) => b.n - a.n).slice(0, n).map(x => x.name);
 }

@@ -40,7 +40,7 @@ assert.equal(R.cleanRecipe({ ...good, steps: ['  Βράσε\n το ', '', 5, nul
 assert.equal(R.cleanRecipe({ ...good, cat: 'batch' }, { ...sh, cat: 'sweet' }).ingredients[0].qty, R.cleanRecipe({ ...good, cat: 'sweet' }, sh).ingredients[0].qty); assert.equal(R.cleanRecipe({ ...good, cat: 'constructor' }, sh).cat, 'batch');
 // κάθε κλειδί πάει μόνο στην εταιρεία του
 const X = 'x'.repeat(30); assert.deepEqual(['AIza' + X, 'sk-ant-api03-' + X, 'sk-proj-' + X, 'sk-ant-admin01-' + X, 'sk-ant-oat01-' + X, 'sk-admin-' + X, 'x', 'sk-ant-api03-' + X + ' y'].map(R.ownerOf), ['gemini', 'claude', 'openai', '', '', '', '', '']);
-assert.deepEqual([R.chosen({}), R.chosen({ aiKey: 'g', ai: 'claude' }), R.chosen({ aiKey: 'g', ai: 'claude', aiKeys: { claude: 'c' } }), R.chosen({ aiKey: 'g', ai: 'constructor' })], [{ ai: 'gemini', key: '' }, { ai: 'claude', key: '' }, { ai: 'claude', key: 'c' }, { ai: 'gemini', key: 'g' }]);
+assert.deepEqual([R.chosen({}), R.chosen({ aiKey: 'g', ai: 'claude' }), R.chosen({ aiKey: 'g', ai: 'claude', aiKeys: { claude: 'c' } }), R.chosen({ aiKey: 'g', ai: 'constructor' })], [{ ai: 'gemini', key: '', food: 'el' }, { ai: 'claude', key: '', food: 'el' }, { ai: 'claude', key: 'c', food: 'el' }, { ai: 'gemini', key: 'g', food: 'el' }]);
 const go = async (ai, share, answers) => { const log = []; let k = 0, r, code; try { r = await R.readRecipe({ ai, key: 'K' }, share, async (u, o) => { log.push({ u, h: o.headers, b: JSON.parse(o.body) }); const [st, j] = answers[Math.min(k++, answers.length - 1)]; return { ok: st < 300, status: st, json: async () => j }; }, async () => {}); } catch (e) { code = e.code; } return { name: r?.name, code, log }; };
 const J = JSON.stringify(good), fetched = { type: 'web_fetch_tool_result', content: { type: 'web_fetch_result', url: sh.url } }, txt = { type: 'text', text: J };
 let g = await go('claude', sh, [[200, { stop_reason: 'pause_turn', content: [fetched] }], [200, { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Διαβάζω. ' }, txt] }]]);
@@ -57,5 +57,10 @@ g = await go('openai', im, [[200, say({})]]); assert.equal(g.log[0].b.input[0].c
 for (const ai of ['claude', 'openai']) {
   assert.equal((await go(ai, R.fromText({ url: 'https://youtu.be/abc' }), [[200, {}]])).code, 'video');
   for (const [st, j, code] of [[401, {}, 'key'], [429, {}, 'quota'], [529, {}, 'ai'], [402, {}, 'credit'], [400, { error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } }, 'credit'], [429, { error: { code: 'insufficient_quota' } }, 'credit'], [400, { error: { type: 'invalid_request_error', message: 'You have reached your specified API usage limits.' } }, 'credit'], [429, { error: { code: 'enforced_spend_limit_reached' } }, 'credit']]) assert.equal((await go(ai, sh, [[st, j]])).code, code, ai + st);
+}
+// γλώσσα σπιτιού: το AI γράφει σε αυτήν, τα κλειδιά μένουν ελληνικά, τα γερμανικά ουσιαστικά κρατούν το κεφαλαίο
+for (const [food, want, name] of [['el', 'ελληνικά', 'zwiebeln'], ['de', 'γερμανικά', 'Zwiebeln'], ['fr', 'γαλλικά', 'zwiebeln']]) {
+  let body; const r = await R.readRecipe({ ai: 'claude', key: 'K', food }, long, async (u, o) => { body = JSON.parse(o.body); return { ok: true, status: 200, json: async () => ({ content: [{ type: 'text', text: JSON.stringify({ ...good, ingredients: [{ name: 'Zwiebeln', qty: 4, unit: 'τεμ', aisle: 'Μανάβικο' }] }) }] }) }; });
+  assert(body.system.includes('στα ' + want)); assert.equal(body.system.includes('Μετάφρασε'), food !== 'el'); assert.equal(r.ingredients[0].name, name); assert.equal(r.ingredients[0].aisle, 'Μανάβικο');
 }
 console.log('ai ok');

@@ -16,7 +16,7 @@ async function english(p, where, shot) {
   });
   assert.deepEqual(left, [], where);
   const size = p.viewportSize(); await p.setViewportSize({ width: 320, height: 640 });
-  assert.deepEqual(await p.evaluate(() => [document.documentElement, ...document.querySelectorAll('.sheet, #tabs, #tabs button, .seg button, .cats button, .quick, .act, .cover, .mcard, .day .txt, .strong, .set summary, .primary, .plain')].filter(x => x.offsetParent !== null && x.scrollWidth > x.clientWidth + 1 || x === document.documentElement && x.scrollWidth > innerWidth).map(x => x.className + x.textContent.slice(0, 40))), [], where + ' 320px');
+  assert.deepEqual(await p.evaluate(() => [document.documentElement, ...document.querySelectorAll('.sheet, #tabs, #tabs button, .seg button, .cats button, .quick, .act, .cover, .mcard, .day .txt, .strong, .set summary, .primary, .plain')].filter(x => x.offsetParent !== null && x.scrollWidth > x.clientWidth + 1 || x === document.documentElement && x.scrollWidth > 320).map(x => x.className + x.textContent.slice(0, 40))), [], where + ' 320px');
   if (shot && process.env.SMALL) { await p.waitForTimeout(100); await shot('en320-' + where); }
   await p.setViewportSize(size);
 }
@@ -32,7 +32,7 @@ async function english(p, where, shot) {
     await p.reload(); await p.getByText('This week').waitFor(); assert.equal(await pressed(p), 'en');
     await act(p, 'lang', '[data-v=auto]'); assert.equal(await html(p), 'el'); await p.reload(); await p.getByText('Αυτή η εβδομάδα').waitFor(); assert.equal(await pressed(p), 'auto');
   });
-  for (const [locale, want] of [['en-US', 'en'], ['de-DE', 'en'], ['el', 'el']]) await open('lang ' + locale, async ({ p }) => {
+  for (const [locale, want] of [['en-US', 'en'], ['de-AT', 'de'], ['pt-BR', 'pt'], ['sv-SE', 'en'], ['el', 'el']]) await open('lang ' + locale, async ({ p }) => {
     await p.locator('.day').first().waitFor(); assert.equal(await html(p), want); assert.equal(await pressed(p), 'auto');
     const other = want === 'en' ? 'el' : 'en'; await act(p, 'lang', `[data-v=${other}]`); await p.reload(); await p.locator('.day').first().waitFor(); assert.equal(await html(p), other);
   }, { locale });

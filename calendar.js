@@ -2,12 +2,14 @@
 // Κάθε καταχώριση φέρει κρυφή ετικέτα με την εβδομάδα και τη μέρα της. Αγγίζουμε μόνο όσες την έχουν.
 import { addDays, leftoverSource, safeUrl } from './logic.js';
 import { locale } from './lang.js';
+import { FOOD_LANGS } from './foods.js';
 
 // Μπαίνει μπροστά από κάθε τίτλο. Κενό = τίποτα.
 export const PREFIX = 'Food:';
 export const cleanPrefix = s => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 30);
 // Το link δείχνει στη μέρα, όχι στο φαγητό: αν αλλάξει το πρόγραμμα, ανοίγει το καινούργιο. app = η διεύθυνση της εφαρμογής.
-export function weekEvents({ week, weekId, meals, prefix = '', app = '' }) {
+export function weekEvents({ week, weekId, meals, prefix = '', app = '', food = 'el' }) {
+  const left = food === 'el' ? 'Περίσσευμα' : FOOD_LANGS[food].left;
   const out = [];
   for (let i = 0; i < 7; i++) {
     const d = week?.days?.[i]; if (!d?.kind) continue;
@@ -15,16 +17,20 @@ export function weekEvents({ week, weekId, meals, prefix = '', app = '' }) {
     const day = addDays(weekId, i);
     if (d.kind === 'left') {
       const src = week.days[leftoverSource(week, i, meals)];
-      name = src ? `${meals[src.meal]?.name || src.text} (περίσσευμα)` : 'Περίσσευμα';
+      name = src ? `${meals[src.meal]?.name || src.text} (${left.toLowerCase()})` : left;
     } else { const m = meals[d.meal]; name = m?.name || d.text; url = safeUrl(m?.url) || ''; if (m && app) cook = `${app}?cook=${day}`; }
-    if (name) out.push({ day, name: prefix ? `${prefix} ${name}` : name, url, cook });
+    if (name) out.push({ day, name: prefix ? `${prefix} ${name}` : name, url, cook, ...(food !== 'el' && { food }) });
   }
   return out;
 }
 // Αλλάζει όποτε αυτό που θα στέλναμε διαφέρει από αυτό που στάλθηκε.
 export const signature = (calId, events) => JSON.stringify([calId, ...events.map(e => [e.day, e.name, e.url, e.cook])]);
-// Απλό κείμενο: κάθε εφαρμογή ημερολογίου κάνει μόνη της τα links πατήσιμα. Δίγλωσσο, γιατί το διαβάζει όλο το σπίτι.
-export const details = e => [e.cook && `🍳 Μαγείρεψέ το / Cook it:\n${e.cook}`, e.url && `Συνταγή / Recipe:\n${e.url}`].filter(Boolean).join('\n\n');
+// Απλό κείμενο: κάθε εφαρμογή ημερολογίου κάνει μόνη της τα links πατήσιμα. Στη γλώσσα του σπιτιού, και στα ελληνικά δίγλωσσο, γιατί το διαβάζουν όλοι.
+export function details(e) {
+  const food = e.food || 'el';
+  const { cook, recipe } = FOOD_LANGS[food], says = food === 'el' ? ['Μαγείρεψέ το / Cook it', 'Συνταγή / Recipe'] : [cook, recipe[0].toUpperCase() + recipe.slice(1)];
+  return [e.cook && `🍳 ${says[0]}:\n${e.cook}`, e.url && `${says[1]}:\n${e.url}`].filter(Boolean).join('\n\n');
+}
 
 export function calendarApi(token, fetchFn = (...a) => fetch(...a)) {
   return async (method, path, body) => {

@@ -1,4 +1,5 @@
 // Ζωγραφίζει κάθε φαγητό: το σκεύος βγαίνει από την κατηγορία και όσα έχει μέσα από τα υλικά του.
+import { greekFor } from './foods.js';
 const c = (x, y, r, f, more = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${more}/>`;
 const e = (x, y, rx, ry, f, more = '') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${more}/>`;
 const r = (x, y, w, h, q, f, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}" ${more}/>`;
@@ -35,15 +36,17 @@ const FIND = [
   ['pumpkin', /^κολοκύθα/], ['pear', /αχλάδι/], ['lemon', /λεμόνι|λάιμ/], ['broccoli', /μπρόκολο/], ['tomato', /ντοματίνια|^ντομάτ/], ['egg', /αυγ[άόο]/], ['potato', /πατάτ/], ['mushroom', /μανιτάρι/], ['olive', /ελιές/], ['pepper', /πιπεριές|πιπεριά/], ['carrot', /καρότ/],
   ['cheese', /φέτα|τόφου|τυρί|μοτσαρέλα|κασέρι/], ['leaf', /μαϊντανός|σπανάκι|άνηθος|βασιλικός|κρεμμυδάκι|λάχανο|μαρούλι|φασολάκια|σέλινο|σέλερι|πράσο|κολοκυθάκια|δάφνη/], ['onion', /κρεμμύδι/],
 ];
-const names = m => (m?.ingredients || []).map(g => g.name.toLowerCase());
+// Όνομα σε άλλη γλώσσα → και οι ελληνικές λέξεις του, μία μία, για να ισχύουν οι ίδιοι κανόνες.
+const words = s => { const g = greekFor(s); return [s.toLowerCase(), ...(g ? g.split(' ') : [])]; };
+const names = m => (m?.ingredients || []).flatMap(g => words(g.name));
 function bits(m, max, skip = []) {
-  const ns = names(m); if (!ns.length && m?.name) ns.push(...m.name.toLowerCase().split(/\s+/));
+  const ns = names(m); if (!ns.length && m?.name) ns.push(...m.name.toLowerCase().split(/\s+/), ...words(m.name).slice(1));
   return FIND.filter(([k, re]) => !skip.includes(k) && ns.some(n => re.test(n))).slice(0, max).map(x => x[0]);
 }
 // Σκορπά έως 3 είδη πάνω στο φαγητό· το πρώτο βγαίνει μεγαλύτερο.
 const SPOTS = [[47, 48, -20, 1.350], [74, 72, 25, 1.200], [74, 46, 10, 1.050], [45, 74, -35, 1], [60, 61, 40, .950], [60, 36, 60, .800], [60, 85, 0, .800]];
 const scatter = b => b.length ? SPOTS.map(([x, y, a, k], i) => at(x, y, a, k, BITS[b[i % b.length]])).slice(0, b.length === 1 ? 4 : 7).join('') : '';
-const has = (m, re) => names(m).some(n => re.test(n)) || re.test((m?.name || '').toLowerCase());
+const has = (m, re) => names(m).some(n => re.test(n)) || words(m?.name || '').some(n => re.test(n));
 const sauce = m => has(m, /πέστο|σπανάκι/) ? '#a6c95a' : has(m, /φακές/) ? '#96613c' : has(m, /gochu|kimchi/) ? '#e2562f' : has(m, /ντομάτα|πελτές/) ? '#e9573f' : has(m, /ρεβίθι|φασόλια|μαυρομάτικα/) ? '#efc27a' : '#ffe09a';
 const shine = s('M27 50A36 36 0 0 1 48 27', '#ffffff80', 4);
 const shade = e(60, 66, 49, 46, '#00000018');

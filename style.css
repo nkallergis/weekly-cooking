@@ -336,3 +336,8 @@ body{overflow-x:clip}
 .q.tidy .danger{background:none;color:var(--soft)}
 .names{margin:8px 0 14px}
 .names summary{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--accent-ink);font-weight:700}
+.langs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.langs button{padding:0 4px}
+.pair>*{min-width:0;overflow-wrap:anywhere;hyphens:auto}
+.item .t,.day .name,.mcard b{hyphens:auto}
+@media(max-width:350px){.pair .primary{padding-inline:10px;font-size:15px;gap:6px}.item .t{hyphens:auto;font-size:15px}}

@@ -1,4 +1,10 @@
 // Αρχικά δεδομένα. Οι ποσότητες είναι για 2 μερίδες· η εφαρμογή τις προσαρμόζει.
+import EN from './seed-en.js';
+import FR from './seed-fr.js';
+import DE from './seed-de.js';
+import ES from './seed-es.js';
+import PT from './seed-pt.js';
+import IT from './seed-it.js';
 export const CATS = {
   batch: 'Μαγειρευτό ΣΚ', pasta: 'Ζυμαρικά', wok: 'Γουόκ / Τηγάνι',
   legumes: 'Όσπρια / Σούπα', eggs: 'Ομελέτα / Αυγά', oven: 'Air Fryer / Ταψί',
@@ -95,3 +101,20 @@ export const MEALS = [
   M('mpiskotoglyko', 'sweet', 'Μπισκοτογλυκό ψυγείου', 'μπισκότα πτι μπερ|2|πακέτο;γάλα|1200|ml;άνθος αραβοσίτου βανίλια|2|πακέτο;κουβερτούρα|200|γρ;κρέμα γάλακτος|200|ml;βούτυρο|30|γρ;ζάχαρη;βανίλια', 'Χωρίς ψήσιμο, τουλάχιστον 4 ώρες στο ψυγείο.', 'https://www.alfavita.gr/koinonia/516906_mpiskotoglyko-psygeioy-poy-oloi-ftiahnoyn-xana-kai-xana'),
   M('nata', 'sweet', 'Pasteis de nata', 'αλεύρι|185|γρ;βούτυρο|120|γρ;γάλα|300|ml;αυγά|5|τεμ;λεμόνι|1|τεμ;ζάχαρη|130|γρ;κανέλα & μπαχάρι;βανίλια', '12 κομμάτια. Από τα αυγά θέλει μόνο τους κρόκους.', 'https://akispetretzikis.com/recipe/9811/pasteis-de-nata'),
 ];
+
+// Τα ίδια φαγητά στη γλώσσα του σπιτιού. Κατηγορίες, ράφια και μονάδες είναι κλειδιά και μένουν ελληνικά.
+const TR = { en: EN, fr: FR, de: DE, es: ES, pt: PT, it: IT };
+export const starters = food => !TR[food] ? MEALS : MEALS.map(m => {
+  const [name, note = ''] = TR[food].meals[m.id].split('|');
+  return { ...m, name, note, ingredients: m.ingredients.map(g => ({ ...g, name: TR[food].foods[g.name] })) };
+});
+export const knownFoods = food => !TR[food] ? KNOWN : Object.fromEntries(Object.entries(KNOWN).map(([n, a]) => [TR[food].foods[n], a]));
+// Άλλαξε η γλώσσα συνταγών: μεταφράζονται όσα αρχικά φαγητά είναι ακόμα όπως τα βάλαμε. → [[id, αλλαγή, πώς ήταν]]
+export function retell(meals, from, to) {
+  const next = Object.fromEntries(starters(to).map(m => [m.id, m]));
+  return starters(from).flatMap(a => {
+    const m = meals[a.id], g = m?.ingredients || [];
+    if (!m || m.steps || m.name !== a.name || g.length !== a.ingredients.length || !a.ingredients.every((x, i) => ['name', 'qty', 'unit', 'aisle'].every(k => (x[k] ?? null) === (g[i][k] ?? null)))) return [];
+    const b = next[a.id]; return [[m.id, { name: b.name, ingredients: b.ingredients, ...((m.note || '') === a.note && { note: b.note }) }, { name: m.name, ingredients: m.ingredients, note: m.note || '' }]];
+  });
+}

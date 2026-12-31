@@ -1,5 +1,6 @@
 import config from './firebase-config.js';
-import { MEALS, TEMPLATE, SEED } from './seed.js';
+import { starters, TEMPLATE, SEED } from './seed.js';
+import { foodOf, guessFood } from './foods.js';
 import { bare } from './sources.js';
 import { COLS } from './backup.js';
 import { upgrades, upgradeIds } from './upgrade.js';
@@ -26,10 +27,11 @@ function localStore({ onChange, onAuth }) {
   if (seed < 3) state.sources = Object.fromEntries(bare().map(x => [x.id, x]));
   if (seed < SEED) {
     // Μόνο ό,τι λείπει: δεν πειράζουμε φαγητά που έχουν ήδη αλλάξει.
-    for (const m of MEALS) if (!state.meals[m.id] && (!s || (seed < 2 && m.url))) state.meals[m.id] = m;
+    const food = s ? foodOf(s) : guessFood();
+    for (const m of starters(food)) if (!state.meals[m.id] && (!s || (seed < 2 && m.url))) state.meals[m.id] = m;
     if (s) for (const [id, p] of upgrades(state.meals)) state.meals[id] = { ...state.meals[id], ...p };
     const old = !s || s.template?.join() === 'batch,oven,left,legumes,pasta,eggs,wok';
-    state.settings.main = { portions: 2, ...s, template: old ? TEMPLATE : s.template, seed: SEED };
+    state.settings.main = { portions: 2, food, ...s, template: old ? TEMPLATE : s.template, seed: SEED };
     localStorage.setItem(KEY, JSON.stringify(state));
   }
   addEventListener('storage', e => { if (e.key === KEY) { Object.assign(state, load() || {}); onChange(); } });
@@ -82,9 +84,10 @@ async function cloudStore({ onChange, onAuth, onError, onHouse }) {
       b.set(F.doc(col('settings'), 'main'), { seed: SEED }, { merge: true });
       return b.commit().catch(e => console.error(e));
     }
-    for (const m of MEALS) b.set(F.doc(col('meals'), m.id), m);
+    const food = guessFood();
+    for (const m of starters(food)) b.set(F.doc(col('meals'), m.id), m);
     for (const x of bare()) b.set(F.doc(col('sources'), x.id), x);
-    b.set(F.doc(col('settings'), 'main'), { portions: 2, template: TEMPLATE, seed: SEED });
+    b.set(F.doc(col('settings'), 'main'), { portions: 2, food, template: TEMPLATE, seed: SEED });
     await b.commit().catch(onError);
   }
   let turn = 0;

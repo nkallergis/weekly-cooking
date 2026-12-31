@@ -1,6 +1,7 @@
 // Αντίγραφο ασφαλείας: όλα τα δεδομένα σε ένα αρχείο JSON. Χωρίς DOM.
 import { CATS, AISLES, UNITS, SEED } from './seed.js';
 import { safeUrl } from './logic.js';
+import { FOOD_LANGS } from './foods.js';
 import { t } from './lang.js';
 const APP = 'weekly-cooking';
 export const COLS = ['meals', 'weeks', 'extras', 'settings', 'sources'];
@@ -43,6 +44,7 @@ const CLEAN = {
     ...(Array.isArray(s.template) && s.template.length === 7 && s.template.every(t => isCat(t) || ['mix', 'left', 'none'].includes(t)) && { template: s.template }),
     ...(obj(s.busy) && { busy: Object.fromEntries(Object.entries(s.busy).filter(([i, x]) => /^[0-6]$/.test(i) && typeof x === 'boolean')) }),
     ...(obj(s.passed) && { passed: flat(s.passed, x => typeof x === 'boolean') }),
+    ...(Object.hasOwn(FOOD_LANGS, str(s.food)) && { food: s.food }),
     ...(typeof s.calPrefix === 'string' && { calPrefix: str(s.calPrefix, 30) }),
     ...(obj(s.cal) && str(s.cal.id) && { cal: { id: str(s.cal.id), name: str(s.cal.name) } }),
   },

@@ -1,4 +1,4 @@
-import { CATS, DAY_CATS, CAT_TIME, AISLES, UNITS, KNOWN } from './seed.js';
+import { CATS, DAY_CATS, CAT_TIME, AISLES, UNITS, knownFoods, retell } from './seed.js';
 import * as L from './logic.js';
 import * as A from './alternatives.js';
 import * as C from './calendar.js';
@@ -8,7 +8,8 @@ import * as D from './today.js';
 import * as F from './discover.js';
 import { fridge, common, parseHave } from './fridge.js';
 import { VERSION, APK } from './version.js';
-import { t, tn, unitText, setLang, langChoice, lang, locale } from './lang.js';
+import { t, tn, unitText, setLang, langChoice, lang, locale, LANGS } from './lang.js';
+import { FOOD_LANGS, foodOf } from './foods.js';
 import { SOURCES } from './sources.js';
 import { parseTimes, countdown, readTimers } from './timer.js';
 import { art, sample, TONES } from './art.js';
@@ -135,7 +136,7 @@ function renderWeek() {
 let calToken = null, calBusy = false;
 const calPrefix = () => settings().calPrefix ?? C.PREFIX;
 const calPreview = p => t('Στο ημερολόγιο θα φαίνεται: {title}', { title: esc(`${p} ${Object.values(state.meals)[0]?.name || t('Φαγητά')}`.trim()) });
-const calEvents = () => C.weekEvents({ week: week(), weekId, meals: state.meals, prefix: calPrefix(), app: new URL('./', location.href).href });
+const calEvents = () => C.weekEvents({ week: week(), weekId, meals: state.meals, prefix: calPrefix(), food: food(), app: new URL('./', location.href).href });
 function calButton() {
   const ev = calEvents(), sent = week()?.cal;
   if (!synced || (!ev.length && !sent)) return '';
@@ -249,6 +250,7 @@ function renderLogin() {
 }
 
 function render() {
+  L.setFood(food());
   if (!auth) return;
   const outside = ['out', 'denied', 'offline', 'wait'].includes(auth);
   $('#tabs').hidden = outside;
@@ -381,10 +383,11 @@ function daySearch(i, v) {
 
 const opts = (arr, v, label = t) => arr.map(o => `<option value="${esc(o)}"${o === v ? ' selected' : ''}>${esc(label(o))}</option>`).join('');
 const ingRow = (g = { name: '', qty: '', unit: 'γρ', aisle: 'Μανάβικο' }) => `<div class="ing"><input class="n" list="known" aria-label="${t('Υλικό')}" placeholder="${t('Υλικό')}" value="${esc(g.name)}"><button type="button" class="icon" data-act="rming" aria-label="${t('Αφαίρεση υλικού')}">${I.x}</button>
-  <input class="q" inputmode="decimal" aria-label="${t('Ποσότητα')}" placeholder="${t('Ποσότητα')}" value="${g.qty ? String(g.qty).replace('.', lang === 'el' ? ',' : '.') : ''}"><select class="u" aria-label="${t('Μονάδα')}">${opts(UNITS, g.unit, u => unitText(u))}</select><span></span>
+  <input class="q" inputmode="decimal" aria-label="${t('Ποσότητα')}" placeholder="${t('Ποσότητα')}" value="${g.qty ? String(g.qty).replace('.', lang === 'en' ? '.' : ',') : ''}"><select class="u" aria-label="${t('Μονάδα')}">${opts(UNITS, g.unit, u => unitText(u))}</select><span></span>
   <select class="a" aria-label="${t('Τμήμα')}">${opts(AISLES, g.aisle)}</select></div>`;
 const ingTitle = c => c === 'sweet' ? t('Υλικά για όλη τη δόση') : t('Υλικά για 2 μερίδες');
-const known = () => { const k = { ...KNOWN }; for (const m of Object.values(state.meals)) for (const g of m.ingredients || []) k[g.name] = g.aisle; return k; };
+const food = () => foodOf(settings());
+const known = () => { const k = { ...knownFoods(food()) }; for (const m of Object.values(state.meals)) for (const g of m.ingredients || []) k[g.name] = g.aisle; return k; };
 function mealSheet(id, draft) {
   const m = draft || state.meals[id] || { name: '', cat: 'batch', note: '', ingredients: [undefined] };
   openSheet(head(id ? t('Επεξεργασία') : draft ? t('Νέα συνταγή') : t('Νέο φαγητό')) + `<form data-form="meal" data-id="${esc(id || '')}">
@@ -393,7 +396,7 @@ function mealSheet(id, draft) {
     <fieldset class="seg like"><legend>${t('Πόσο σας αρέσει;')}</legend>${[[1, t('Αγαπημένο')], [0, t('Κανονικό')], [-1, t('Όχι ξανά')]].map(([v, l]) => `<label><input type="radio" name="like" value="${v}"${(m.like || 0) === v ? ' checked' : ''}><span>${l}</span></label>`).join('')}</fieldset>
     <label>${t('Σημείωση')}<textarea name="note" rows="2">${esc(m.note)}</textarea></label>
     <label>${t('Link συνταγής')}<input name="url" type="url" inputmode="url" placeholder="https://" value="${esc(m.url)}" autocomplete="off"></label>${recipe(m)}
-    ${id && !L.safeUrl(m.url) ? A.activeSources(state.sources).map(s => `<a class="pick more" href="${esc(A.nameSearch(s, m.name))}" target="_blank" rel="noopener noreferrer">${link}${t('Βρες την στο {site}', { site: esc(s.domain) })}</a>`).join('') : ''}
+    ${id && !L.safeUrl(m.url) ? A.activeSources(state.sources).map(s => `<a class="pick more" href="${esc(A.nameSearch(s, m.name, food()))}" target="_blank" rel="noopener noreferrer">${link}${t('Βρες την στο {site}', { site: esc(s.domain) })}</a>`).join('') : ''}
     ${id && ai().key && L.safeUrl(m.url) && (!m.steps || !m.ingredients?.length) ? `<button type="button" class="plain" data-act="reread">${t('Διάβασε με AI ό,τι λείπει')}</button>` : ''}
     <h2 id="ingh">${ingTitle(m.cat)}</h2><datalist id="known">${Object.keys(known()).sort().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <div class="rows" id="ings">${(m.ingredients || []).map(g => ingRow(g)).join('')}</div>
@@ -556,7 +559,7 @@ function discoverSheet() {
   if (!knows()) return rightsSheet();
   cards = F.deck(A.activeSources(state.sources), state.meals, passed(), queue.map(x => x.url)); kept = 0; last = null;
   openSheet(head(t('Ανακάλυψε συνταγές'), t('Σύρε δεξιά όσες σου αρέσουν. Μπαίνουν μόνες τους στα Φαγητά.')) + `<div id="disc"></div><div class="yesno"><button data-act="judge" data-v="" aria-label="${t('Όχι, επόμενη')}">${I.x}</button><button class="plain" data-act="unjudge">${t('Πίσω')}</button><button class="yes" data-act="judge" data-v="1" aria-label="${t('Μου αρέσει, κράτησέ την')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z"/></svg></button></div>
-    <p class="soft count" aria-live="polite"></p><div class="queue">${queueRow()}</div>${ai().key ? '' : `<p class="soft">${t('Για να συμπληρώνονται μόνα τους υλικά και βήματα, βάλε κλειδί AI στις Ρυθμίσεις.')}</p>`}<div class="rows">${act('paste', link, t('Επικόλληση πολλών links'))}</div>${rightsLine()}`, 'discover');
+    <p class="soft count" aria-live="polite"></p><div class="queue">${queueRow()}</div>${food() !== 'el' && cards.length ? `<p class="soft">${t('Οι έτοιμες κάρτες είναι από ελληνικά sites. Όσες κρατάς, το AI τις γράφει στη γλώσσα του σπιτιού σας.')}</p>` : ''}${ai().key ? '' : `<p class="soft">${t('Για να συμπληρώνονται μόνα τους υλικά και βήματα, βάλε κλειδί AI στις Ρυθμίσεις.')}</p>`}<div class="rows">${act('paste', link, t('Επικόλληση πολλών links'))}</div>${rightsLine()}`, 'discover');
   drawCard();
 }
 function drawCard() {
@@ -669,7 +672,7 @@ async function readNext() {
   const change = f => saveQueue(loadQueue().flatMap(y => y.key === x.key ? f(y) : [y])), mine = () => ready() && x.home === house.home;
   const m = state.meals[x.id]; if (m?.ingredients?.length && m.steps) return change(() => []);
   stuck = ''; drawQueue();
-  let r; try { r = await R.readRecipe(ai(), { ...R.fromText({ title: x.name, url: x.url }), ...(x.cat && { cat: x.cat }) }); }
+  const use = ai(); let r; try { r = await R.readRecipe(use, { ...R.fromText({ title: x.name, url: x.url }), ...(x.cat && { cat: x.cat }) }); }
   catch (e) {
     if (e.code === 'key' || e.code === 'credit') { stuck = e.code; return drawQueue(); }
     if (e.code === 'site' || e.code === 'video') { rests = 0; return change(y => [{ ...y, tries: y.tries + 1, bad: true }]); }
@@ -684,7 +687,7 @@ async function readNext() {
   if (!mine() || !loadQueue().some(y => y.key === x.key)) return;
   if (!r) return change(y => [{ ...y, tries: y.tries + 1, bad: true }]);
   const now = x.id ? state.meals[x.id] : Object.values(state.meals).find(m => F.urlKey(m.url) === x.key), extra = r.servings || r.cat === 'sweet' ? '' : t('Δεν έγραφε μερίδες, υπέθεσα 4.');
-  if (now) { const p = F.missing(now, r, extra); if (!now.steps && !p.steps) p.tried = x.key; if (Object.keys(p).length) store.set('meals', now.id, p); }
+  if (now) { const p = F.missing(now, r, extra); if (!now.steps && !p.steps) p.tried = x.key; if (use.food !== 'el' && r.name && /[\u0370-\u03ff]/.test(now.name)) p.name = r.name; if (Object.keys(p).length) store.set('meals', now.id, p); }
   else if (!x.id) { const id = uid(), { servings, ...rest } = r; store.set('meals', id, { ...rest, id, name: r.name || F.urlName(x.url), note: [r.note, extra].filter(Boolean).join(' '), url: x.url }); }
   doneNow++; change(() => []);
   if (!waiting().some(y => !y.bad)) { if (!undoFn) toast(tn(doneNow, 'Διαβάστηκε 1 συνταγή. Ρίξε μια ματιά στις ποσότητες.', 'Διαβάστηκαν {n} συνταγές. Ρίξε μια ματιά στις ποσότητες.'), 6000); doneNow = 0; }
@@ -702,7 +705,7 @@ function altSheet(i) {
   const row = (name, attrs, url) => `<div class="alt">${L.safeUrl(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>` : `<span>${esc(name)}</span>`}<button data-act="altpick" data-i="${i}" ${attrs} aria-label="${t('Βάλε: {name}', { name: esc(name) })}">${t('Βάλε')}</button></div>`;
   openSheet(head(t('Παρόμοια'), t('Αντί για {name}', { name: esc(meal.name) }))
     + (own.length ? `<h2>${t('Από τα δικά σας')}</h2><div class="rows">${own.map(m => row(m.name, `data-id="${esc(m.id)}"`, m.url)).join('')}</div>` : '')
-    + srcs.map(s => `<h2>${esc(s.name)}</h2><div class="rows">${A.similarFrom(s, meal).map(r => row(r.t, `data-src="${esc(s.id)}" data-u="${esc(r.u)}"`, r.u)).join('')}<a class="pick more" href="${esc(A.searchUrl(s, meal))}" target="_blank" rel="noopener noreferrer">${link}${t('Ψάξε στο {site}', { site: esc(s.domain) })}</a></div>`).join('')
+    + srcs.map(s => `<h2>${esc(s.name)}</h2><div class="rows">${A.similarFrom(s, meal).map(r => row(r.t, `data-src="${esc(s.id)}" data-u="${esc(r.u)}"`, r.u)).join('')}<a class="pick more" href="${esc(A.searchUrl(s, meal, food()))}" target="_blank" rel="noopener noreferrer">${link}${t('Ψάξε στο {site}', { site: esc(s.domain) })}</a></div>`).join('')
     + (srcs.length ? '' : `<p class="empty">${t('Καμία ενεργή πηγή. Ενεργοποίησε κάποια από τις Ρυθμίσεις.')}</p>`)
     + `<h2>${t('Βρήκες κάτι άλλο;')}</h2><form data-form="found" data-i="${i}"><label>${t('Όνομα')}<input name="name" required autocomplete="off"></label><label>Link<input name="url" type="url" inputmode="url" placeholder="https://" required autocomplete="off"></label><button class="primary">${t('Βάλε το στο πρόγραμμα')}</button></form>
     <button class="plain" data-act="sources" style="margin-top:8px">${t('Διαχείριση πηγών')}</button>`);
@@ -757,12 +760,14 @@ function aiHtml() {
 function settingsSheet() {
   const s = settings(), o = { ...Object.fromEntries(DAY_CATS.map(c => [c, t(CATS[c])])), mix: MIX(), left: t('Περίσσευμα'), none: t('Ελεύθερη μέρα') };
   const k = Look.get();
-  const themes = { auto: t('Αυτόματο'), light: t('Φωτεινό'), dark: t('Σκούρο') }, langs = { auto: t('Αυτόματα'), el: 'Ελληνικά', en: 'English' };
+  const themes = { auto: t('Αυτόματο'), light: t('Φωτεινό'), dark: t('Σκούρο') }, langs = { auto: t('Αυτόματα'), ...LANGS };
   openSheet(head(t('Ρυθμίσεις')) + sec('look', I.look, t('Εμφάνιση'), `${themes[k.theme]}, ${t(Look.ACCENTS[k.accent]?.label || 'Κοραλί')}, ${langs[langChoice()]}`, `
     <div class="seg" role="group" aria-label="${t('Θέμα')}">${Object.entries(themes).map(([v, l]) => `<button data-act="look" data-theme-v="${v}" aria-pressed="${k.theme === v}">${l}</button>`).join('')}</div>
     <div class="swatches" role="group" aria-label="${t('Χρώμα')}">${Object.entries(Look.ACCENTS).map(([v, a]) => `<button data-act="look" data-accent-v="${v}" aria-pressed="${k.accent === v}" style="--s:${a.fill};--o:${a.on}"><i></i>${t(a.label)}</button>`).join('')}</div>
-    <p class="soft" style="margin:14px 0 6px">${t('Γλώσσα')}</p><div class="seg" role="group" aria-label="${t('Γλώσσα')}">${Object.entries(langs).map(([v, l]) => `<button data-act="lang" data-v="${v}" aria-pressed="${langChoice() === v}">${l}</button>`).join('')}</div>
-    <p class="soft" style="margin-top:8px">${t('Ισχύει μόνο σε αυτό το κινητό.')}</p>`) + sec('por', I.plate, t('Μερίδες'), tn(s.portions, '1 μερίδα', '{n} μερίδες'), `<div class="rows"><div class="step"><span>${t('Μερίδες ανά γεύμα')}</span><button data-act="por" data-d="-1" aria-label="${t('Λιγότερες')}">−</button><b>${s.portions}</b><button data-act="por" data-d="1" aria-label="${t('Περισσότερες')}">+</button></div></div>
+    <p class="soft" style="margin:14px 0 6px">${t('Γλώσσα')}</p><div class="seg langs" role="group" aria-label="${t('Γλώσσα')}">${Object.entries(langs).map(([v, l]) => `<button data-act="lang" data-v="${v}" aria-pressed="${langChoice() === v}">${l}</button>`).join('')}</div>
+    <p class="soft" style="margin-top:8px">${t('Ισχύει μόνο σε αυτό το κινητό.')}</p>`) + sec('food', I.book, t('Γλώσσα συνταγών'), FOOD_LANGS[food()].name, `<p class="soft" style="margin-bottom:8px">${t('Σε αυτή γράφονται οι νέες συνταγές και η λίστα για ψώνια, για όλο το σπίτι. Ό,τι διαβάζει το AI μεταφράζεται, από όποιο site κι αν είναι.')}</p>
+    <div class="rows"><label class="tpl">${t('Γλώσσα')}<select data-food>${Object.entries(FOOD_LANGS).map(([v, l]) => `<option value="${v}"${food() === v ? ' selected' : ''}>${l.name}</option>`).join('')}</select></label></div>
+    <p class="soft" style="margin-top:8px">${t('Αν την αλλάξεις, μεταφράζονται και τα αρχικά φαγητά που δεν έχετε πειράξει. Οι δικές σας συνταγές μένουν όπως είναι.')}</p>`) + sec('por', I.plate, t('Μερίδες'), tn(s.portions, '1 μερίδα', '{n} μερίδες'), `<div class="rows"><div class="step"><span>${t('Μερίδες ανά γεύμα')}</span><button data-act="por" data-d="-1" aria-label="${t('Λιγότερες')}">−</button><b>${s.portions}</b><button data-act="por" data-d="1" aria-label="${t('Περισσότερες')}">+</button></div></div>
     `) + sec('tpl', I.week, t('Τι τρώμε κάθε μέρα'), '', `<p class="soft" style="margin-bottom:8px">${t('Από εδώ βγαίνουν οι προτάσεις για τις κενές μέρες.')}</p>
     <div class="rows">${DAYS().map((d, i) => `<label class="tpl">${d}<select data-tpl="${i}">${Object.entries(o).map(([k, l]) => `<option value="${k}"${s.template[i] === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`).join('')}</div>
     <p style="margin-top:16px;font-weight:600">${t('Μέρες με λίγο χρόνο')}</p><p class="soft">${t('Εκεί προτείνονται γρήγορα φαγητά.')}</p>
@@ -1080,9 +1085,16 @@ document.addEventListener('input', e => {
   if (e.target.dataset.find) daySearch(+e.target.dataset.find, e.target.value);
 });
 document.addEventListener('toggle', e => { if (e.target.matches('.home')) homeOpen = e.target.open; if (e.target.matches('.past')) pastOpen = e.target.open; if (e.target.matches('.set')) e.target.open ? setOpen.add(e.target.dataset.k) : setOpen.delete(e.target.dataset.k); }, true);
+function changeFood(to) {
+  const from = food(), list = to === from ? [] : retell(state.meals, from, to); if (to === from) return;
+  const put = (lang, k) => { store.set('settings', 'main', { food: lang }); for (const x of list) store.set('meals', x[0], x[k]); refreshSettings(); };
+  put(to, 1);
+  toast([t('Γλώσσα συνταγών: {name}', { name: FOOD_LANGS[to].name }), list.length && tn(list.length, 'Μεταφράστηκε 1 αρχικό φαγητό.', 'Μεταφράστηκαν {n} αρχικά φαγητά.')].filter(Boolean).join('. '), 0, () => put(from, 2));
+}
 document.addEventListener('change', e => {
   if (e.target.dataset.file) { const file = e.target.files[0]; e.target.value = ''; if (file) files[e.target.dataset.file](file); return; }
   if (e.target.dataset.tpl) { const t = [...settings().template]; t[e.target.dataset.tpl] = e.target.value; store.set('settings', 'main', { template: t }); }
+  if ('food' in e.target.dataset) return changeFood(e.target.value);
   if (e.target.name === 'cat') { $('#ingh').textContent = ingTitle(e.target.value); $('#pserv').hidden = e.target.value === 'sweet'; }
   if (e.target.matches('.ing .n')) { const a = known()[e.target.value.trim()]; if (a) $('.a', e.target.closest('.ing')).value = a; }
 });

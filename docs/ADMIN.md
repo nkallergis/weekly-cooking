@@ -140,14 +140,16 @@ Static files, with no build step.
 | `sources.js` | The starter sources and their ready-made recipe links. The links are read from here, not from the database, so new ones reach every home with the next version. One line per recipe, `Title\|path`, under its category; a leading `*` means quick (about 30 minutes or less) |
 | `theme.js` | Theme and colour, per device |
 | `lang.js` | Language, per device. Each text's key is the Greek text itself: `t('Ψώνια')` |
-| `lang-en.js` | English translations |
+| `lang-en.js`, `lang-fr.js`, … | Translations of the menus |
+| `seed-en.js`, `seed-fr.js`, … | The starter meals and known ingredients in each language |
+| `foods.js` | Recipe language of a home (`settings/main.food`, Greek if missing), and recognising ingredients that aren't written in Greek |
 | `sw.js` | Offline support. Add every new file to its `FILES` list |
 | `vendor/firebase.js` | The Firebase SDK in one file |
 | `ci/release.sh` | Checks, builds and publishes a release |
 
 Code comments are in Greek.
 
-**New language:** copy `lang-en.js` (to `lang-de.js`, for example) and translate the values. Add it to `ALL` and to the `auto` choice in `lang.js`, to the Settings buttons in `app.js` and to `FILES` in `sw.js`. For the Android app, also create a `values-de/` folder. The database, the calendar and the backup always use the Greek values.
+**New language:** copy `lang-en.js` and `seed-en.js` (to `lang-nl.js` and `seed-nl.js`, for example) and translate the values. Add the language to `ALL` in `lang.js`, to `TR` in `seed.js`, to `FOOD_LANGS`, `WORDS` and `KIND` in `foods.js`, to `one` in `logic.js` and to `FILES` in `sw.js`. Check it with `node test-lang.mjs nl`, and add it to `tests/foodlang.cjs`. For the Android share screen, also create a `values-nl/` folder; that needs a new APK. Categories, aisles and units are stored as Greek keys in every language. Calendar titles are written in the home's recipe language.
 
 ### Data
 
@@ -204,6 +206,7 @@ They also run on every push and pull request. If a test fails there, its picture
 | `alternatives` | Similar recipes, sources, converting ingredients |
 | `share` | Sharing a recipe, and AI |
 | `look` | Themes, colours, contrast, small screens |
+| `foodlang` | Homes in other languages: starter meals, changing the recipe language, AI, and the main screens at 320px |
 | `lang` | Language choice, every screen in English, Greek values in the database |
 | `home` | Today first, past days, drawings, category filter, settings sections |
 | `ais` | Choosing an AI, each key sent only to its own company, the test button, running out of credit |
