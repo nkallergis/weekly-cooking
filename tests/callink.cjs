@@ -20,4 +20,6 @@ open('callink', async ({ p, st, shot }) => {
   const other = async meal => p.evaluate(async meal => { const s = JSON.parse(localStorage.getItem('cooking-v1')); s.weeks['2026-12-26'].days[3] = { kind: 'meal', meal, text: meal }; const v = JSON.stringify(s); localStorage.setItem('cooking-v1', v); dispatchEvent(new StorageEvent('storage', { key: 'cooking-v1', newValue: v })); }, meal);
   await at('2026-12-29'); await other('garides'); await p.waitForTimeout(50); assert.equal(await h1(), M.garides.name);
   await p.locator('#sheet [data-act=tick]').first().click(); await other('fakes'); await p.waitForTimeout(50); assert.equal(await h1(), M.garides.name);
+  // φαγητό χωρίς βήματα
+  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('cooking-v1')); s.meals.fakes.steps = ''; localStorage.setItem('cooking-v1', JSON.stringify(s)); }); await at('2026-12-29'); await p.getByText('Δεν έχει βήματα').waitFor();
 });

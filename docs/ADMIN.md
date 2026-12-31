@@ -128,7 +128,7 @@ Static files, with no build step.
 | `alternatives.js` | Similar recipes, reading ingredients from text |
 | `ai.js` | Reading a recipe with Gemini, Claude or ChatGPT from a link, text, YouTube video or picture |
 | `backup.js` | Creating, checking and cleaning the backup file |
-| `upgrade.js` | Adds links and ingredients to the starter meals in existing homes when `SEED` increases |
+| `upgrade.js` | Adds links, ingredients and steps to the starter meals in existing homes when `SEED` increases |
 | `version.js` | App version (`VERSION`) and Android version code (`APK`) |
 | `calendar.js` | Sending to Google Calendar |
 | `today.js` | Alternatives on today's card and what's missing for them |
@@ -137,11 +137,13 @@ Static files, with no build step.
 | `timer.js` | Finding times in the steps, timers |
 | `art.js` | Drawings of the meals, made from category and ingredients |
 | `seed.js` | Starter meals, written to the database only the first time |
-| `sources.js` | The starter sources and their ready-made recipe links. The links are read from here, not from the database, so new ones reach every home with the next version. One line per recipe, `Title\|path`, under its category; a leading `*` means quick (about 30 minutes or less) |
+| `sources.js`, `sources-en.js`, … | `PLACES`: the suggested sources for each language. A new home starts with none. The ready-made recipe links are read from these files, loaded only for the languages a home uses, not from the database, so new ones reach every home with the next version. One line per recipe, `Title\|path`, under its category; a leading `*` means quick (about 30 minutes or less) |
 | `theme.js` | Theme and colour, per device |
 | `lang.js` | Language, per device. Each text's key is the Greek text itself: `t('Ψώνια')` |
 | `lang-en.js`, `lang-fr.js`, … | Translations of the menus |
 | `seed-en.js`, `seed-fr.js`, … | The starter meals and known ingredients in each language |
+| `steps-el.js`, `steps-en.js`, … | The steps of the starter meals, one per line |
+| `avoid.js` | What a home doesn't eat (`settings/main.avoid`), recognised from names and ingredients. Not an allergy check |
 | `foods.js` | Recipe language of a home (`settings/main.food`, Greek if missing), and recognising ingredients that aren't written in Greek |
 | `sw.js` | Offline support. Add every new file to its `FILES` list |
 | `vendor/firebase.js` | The Firebase SDK in one file |
@@ -149,7 +151,7 @@ Static files, with no build step.
 
 Code comments are in Greek.
 
-**New language:** copy `lang-en.js` and `seed-en.js` (to `lang-nl.js` and `seed-nl.js`, for example) and translate the values. Add the language to `ALL` in `lang.js`, to `TR` in `seed.js`, to `FOOD_LANGS`, `WORDS` and `KIND` in `foods.js`, to `one` in `logic.js` and to `FILES` in `sw.js`. Check it with `node test-lang.mjs nl`, and add it to `tests/foodlang.cjs`. For the Android share screen, also create a `values-nl/` folder; that needs a new APK. Categories, aisles and units are stored as Greek keys in every language. Calendar titles are written in the home's recipe language.
+**New language:** copy `lang-en.js`, `seed-en.js`, `steps-en.js` and `sources-en.js` (to `lang-nl.js` and so on, for example) and translate the values. Add the language to `ALL` in `lang.js`, to `TR` in `seed.js`, to `FOOD_LANGS`, `WORDS` and `KIND` in `foods.js`, to `PLACES` in `sources.js`, to `one` in `logic.js` and to `FILES` in `sw.js`. Check it with `node test-lang.mjs nl`, and add it to `tests/foodlang.cjs`. For the Android share screen, also create a `values-nl/` folder; that needs a new APK. Categories, aisles and units are stored as Greek keys in every language. Calendar titles are written in the home's recipe language.
 
 ### Data
 
@@ -167,6 +169,7 @@ Fields whose names don't explain them:
 
 | Field | Values |
 |---|---|
+| `settings/main.intro` | `0` new home that hasn't finished the setup, `1` done. Missing means an older home |
 | `meals.like` | `1` favourite, `0` normal, `-1` not again. Missing means normal |
 | `meals.steps` | Text, one step per line |
 | `weeks.days.*.portions` | Servings for that day only (0 = Saturday). Empty = the shared setting. They stay with the day when its meal changes or moves |
@@ -210,10 +213,11 @@ They also run on every push and pull request. If a test fails there, its picture
 | `lang` | Language choice, every screen in English, Greek values in the database |
 | `home` | Today first, past days, drawings, category filter, settings sections |
 | `ais` | Choosing an AI, each key sent only to its own company, the test button, running out of credit |
+| `intro` | Setting up a new home, homes without sources, getting cards from another site with AI |
 | `callink` | Opening a day's recipe, at its ingredients, from its calendar link |
 | `today`, `fridge`, `timer`, `steps`, `swipe`, `discover` | Today's alternatives, finding meals by ingredients, cooking timers, cooking step by step, swiping between weeks and clearing one, discovering recipes and reading many links |
 | `sync` | Two phones, offline, access, calendar, upgrading an old database, restore. Also runs `rules` and `homes`: access rules, invitations, separate homes |
-| `test`, `test-alt`, `test-cal`, `test-ai`, `test-backup`, `test-lang`, `test-fridge`, `test-today`, `test-timer`, `test-discover` | The quick ones, in the root folder |
+| `test`, `test-alt`, `test-cal`, `test-ai`, `test-backup`, `test-lang`, `test-fridge`, `test-today`, `test-timer`, `test-discover`, `test-foods`, `test-avoid` | The quick ones, in the root folder |
 
 - The site is served on port 8123. If it's taken: `PORT=8200 npm test`. `sync` always needs 8080 and 9099 too, so it can't run twice at once.
 - To add a test, start from `page.cjs`: it opens a phone with the starter meals, local storage and a fixed date. Then add it to `run.cjs`.

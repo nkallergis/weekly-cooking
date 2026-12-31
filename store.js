@@ -1,5 +1,5 @@
 import config from './firebase-config.js';
-import { starters, TEMPLATE, SEED } from './seed.js';
+import { starters, stepsIn, TEMPLATE, SEED } from './seed.js';
 import { foodOf, guessFood } from './foods.js';
 import { bare } from './sources.js';
 import { COLS } from './backup.js';
@@ -16,7 +16,7 @@ const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 const merge = (a, b) => { const o = { ...(isObj(a) ? a : {}) }; for (const k in b) o[k] = isObj(b[k]) ? merge(o[k], b[k]) : b[k]; return o; };
 
 /* ---------- Τοπική αποθήκευση (χωρίς Firebase) ---------- */
-function localStore({ onChange, onAuth }) {
+async function localStore({ onChange, onAuth }) {
   const KEY = 'cooking-v1';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
   const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); onChange(); };
@@ -24,14 +24,14 @@ function localStore({ onChange, onAuth }) {
   if (data) Object.assign(state, data);
   const s = state.settings.main;
   const seed = s ? s.seed || 1 : 0;
-  if (seed < 3) state.sources = Object.fromEntries(bare().map(x => [x.id, x]));
+  if (s && seed < 3) state.sources = Object.fromEntries(bare().map(x => [x.id, x]));
   if (seed < SEED) {
     // Μόνο ό,τι λείπει: δεν πειράζουμε φαγητά που έχουν ήδη αλλάξει.
-    const food = s ? foodOf(s) : guessFood();
-    for (const m of starters(food)) if (!state.meals[m.id] && (!s || (seed < 2 && m.url))) state.meals[m.id] = m;
-    if (s) for (const [id, p] of upgrades(state.meals)) state.meals[id] = { ...state.meals[id], ...p };
+    const food = s ? foodOf(s) : guessFood(), steps = await stepsIn(food).catch(() => ({}));
+    for (const m of starters(food, steps)) if (!state.meals[m.id] && (!s || (seed < 2 && m.url))) state.meals[m.id] = m;
+    if (s) for (const [id, p] of upgrades(state.meals, food, steps)) state.meals[id] = { ...state.meals[id], ...p };
     const old = !s || s.template?.join() === 'batch,oven,left,legumes,pasta,eggs,wok';
-    state.settings.main = { portions: 2, food, ...s, template: old ? TEMPLATE : s.template, seed: SEED };
+    state.settings.main = { portions: 2, food, ...(!s && { intro: 0 }), ...s, template: old ? TEMPLATE : s.template, seed: SEED };
     localStorage.setItem(KEY, JSON.stringify(state));
   }
   addEventListener('storage', e => { if (e.key === KEY) { Object.assign(state, load() || {}); onChange(); } });
@@ -78,16 +78,16 @@ async function cloudStore({ onChange, onAuth, onError, onHouse }) {
     const b = F.writeBatch(db);
     if (snap.exists()) {
       if ((snap.data().seed || 1) >= SEED) return;
-      let docs; try { docs = await Promise.all(upgradeIds.map(id => F.getDocFromServer(F.doc(col('meals'), id)))); }
+      const food = foodOf(snap.data());
+      let docs, steps; try { steps = await stepsIn(food); docs = await Promise.all(upgradeIds.map(id => F.getDocFromServer(F.doc(col('meals'), id)))); }
       catch { return; } // χωρίς σήμα: θα ξαναδοκιμάσει στο επόμενο άνοιγμα
-      for (const [id, p] of upgrades(Object.fromEntries(docs.filter(d => d.exists()).map(d => [d.id, d.data()])))) b.update(F.doc(col('meals'), id), p);
+      for (const [id, p] of upgrades(Object.fromEntries(docs.filter(d => d.exists()).map(d => [d.id, d.data()])), food, steps)) b.update(F.doc(col('meals'), id), p);
       b.set(F.doc(col('settings'), 'main'), { seed: SEED }, { merge: true });
       return b.commit().catch(e => console.error(e));
     }
-    const food = guessFood();
-    for (const m of starters(food)) b.set(F.doc(col('meals'), m.id), m);
-    for (const x of bare()) b.set(F.doc(col('sources'), x.id), x);
-    b.set(F.doc(col('settings'), 'main'), { portions: 2, food, template: TEMPLATE, seed: SEED });
+    const food = guessFood(), steps = await stepsIn(food).catch(() => ({}));
+    for (const m of starters(food, steps)) b.set(F.doc(col('meals'), m.id), m);
+    b.set(F.doc(col('settings'), 'main'), { portions: 2, food, template: TEMPLATE, seed: SEED, intro: 0 });
     await b.commit().catch(onError);
   }
   let turn = 0;
@@ -155,4 +155,4 @@ async function cloudStore({ onChange, onAuth, onError, onHouse }) {
     logout: () => F.signOut(auth),
   };
 }
-export const openStore = cb => synced ? cloudStore(cb) : Promise.resolve(localStore(cb));
+export const openStore = cb => synced ? cloudStore(cb) : localStore(cb);

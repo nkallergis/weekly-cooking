@@ -4,6 +4,7 @@ const {chromium,devices}=require('playwright'),assert=require('assert'),{all}=re
 await c.route('**/firebase-config.js',r=>r.fulfill({contentType:'text/javascript',body:'export default {apiKey:""}'}));
 const p=await c.newPage();p.setDefaultTimeout(6000);const errs=[];p.on('pageerror',e=>errs.push(e.message));
 const U=`http://localhost:${process.env.PORT||8123}/`,H=o=>U+'#share='+Buffer.from(JSON.stringify(o)).toString('base64url');
+// Η κοινοποίηση σε ολοκαίνουργιο σπίτι ανοίγει τη συνταγή, όχι το στήσιμο.
 const st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('cooking-v1')));
 let mode='ok',sent;const rec={found:true,name:'Ρεβίθια λεμονάτα <b>',cat:'legumes',servings:4,note:'40 λεπτά',ingredients:[{name:'ρεβίθια',qty:500,unit:'γρ',aisle:'Ράφι'},{name:'λεμόνι',qty:2,unit:'τεμ',aisle:'Μανάβικο'}]};
 const {gate}=require('./page.cjs');let g=gate();g.go();
@@ -11,7 +12,7 @@ await c.route('https://generativelanguage.googleapis.com/**',async r=>{const h={
  mode==='ok'?r.fulfill({headers:h,json:{candidates:[{content:{parts:[{text:JSON.stringify(rec)}]}}]}}):r.fulfill({status:+mode,headers:h,json:{error:{message:'x'}}})});
 // χωρίς κλειδί: δομημένα υλικά της σελίδας
 await p.clock.setFixedTime(new Date('2026-12-26T10:00:00+02:00'));await p.goto(H({title:'Φακές',url:'https://a.gr/fakes',text:'κ',ings:['400 γρ. φακές','2 καρότα'],servings:4}));
-await p.waitForSelector('[data-form=meal]');assert.equal(await p.inputValue('[name=name]'),'Φακές');assert.equal(await p.locator('.ing').count(),2);assert.equal(await p.locator('.ing .q').first().inputValue(),'200');assert(!p.url().includes('share'));await p.click('[data-act=close]');
+await p.waitForSelector('[data-form=meal]');assert.equal(await p.inputValue('[name=name]'),'Φακές');assert.equal(await p.locator('.ing').count(),2);assert.equal(await p.locator('.ing .q').first().inputValue(),'200');assert(!p.url().includes('share'));await p.click('[data-act=close]');await p.click('[data-act=intro]');await p.click('[data-act=introend]');
 // κλειδί
 await p.click('[data-act=settings]'); await all(p);await p.fill('[name=key]','AIzaTESTTESTTESTTESTTEST');await p.click('[data-form=aikey] .primary');await p.waitForTimeout(150);await p.locator('[data-form=aikey]').evaluate(x => x.scrollIntoView({ block: 'center' }));await p.waitForTimeout(150);await p.screenshot({path:S+'s0.png'});await p.click('[data-act=close]');
 // ζωντανή κοινοποίηση ενώ η εφαρμογή είναι ανοιχτή

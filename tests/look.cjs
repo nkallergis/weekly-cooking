@@ -2,7 +2,7 @@
 const {chromium,devices}=require('playwright'),assert=require('assert'),{all}=require('./page.cjs');const S=__dirname+'/shots/';
 const lum=c=>{const v=c.map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};
 (async()=>{const b=await chromium.launch();const c=await b.newContext({...devices['Pixel 7'],defaultBrowserType:undefined,locale:'el-GR',colorScheme:'light'});await c.route('**/firebase-config.js',r=>r.fulfill({contentType:'text/javascript',body:'export default {apiKey:\"\"}'}));const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>{console.log('ERR',e);process.exitCode=1});
-await p.clock.setFixedTime(new Date('2026-12-26T10:00:00+02:00'));await p.goto(`http://localhost:${process.env.PORT||8123}/`);await p.click('[data-act=fill]');await p.waitForTimeout(400);await p.screenshot({path:S+'n1.png'});
+await p.clock.setFixedTime(new Date('2026-12-26T10:00:00+02:00'));await p.goto(`http://localhost:${process.env.PORT||8123}/`);await require('./page.cjs').ready(p);await p.click('[data-act=fill]');await p.waitForTimeout(400);await p.screenshot({path:S+'n1.png'});
 await p.click('[data-tab=list]');for(let i=0;i<4;i++)await p.locator('[data-act=check][aria-pressed=false]').first().click();await p.evaluate(()=>scrollTo(0,0));await p.waitForTimeout(400);await p.screenshot({path:S+'n2.png'});
 await p.click('[data-act=settings]'); await all(p);await p.waitForTimeout(200);await p.screenshot({path:S+'n3.png'});
 await p.click('[data-theme-v=dark]');

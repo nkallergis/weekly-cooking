@@ -1,10 +1,10 @@
 // Αρχικές πηγές. Αντιγράφονται στη βάση την πρώτη φορά· μετά τις διαχειρίζεστε από τις Ρυθμίσεις.
 // Ανά κατηγορία: «τίτλος | διαδρομή στο site». Αστεράκι = γρήγορη, περίπου έως 30 λεπτά. Εκτίμηση από το είδος του φαγητού, όπου δεν το γράφει το site.
-const list = (domain, text) => {
+export const list = (domain, text) => {
   let c = ''; const out = [];
   for (const line of text.trim().split('\n').map(s => s.trim())) {
     if (line.startsWith('#')) { c = line.slice(1); continue; }
-    const [t, p] = line.replace(/^\*/, '').split('|'); out.push({ t: t.trim(), u: `https://${domain}/${p.trim()}`, c, ...(line[0] === '*' && { q: true }) });
+    const [t, p] = line.replace(/^\*/, '').split('|'); out.push({ t: t.trim(), u: /^https:/.test(p) ? p.trim() : `https://${domain}/${p.trim()}`, c, ...(line[0] === '*' && { q: true }) });
   }
   return out;
 };
@@ -1135,3 +1135,50 @@ Buddha bowl|recipe/buddha-bowl-ygieino-mpol-energeias/
 Μαρκίζ σοκολάτας με μπισκότα|recipe/markiz-sokolatas-me-mpiskota/
 Cheesecake nutella|recipe/cheesecake-nutella/`) },
 ];
+
+/* ---------- Προτεινόμενες πηγές ανά γλώσσα ---------- */
+// host: η ακριβής διεύθυνση του site. Οι λίστες είναι στα sources-xx.js και κατεβαίνουν μόνο όταν χρειάζονται.
+export const PLACES = {
+  el: SOURCES.map(({ id, name, domain, recipes }) => ({ id, name, domain, cards: recipes.length > 0 })),
+  en: [
+    { id: 'recipetineats', name: 'RecipeTin Eats', domain: 'recipetineats.com', host: 'www.recipetineats.com' },
+    { id: 'budgetbytes', name: 'Budget Bytes', domain: 'budgetbytes.com', host: 'www.budgetbytes.com' },
+    { id: 'loveandlemons', name: 'Love and Lemons', domain: 'loveandlemons.com', host: 'www.loveandlemons.com' },
+  ],
+  fr: [
+    { id: '750g', name: '750g', domain: '750g.com', host: 'www.750g.com' },
+    { id: 'ptitchef', name: 'Ptitchef', domain: 'ptitchef.com', host: 'www.ptitchef.com' },
+    { id: 'papilles', name: 'Papilles et Pupilles', domain: 'papillesetpupilles.fr', host: 'www.papillesetpupilles.fr' },
+  ],
+  de: [
+    { id: 'lecker', name: 'Lecker', domain: 'lecker.de', host: 'www.lecker.de' },
+    { id: 'einfachkochen', name: 'Einfach Kochen', domain: 'einfachkochen.de', host: 'www.einfachkochen.de' },
+    { id: 'gutekueche', name: 'Gutekueche', domain: 'gutekueche.at', host: 'www.gutekueche.at' },
+  ],
+  es: [
+    { id: 'directoalpaladar', name: 'Directo al Paladar', domain: 'directoalpaladar.com', host: 'www.directoalpaladar.com' },
+    { id: 'rechupete', name: 'Recetas de rechupete', domain: 'recetasderechupete.com', host: 'www.recetasderechupete.com' },
+    { id: 'recetasgratis', name: 'RecetasGratis', domain: 'recetasgratis.net', host: 'www.recetasgratis.net' },
+  ],
+  pt: [
+    { id: 'pingodoce', name: 'Pingo Doce', domain: 'pingodoce.pt', host: 'www.pingodoce.pt' },
+    { id: 'teleculinaria', name: 'TeleCulinária', domain: 'teleculinaria.pt', host: 'teleculinaria.pt' },
+    { id: '24kitchen', name: '24Kitchen', domain: '24kitchen.pt', host: 'www.24kitchen.pt' },
+  ],
+  it: [
+    { id: 'giallozafferano', name: 'GialloZafferano', domain: 'giallozafferano.it', host: 'ricette.giallozafferano.it' },
+    { id: 'cucchiaio', name: 'Il Cucchiaio d’Argento', domain: 'cucchiaio.it', host: 'www.cucchiaio.it' },
+    { id: 'benedetta', name: 'Fatto in casa da Benedetta', domain: 'fattoincasadabenedetta.it', host: 'www.fattoincasadabenedetta.it' },
+  ],
+};
+const byDomain = Object.fromEntries(Object.entries(PLACES).flatMap(([lang, a]) => a.map(x => { x.cards ??= true; return [x.domain, { ...x, lang }]; })));
+export const placeOf = domain => Object.hasOwn(byDomain, domain) ? byDomain[domain] : null;
+const got = { el: Object.fromEntries(SOURCES.map(x => [x.domain, x.recipes])) };
+export const readyList = domain => got[placeOf(domain)?.lang]?.[domain] || [];
+// Ποιες γλώσσες λείπουν ακόμα για αυτές τις πηγές; Αν μια λίστα δεν κατέβει, δεν ξαναδοκιμάζεται μέχρι το επόμενο άνοιγμα.
+const lacking = domains => [...new Set(domains.map(d => placeOf(d)?.lang))].filter(l => l && !got[l]);
+export const pending = domains => lacking(domains).length > 0;
+export const load = domains => Promise.all(lacking(domains).map(async l => {
+  const text = await import(`./sources-${l}.js`).then(m => m.default).catch(() => ({}));
+  got[l] = Object.fromEntries(PLACES[l].map(x => [x.domain, text[x.domain] ? list(x.host, text[x.domain]) : []]));
+}));

@@ -14,7 +14,7 @@ const U = `http://localhost:${process.env.PORT || 8123}/`, errs = [];
   await invite(A, 'new', 'σκέτο@x'); await A.getByText('Γράψε ολόκληρο').waitFor(); await invite(A, 'ours', 'B@example.com'); await A.getByText('Έχει ήδη πρόσβαση').waitFor();
   // νέο σπίτι: δικά του δεδομένα
   const ours = await names(A); await invite(A, 'new', ' X@Example.com '); await A.locator('.who', { hasText: 'x@example.com' }).waitFor(); await A.locator('.who', { hasText: 'x@example.com' }).evaluate(x => x.scrollIntoView({ block: 'center' })); await shot(A, 'h1');
-  await X.click('[data-act=again]'); await X.locator('.day').first().waitFor(); assert.equal(await X.locator('[data-act=day] .unset').count(), 7, 'το νέο σπίτι ξεκινά άδειο');
+  await X.click('[data-act=again]'); await X.click('[data-act=introend]'); await X.locator('.day').first().waitFor(); assert.equal(await X.locator('[data-act=day] .unset').count(), 7, 'το νέο σπίτι ξεκινά άδειο');
   await X.click('[data-tab=meals]'); await X.waitForFunction(() => document.querySelectorAll('.pick').length === 48); await X.click('[data-tab=week]'); await X.click('[data-act=fill]'); await full(X); assert.deepEqual(await names(A), ours);
   // το μέλος καλεί μόνο στο σπίτι του
   await cfg(X); await X.locator('.who', { hasText: 'Εσύ' }).waitFor(); assert.equal(await X.locator('.who').count(), 1); assert.equal(await X.locator('[data-form=invite][data-k=new]').count(), 0); await invite(X, 'ours', 'e@example.com'); await X.locator('.who', { hasText: 'e@example.com' }).waitFor(); await shot(X, 'h2'); await shut(X);

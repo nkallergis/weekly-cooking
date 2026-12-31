@@ -21,12 +21,16 @@ export function linksIn(text) {
 }
 const plain = s => String(s || '').toLocaleLowerCase('el').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 // Οι συνταγές των ενεργών πηγών που δεν έχετε (ούτε με το ίδιο όνομα) και δεν έχετε απορρίψει, με τα είδη φαγητού ανακατεμένα ώστε να μη βγαίνουν δέκα ίδια στη σειρά.
-export function deck(sources, meals, passed = {}, waiting = [], rnd = Math.random) {
+// per: πόσες το πολύ από κάθε πηγή, ώστε μια μεγάλη λίστα να μη σκεπάζει τις άλλες. Οι υπόλοιπες έρχονται όσο προχωράς.
+export const PER = 35;
+export function deck(sources, meals, passed = {}, waiting = [], rnd = Math.random, per = Infinity) {
   const skip = new Set([...Object.values(meals).map(m => m.url), ...waiting].filter(Boolean).map(urlKey)), names = new Set(Object.values(meals).map(m => plain(m.name))), by = {};
-  for (const s of sources) for (const r of s.recipes || []) {
+  const some = a => per >= a.length ? a : a.map(r => [rnd(), r]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  for (const s of sources) { let left = per; for (const r of some(s.recipes || [])) {
+    if (!left) break;
     const k = urlKey(r.u); if (!k || skip.has(k) || passed[k] || names.has(plain(r.t))) continue;
-    skip.add(k); (by[r.c] ||= []).push({ ...r, k, from: s.name, at: rnd() });
-  }
+    skip.add(k); (by[r.c] ||= []).push({ ...r, k, from: s.name, at: rnd() }); left--;
+  } }
   // Κάθε είδος απλώνεται ομοιόμορφα, ανάλογα με το πόσες έχει.
   const mix = quick => Object.values(by).map(a => a.filter(r => !!r.q === quick).sort((x, y) => x.at - y.at)).flatMap(a => a.map((r, i) => ({ r, at: (i + r.at) / a.length }))).sort((x, y) => x.at - y.at).map(x => x.r);
   // Τέσσερις γρήγορες για κάθε μία που θέλει χρόνο, όσο υπάρχουν και από τις δύο.

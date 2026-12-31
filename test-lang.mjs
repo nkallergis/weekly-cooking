@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { AVOID } from './avoid.js';
 import { CATS, CAT_TIME, AISLES, UNITS, MEALS, KNOWN, starters, retell } from './seed.js';
+import { parseTimes } from './timer.js';
+import GR from './steps-el.js';
 import { FOOD_LANGS, greekFor, guessFood } from './foods.js';
 import { t, tn, unitText, setLang, lang, LANGS } from './lang.js';
 // node test-lang.mjs de → μόνο μία γλώσσα
@@ -37,7 +40,7 @@ export function literals(src) {
   assert.equal(open.length, 0); return out;
 }
 
-const used = new Set([...Object.values(CATS), ...Object.values(CAT_TIME), ...AISLES, ...UNITS].filter(s => greek.test(s)));
+const used = new Set([...Object.values(CATS), ...Object.values(CAT_TIME), ...Object.values(AVOID).map(x => x[0]), ...AISLES, ...UNITS].filter(s => greek.test(s)));
 for (const m of read('theme.js').matchAll(/label: '([^']+)'/g)) used.add(m[1]);
 for (const m of read('index.html').matchAll(/data-t>([^<]+)</g)) used.add(m[1]);
 assert.deepEqual(read('index.html').replace(/data-t>[^<]+</g, '').match(new RegExp(greek, 'g')), null, 'index.html: κείμενο χωρίς data-t');
@@ -48,6 +51,8 @@ for (const f of ['app.js', 'backup.js']) for (const l of literals(read(f))) {
   if (l.inT) used.add(l.text); else assert(KEEP.includes(l.text), `${f}: ελληνικό κείμενο έξω από t(): ${l.text}`);
 }
 const holes = s => [...new Set(s.match(/\{\w+\}/g))].sort();
+const FIRST = starters('el'), ids = FIRST.map(m => m.id).sort();
+assert.equal(ids.length, 48); assert.deepEqual(Object.keys(GR).sort(), ids);
 for (const x of codes) {
   const W = (await import(`./lang-${x}.js`)).default, T = (await import(`./seed-${x}.js`)).default, bad = [];
   const ok = (test, msg) => test || bad.push(msg);
@@ -60,9 +65,16 @@ for (const x of codes) {
   // αρχικά φαγητά: όλα, με ξεχωριστά υλικά, και οι εικόνες τους να βρίσκουν τα ίδια βασικά υλικά
   const foods = Object.values(T.foods);
   ok(String(Object.keys(T.foods).sort()) === String(Object.keys(KNOWN).sort()), 'υλικά: ' + Object.keys(KNOWN).filter(k => !T.foods[k]) + ' / ' + Object.keys(T.foods).filter(k => !(k in KNOWN)));
-  ok(String(Object.keys(T.meals).sort()) === String(MEALS.map(m => m.id).sort()), 'φαγητά: ' + MEALS.map(m => m.id).filter(k => !T.meals[k]));
+  ok(String(Object.keys(T.meals).sort()) === String(ids), 'φαγητά: ' + ids.filter(k => !T.meals[k]) + ' / ' + Object.keys(T.meals).filter(k => !ids.includes(k)));
   ok(new Set(foods).size === foods.length, 'διπλό υλικό: ' + foods.filter((f, n) => foods.indexOf(f) !== n));
-  for (const m of MEALS) { const [n = '', note = '', more] = (T.meals[m.id] || '').split('|'); ok(n && more === undefined && !!note === !!m.note, 'όνομα και σημείωση: ' + m.id); ok(!greek.test(n + note) && !/[<>"]/.test(n + note), m.id); }
+  // βήματα: όσα και στα ελληνικά, με τα ίδια χρονόμετρα και τις ίδιες θερμοκρασίες
+  const ST = (await import(`./steps-${x}.js`)).default; ok(String(Object.keys(ST).sort()) === String(ids), 'βήματα: ' + ids.filter(k => !ST[k]));
+  for (const k of ids) {
+    const a = GR[k].split('\n'), b = (ST[k] || '').split('\n'); ok(a.length === b.length, `βήματα ${k}: ${b.length}, θέλει ${a.length}`); ok(!greek.test(ST[k]) && !/[<>"]/.test(ST[k]), 'βήματα: ' + k);
+    const mins = s => String(parseTimes(s || '').map(y => y.secs / 60)), heat = s => String((s || '').match(/\d+ ?°C/g));
+    a.forEach((s, n) => { ok(mins(s) === mins(b[n]), `χρόνοι ${k} ${n + 1}: ${mins(b[n])}, θέλει ${mins(s)}: ${b[n]}`); ok(heat(s).replace(/ /g, '') === heat(b[n]).replace(/ /g, ''), `βαθμοί ${k} ${n + 1}: ${b[n]}`); });
+  }
+  for (const m of FIRST) { const [n = '', note = '', more] = (T.meals[m.id] || '').split('|'); ok(n && more === undefined && !!note === !!m.note, 'όνομα και σημείωση: ' + m.id); ok(!greek.test(n + note) && !/[<>"]/.test(n + note), m.id); }
   for (const f of foods) ok(f && !greek.test(f) && !/[<>"|]/.test(f), 'υλικό: ' + f);
   for (const [k, want] of Object.entries({ 'κρεμμύδι': 'κρεμμύδι', 'σκόρδο': 'σκόρδο', 'καρότο': 'καρότο', 'πατάτες': 'πατάτες', 'λεμόνι': 'λεμόνι', 'ντομάτα': 'ντομάτα', 'ντοματίνια': 'ντομάτα', 'τριμμένη ντομάτα': 'ντομάτα', 'πιπεριές': 'πιπεριές', 'μπρόκολο': 'μπρόκολο', 'κολοκύθα': 'κολοκύθα', 'αχλάδι': 'αχλάδι', 'μανιτάρια': 'μανιτάρια', 'μαϊντανός': 'μαϊντανός', 'σπανάκι': 'σπανάκι', 'μοσχάρι για κοκκινιστό': 'μοσχάρι', 'φιλέτο κοτόπουλο': 'κοτόπουλο', 'μπούτια κοτόπουλου': 'κοτόπουλο', 'χοιρινές λωρίδες': 'χοιρινό', 'λουκάνικο χωριάτικο': 'λουκάνικο', 'μπέικον ή πανσέτα': 'μπέικον', 'φιλέτο σολομού ή μπακαλιάρου': 'ψάρι', 'γαρίδες': 'γαρίδες', 'τόνος': 'τόνος', 'αυγά': 'αυγά', 'φέτα': 'τυρί', 'ελιές': 'ελιές', 'φακές': 'φακές', 'ρεβίθια βρασμένα': 'ρεβίθια', 'φασόλια βρασμένα': 'φασόλια', 'φασολάκια': 'φασολάκια', 'ρύζι': 'ρύζι', 'ελαιόλαδο': 'ελαιόλαδο', 'μαύρο πιπέρι': 'πιπέρι', 'ζάχαρη': 'ζάχαρη', 'ξύδι': 'ξύδι' })) ok(greekFor(T.foods[k] || '').split(' ').includes(want), `foods.js: δεν αναγνωρίζεται «${T.foods[k]}» ως ${want}`);
   for (const k of ['σάλτσα ψαριού', 'σπόροι (ηλιόσποροι ή κολοκυθόσποροι)', 'ελαιόλαδο', 'κρεμμυδάκι φρέσκο']) ok(!/ψάρι|κολοκύθα|ελιές|σκόρδο/.test(greekFor(T.foods[k] || '')), `foods.js: «${T.foods[k]}» → ${greekFor(T.foods[k] || '')}`);
@@ -70,7 +82,8 @@ for (const x of codes) {
   const own = Object.fromEntries(starters(x).map(m => [m.id, m])); assert.equal(starters(x)[0].ingredients[0].aisle, 'Κρέας & ψάρι');
   // αλλαγή γλώσσας: πάει και γυρίζει ίδιο, δικές μας αλλαγές και συνταγές με βήματα μένουν
   own.fakes = { ...own.fakes, name: 'mine' }; own.cacio = { ...own.cacio, steps: 'x' }; own.salata = { ...own.salata, note: 'mine' };
-  const back = retell(own, x, 'el'); assert.equal(back.length, MEALS.length - 2); assert.equal(back.find(b => b[0] === 'salata')[1].note, undefined); assert.equal(back.find(b => b[0] === 'psari')[1].name, 'Ψάρι με μπρόκολο & λεμόνι');
+  const back = retell(own, x, 'el'); assert.equal(back.length, ids.length - 2); assert.equal(back.find(b => b[0] === 'salata')[1].note, undefined); assert.equal(back.find(b => b[0] === 'psari')[1].name, 'Ψάρι με μπρόκολο & λεμόνι');
+  const full = Object.fromEntries(starters(x, ST).map(m => [m.id, m])), all = retell(full, x, 'el', ST, GR); assert.equal(all.length, ids.length); assert.equal(all[0][1].steps, GR[all[0][0]]); assert.equal(all[0][2].steps, ST[all[0][0]]);
 }
 assert.deepEqual([guessFood(['en-US', 'el'], 'x'), guessFood(['en-US'], 'Europe/Athens'), guessFood(['pt-BR', 'en'], 'x'), guessFood(['sv', 'de'], 'x'), guessFood(['ja'], 'x')], ['el', 'el', 'pt', 'de', 'en']); assert.equal(greekFor('Zwiebel με'), '');
 if (codes.length === 1) { console.log(codes[0] + ' ok'); process.exit(); }

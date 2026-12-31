@@ -2,6 +2,7 @@
 import { CATS, AISLES, UNITS, SEED } from './seed.js';
 import { safeUrl } from './logic.js';
 import { FOOD_LANGS } from './foods.js';
+import { cleanAvoid } from './avoid.js';
 import { t } from './lang.js';
 const APP = 'weekly-cooking';
 export const COLS = ['meals', 'weeks', 'extras', 'settings', 'sources'];
@@ -37,13 +38,15 @@ const CLEAN = {
   extras: e => str(e.name).trim() && { name: str(e.name), done: !!e.done, at: num(e.at, 1e15) || 0 },
   sources: (x, id) => typeof x.domain === 'string' && /^[a-z0-9.-]+$/.test(x.domain) && {
     id, name: str(x.name) || x.domain, domain: x.domain, on: !!x.on, at: num(x.at, 1e15) || 0,
-    recipes: (Array.isArray(x.recipes) ? x.recipes : []).filter(r => obj(r) && str(r.t) && safeUrl(r.u) && isCat(r.c)).slice(0, 1000).map(r => ({ t: str(r.t), u: str(r.u, 2000), c: r.c })),
+    recipes: (Array.isArray(x.recipes) ? x.recipes : []).filter(r => obj(r) && str(r.t) && safeUrl(r.u) && isCat(r.c)).slice(0, 1000).map(r => ({ t: str(r.t), u: str(r.u, 2000), c: r.c, ...(r.q === true && { q: true }) })),
   },
   settings: (s, id) => id === 'main' && {
     portions: num(s.portions, 12) || 2, seed: num(s.seed) || SEED, staples: flat(s.staples, x => x === false || typeof x === 'string'),
     ...(Array.isArray(s.template) && s.template.length === 7 && s.template.every(t => isCat(t) || ['mix', 'left', 'none'].includes(t)) && { template: s.template }),
     ...(obj(s.busy) && { busy: Object.fromEntries(Object.entries(s.busy).filter(([i, x]) => /^[0-6]$/.test(i) && typeof x === 'boolean')) }),
     ...(obj(s.passed) && { passed: flat(s.passed, x => typeof x === 'boolean') }),
+    ...(s.intro === 1 && { intro: 1 }),
+    ...(cleanAvoid(s.avoid).length && { avoid: cleanAvoid(s.avoid) }),
     ...(Object.hasOwn(FOOD_LANGS, str(s.food)) && { food: s.food }),
     ...(typeof s.calPrefix === 'string' && { calPrefix: str(s.calPrefix, 30) }),
     ...(obj(s.cal) && str(s.cal.id) && { cal: { id: str(s.cal.id), name: str(s.cal.name) } }),

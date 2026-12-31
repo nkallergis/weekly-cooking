@@ -24,7 +24,7 @@ open('cooking', async ({ p, c, st, shot }) => {
   await p.setViewportSize({ width: 320, height: 640 }); assert(await p.evaluate(() => document.querySelector('.sheet').scrollWidth <= innerWidth)); await p.setViewportSize({ width: 412, height: 839 });
   await p.click('[data-act=close]');
   // γλυκό: όλη η δόση· φαγητό έξω από το πρόγραμμα: οι κανονικές μερίδες
-  await p.click('[data-act=sweets]'); await p.click('#sheet [data-act=cook]'); await p.getByText('Για όλη τη δόση').waitFor(); assert.equal(await qty('ζάχαρη άχνη'), '130 γρ'); await p.getByText('Δεν έχει βήματα').waitFor(); await p.click('[data-act=close]');
+  await p.click('[data-act=sweets]'); await p.click('#sheet [data-act=cook]'); await p.getByText('Για όλη τη δόση').waitFor(); assert.equal(await qty('ζάχαρη άχνη'), '130 γρ'); assert(await p.locator('.steps .item').count() > 2); await p.click('[data-act=close]');
   await p.click('[data-tab=meals]'); await p.click('[data-act=meal][data-id=lemonato]'); await p.fill('[name=steps]', 'Ανακάτεψε\nΒάλε λεμόνι\nΑνακάτεψε'); await p.click('[data-act=savecook]'); assert.equal(await p.locator('.steps .item').count(), 3); assert.equal((await st()).meals.lemonato.steps.split('\n').length, 3); await p.getByText('Για 2 μερίδες').waitFor(); assert.equal(await qty('πατάτες'), '600 γρ'); await p.click('[data-act=close]');
   // φωτογραφία χωρίς κλειδί
   const img = (w, h) => p.evaluate(([w, h]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = 'red'; x.fillRect(0, 0, w / 2, h); return c.toDataURL('image/png').split(',')[1]; }, [w, h]).then(b => Buffer.from(b, 'base64'));
@@ -54,7 +54,7 @@ open('cooking', async ({ p, c, st, shot }) => {
   await p.evaluate(h => { location.hash = h; }, new URL(share({ image: small })).hash); await p.waitForSelector('[data-form=meal]'); assert.equal(sent.contents[0].parts[0].inlineData.data, small); assert(!p.url().includes('share'));
   await p.click('[data-form=meal] .primary:not([type=button])'); await p.click('.plain[data-act=close]'); const m = Object.values((await st()).meals).find(x => x.name === 'Από AI'); assert.equal(m.steps, 'Βράσε\nΣέρβιρε <b>ζεστό</b>');
   // «Διάβασε ό,τι λείπει»: τα υλικά υπάρχουν, λείπουν τα βήματα· οι αλλαγές της φόρμας μένουν
-  await set(() => { const k = 'cooking-v1', s = JSON.parse(localStorage.getItem(k)); s.meals.fakes.url = 'https://a.gr/fakes'; s.meals.fasolada.url = 'https://a.gr/fas'; s.meals.fasolada.ingredients = []; s.meals.fasolada.steps = 'Δικό μου'; localStorage.setItem(k, JSON.stringify(s)); });
+  await set(() => { const k = 'cooking-v1', s = JSON.parse(localStorage.getItem(k)); s.meals.fakes.url = 'https://a.gr/fakes'; s.meals.fakes.steps = ''; s.meals.fasolada.url = 'https://a.gr/fas'; s.meals.fasolada.ingredients = []; s.meals.fasolada.steps = 'Δικό μου'; localStorage.setItem(k, JSON.stringify(s)); });
   await p.click('[data-tab=meals]'); const n0 = (await st()).meals.fakes.ingredients.length;
   for (mode of ['403', 'ok']) {
     await p.click('[data-act=meal][data-id=fakes]'); await p.fill('[name=name]', 'Φακές ΝΕΕΣ'); await p.fill('[name=note]', 'σημ'); await p.getByText('Αγαπημένο', { exact: true }).click(); await p.locator('.ing .q').first().fill('333');

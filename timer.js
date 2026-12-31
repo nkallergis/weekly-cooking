@@ -48,7 +48,7 @@ export function parseTimes(text) {
     else if (!x.weak) out.push(x);
   }
   return out.map((x, i) => ({ secs: Math.round(x.secs), label: piece(s, x, out[i - 1]?.to || 0) }))
-    .filter((x, i, all) => x.secs > 0 && x.secs <= MAX && all.findIndex(y => y.secs === x.secs) === i);
+    .filter((x, i, all) => x.secs >= 5 && x.secs <= MAX && all.findIndex(y => y.secs === x.secs) === i);
 }
 // Η πρόταση του χρόνου, από τον προηγούμενο χρόνο και μετά, έως 60 χαρακτήρες.
 function piece(s, x, prev) {

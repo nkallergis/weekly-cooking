@@ -2,7 +2,7 @@
 const {chromium,devices}=require('playwright'),assert=require('assert'),{all}=require('./page.cjs');const S=__dirname+'/shots/';
 (async()=>{const b=await chromium.launch();const c=await b.newContext({...devices['Pixel 7'],defaultBrowserType:undefined,locale:'el-GR'});
 await c.route('**/firebase-config.js',r=>r.fulfill({contentType:'text/javascript',body:'export default {apiKey:\"\"}'}));const p=await c.newPage();p.setDefaultTimeout(7000);const errs=[];p.on('pageerror',e=>errs.push(e.message));
-await p.clock.setFixedTime(new Date('2026-12-26T10:00:00+02:00'));await p.goto(`http://localhost:${process.env.PORT||8123}/`);const st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('cooking-v1')));
+await p.clock.setFixedTime(new Date('2026-12-26T10:00:00+02:00'));await p.goto(`http://localhost:${process.env.PORT||8123}/`);await require('./page.cjs').ready(p);const st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('cooking-v1')));
 const day=i=>p.locator('[data-act=day]').nth(i).click();
 await day(0);await p.click('[data-act=pick][data-id=kokkinisto]');await day(0);await p.click('[data-act=alt]');await p.waitForTimeout(200);await p.screenshot({path:S+'a1.png'});
 assert.equal(await p.locator('a.more').count(),3);

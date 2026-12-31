@@ -1,4 +1,4 @@
-import { SOURCES } from './sources.js';
+import { readyList, placeOf } from './sources.js';
 import { FOOD_LANGS, greekFor, kindWord } from './foods.js';
 // Παρόμοιες συνταγές και ανάγνωση υλικών από κείμενο. Χωρίς DOM.
 const plain = s => String(s || '').toLocaleLowerCase('el').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -38,14 +38,14 @@ export function similarFrom(source, meal, n = 5) {
 }
 // Η βάση κρατά τη λίστα όπως ήταν την πρώτη φορά. Ό,τι προστέθηκε από τότε στην εφαρμογή έρχεται από εδώ, για όλα τα σπίτια.
 export function upToDate(x) {
-  const ours = SOURCES.find(y => y.domain === x.domain)?.recipes || [], have = new Set(ours.map(r => r.u));
+  const ours = readyList(x.domain), have = new Set(ours.map(r => r.u));
   return { ...x, recipes: [...ours, ...(x.recipes || []).filter(r => !have.has(r.u))] };
 }
 export const activeSources = s => Object.values(s).filter(x => x.on).map(upToDate).sort((a, b) => (a.at || 0) - (b.at || 0));
 
 const HINT = { batch: 'κατσαρόλας', pasta: 'μακαρονάδα', wok: 'τηγάνι', legumes: 'σούπα', eggs: 'ομελέτα', oven: 'φούρνου', comfort: '', sweet: 'γλυκό' };
-// Στα δικά μας (ελληνικά) sites ψάχνουμε ελληνικά, στα υπόλοιπα στη γλώσσα του σπιτιού.
-const tongue = (source, food) => SOURCES.some(y => y.domain === source.domain) ? 'el' : food;
+// Στα γνωστά sites ψάχνουμε στη γλώσσα τους, στα υπόλοιπα στη γλώσσα του σπιτιού.
+const tongue = (source, food) => placeOf(source.domain)?.lang || food;
 const google = (source, food, q) => `https://www.google.com/search?q=${encodeURIComponent(`site:${source.domain} ${FOOD_LANGS[tongue(source, food)].recipe} ${q}`)}`;
 export const nameSearch = (source, name, food = 'el') => google(source, food, name);
 export function searchUrl(source, meal, food = 'el') {

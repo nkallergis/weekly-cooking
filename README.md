@@ -22,6 +22,18 @@ You need an invitation. Ask someone who already uses the app to invite your Goog
 
 Tap **Sign in with Google**. You only do this once.
 
+## Set up a new home
+
+The first person to open a new home gets a short setup. You can skip any part of it and come back later, from the Week screen or the bottom of Settings.
+
+1. **Recipe language and servings.** You already have 48 meals, with ingredients and steps, in your language.
+2. **What you don't eat,** such as pork, seafood or spicy food. The app won't suggest it. This goes by names and ingredients, so for allergies always check the recipe.
+3. **Where recipes come from.** Pick 2-3 sites. They're grouped by language, with yours first.
+4. **Swipe.** Keep the recipes you like, right for yes and left for no.
+5. **Plan our week** fills the empty days, and the shopping list follows.
+
+You don't need an AI key for any of this. With one, the ingredients and steps of the recipes you keep are filled in too.
+
 ## Week
 
 Today's meal comes first, and the rest of the week is below it. The week starts on Saturday. Use the arrows to move between weeks.
@@ -51,6 +63,7 @@ The week's ingredients appear on their own, grouped by supermarket section. Each
 ## Meals and new recipes
 
 - **Discover:** in **Meals**, tap **Discover** and swipe through recipes from your active sources, right to keep and left to skip. About four out of five are marked **Quick**, around 30 minutes or less. The ones you keep go straight into Meals. Skipped recipes stay hidden for your whole home, until you've seen them all and ask for them again.
+- **Choose your sites:** Settings → **Recipe sources** → **Suggested sources by language**. You can also add any other site. With an AI key, tap **Get cards** and the AI looks for recipes there; with Claude or ChatGPT that's a small charge each time. Without a key, another site only gives you a Google search.
 - **Many links at once:** open **New meal** or **Discover**, tap **Paste many links** and paste a whole note.
 - **From your phone (Android):** on any recipe you like, tap **Share → Weekly Cooking**.
 - **From anywhere:** in **Meals**, tap **New meal** and paste the recipe link.
@@ -102,7 +115,7 @@ Tap the icon at the top right, then a section to open it.
 
 - **Only on your phone:** theme, colour and language. **Auto** follows the phone's language.
 - **Recipe language, for the whole home:** new recipes and the shopping list are written in it. The AI translates what it reads, from any site. If you change it, the starter meals you haven't edited are translated too. Your own recipes stay as they are.
-- **For the whole home:** servings, the kind of meal for each day, days with little time (they get quick meals), recipe sources, calendar and backup.
+- **For the whole home:** servings, the kind of meal for each day, days with little time (they get quick meals), what you don't eat, recipe sources, calendar and backup.
 
 **Download a backup** saves your data to a file. **Restore from a file** replaces everything you have, on every phone in the home.
 

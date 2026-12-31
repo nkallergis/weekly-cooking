@@ -48,7 +48,8 @@ const seen = new Set(Object.values(weeks).flatMap(wk => Object.values(wk.days).m
 for (const m of MEALS) if (m.cat !== 'sweet') assert(seen.has(m.id), m.id);
 // αναβάθμιση: συμπληρώνει μόνο ό,τι λείπει και είναι ακόμα όπως το βάλαμε
 { const old = { fakes: { ...meals.fakes, url: '' }, cacio: { ...meals.cacio, url: 'https://x.gr' }, carbonara: { ...meals.carbonara, url: '', name: 'Δική μας' }, nata: { ...meals.nata, ingredients: [], note: 'Λείπουν τα υλικά: άνοιξε' }, dikomou: { id: 'dikomou', name: 'x', ingredients: [] } };
-  const up = Object.fromEntries(upgrades(old)); assert.deepEqual(Object.keys(up).sort(), ['fakes', 'nata']); assert.equal(up.fakes.url, meals.fakes.url); assert(up.nata.ingredients.length); }
+  const up = Object.fromEntries(upgrades(old)); assert.deepEqual(Object.keys(up).sort(), ['fakes', 'nata']); assert.equal(up.fakes.url, meals.fakes.url); assert(up.nata.ingredients.length);
+  const S = { fakes: 'α', cacio: 'β', carbonara: 'γ', psari: 'δ' }, w = Object.fromEntries(upgrades({ ...old, psari: { ...meals.psari, steps: 'δικά μας' } }, 'el', S)); assert.equal(w.fakes.steps, 'α'); assert.equal(w.cacio.steps, 'β'); assert(!w.carbonara && !w.psari); }
 { const g = [{ name: 'constructor', qty: 1, unit: 'τεμ', aisle: 'Ράφι' }, { name: '__proto__', qty: 1, unit: '', aisle: 'Ράφι' }]; assert.equal(L.shoppingList({ week: { days: { 0: { kind: 'meal', meal: 'a' } } }, meals: { a: { id: 'a', name: 'a', cat: 'wok', ingredients: g } }, portions: 2 }).length, 2); }
 assert.deepEqual(L.lines('α\nβ\nα'), ['α', 'β', 'α']);
 assert.deepEqual(L.splitItems('☐ γάλα\n- ψωμί \n\n[x] αυγά\nγάλα'), ['γάλα', 'ψωμί', 'αυγά']);

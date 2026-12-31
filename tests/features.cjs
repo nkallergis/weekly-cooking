@@ -4,9 +4,9 @@ const {chromium,devices}=require('playwright'),assert=require('assert'),{all}=re
 // δεδομένα παλιάς έκδοσης, με μια δική του αλλαγή
 await c.addInitScript(()=>{if(!localStorage.getItem('cooking-v1'))localStorage.setItem('cooking-v1',JSON.stringify({meals:{fakes:{id:'fakes',cat:'legumes',name:'Φακές της μαμάς',note:'',ingredients:[]},stirfry:{id:'stirfry',cat:'wok',name:'Παλιό',note:'',ingredients:[]}},weeks:{},extras:{},settings:{main:{portions:3,template:['batch','oven','left','legumes','pasta','eggs','wok']}}}))});
 await c.route('**/firebase-config.js',r=>r.fulfill({contentType:'text/javascript',body:'export default {apiKey:\"\"}'}));const p=await c.newPage();p.setDefaultTimeout(8000);const errs=[];p.on('pageerror',e=>errs.push(e.message));
-await p.clock.setFixedTime(new Date('2026-12-26T10:00:00+02:00'));await p.goto(`http://localhost:${process.env.PORT||8123}/`);
+await p.clock.setFixedTime(new Date('2026-12-26T10:00:00+02:00'));await p.goto(`http://localhost:${process.env.PORT||8123}/`);await p.locator('.day').first().waitFor();
 const st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('cooking-v1')));
-let s=await st();assert.equal(s.meals.fakes.name,'Φακές της μαμάς');assert(s.meals.bulgogi);assert.equal(s.settings.main.portions,3);assert.equal(s.settings.main.template[1],'mix');
+let s=await st();assert.equal(s.meals.fakes.name,'Φακές της μαμάς');assert(s.meals.pizza&&s.meals.fasolada?.steps!=='');assert.equal(s.settings.main.portions,3);assert.equal(s.settings.main.template[1],'mix');
 await p.click('[data-act=fill]');
 await p.click('[data-act=sweets]');await p.click('[data-id=mpiskotoglyko]');assert(await p.locator('.name',{hasText:'Μπισκοτογλυκό'}).isVisible());
 await p.locator('[data-act=day]').nth(1).click();await p.click('[data-act=change]');await p.click('[data-c=comfort]');await p.click('[data-act=pick][data-id=kolokytha]');await p.waitForTimeout(200);await p.screenshot({path:S+'f1.png'});
