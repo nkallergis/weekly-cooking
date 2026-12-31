@@ -5,10 +5,11 @@ import { t } from './lang.js';
 const APP = 'weekly-cooking';
 export const COLS = ['meals', 'weeks', 'extras', 'settings', 'sources'];
 
-// Το κλειδί AI δεν βγαίνει ποτέ από τη βάση: το αρχείο μπορεί να καταλήξει οπουδήποτε.
+// Τα κλειδιά AI δεν βγαίνουν ποτέ από τη βάση: το αρχείο μπορεί να καταλήξει οπουδήποτε.
+export const SECRET = ['aiKey', 'aiKeys', 'ai'];
 export function makeBackup(state, now = new Date()) {
   const data = structuredClone(Object.fromEntries(COLS.map(c => [c, state[c]])));
-  delete data.settings.main?.aiKey;
+  for (const k of SECRET) delete data.settings.main?.[k];
   return JSON.stringify({ app: APP, version: 1, at: now.toISOString(), data }, null, 1);
 }
 

@@ -310,19 +310,25 @@ function takeShare() {
   cleanUrl();
   if (s && (s.url || s.text || s.images.length)) { shared = s; render(); }
 }
-const AI_ERR = () => ({ key: t('Το κλειδί AI δεν έγινε δεκτό. Έλεγξέ το στις Ρυθμίσεις.'), quota: t('Τελείωσε το δωρεάν όριο του AI για την ώρα. Ξαναπροσπάθησε αργότερα.') });
+const ai = () => R.chosen(settings()), aiName = () => R.AIS[ai().ai].name;
+// Γιατί δεν διάβασε. Το ChatGPT κρύβει τα λάθη του από τον browser, οπότε το λάθος κλειδί μοιάζει με διακοπή.
+const aiWhy = (e, who = ai().ai) => { const name = R.AIS[who].name; return ({
+  key: t('Το κλειδί AI δεν έγινε δεκτό. Έλεγξέ το στις Ρυθμίσεις.'), credit: t('Τελείωσε το υπόλοιπο στον λογαριασμό σου στο {name}.', { name }),
+  quota: R.AIS[who].paid ? t('Το {name} έβαλε προσωρινό όριο. Ξαναπροσπάθησε σε λίγο.', { name }) : t('Τελείωσε το δωρεάν όριο του AI για την ώρα. Ξαναπροσπάθησε αργότερα.'),
+  site: t('Η σελίδα δεν αφήνει το {name} να τη διαβάσει. Αντέγραψε τα υλικά ή κοινοποίησέ την από τον browser.', { name }), video: t('Βίντεο διαβάζει μόνο το Gemini. Αντέγραψε τα υλικά από την περιγραφή.'),
+})[e.code] || (!navigator.onLine ? t('Δεν υπάρχει σύνδεση στο internet.') : who === 'openai' && !e.status ? t('Το ChatGPT δεν απάντησε στην εφαρμογή. Συνήθως φταίει λάθος κλειδί ή υπόλοιπο που τελείωσε.') : t('Το AI δεν απάντησε. Ξαναπροσπάθησε σε λίγο.') + (e.status ? ` (${e.status})` : '')); };
 const checkIt = r => r.servings || r.cat === 'sweet' ? t('Έλεγξέ την και πάτησε Αποθήκευση.') : t('Δεν έγραφε μερίδες, υπέθεσα 4. Έλεγξε τις ποσότητες.');
 async function addShared(s) {
   const have = s.url && Object.values(state.meals).find(m => m.url === s.url && m.ingredients?.length);
   if (have) { delArmed = false; mealSheet(have.id); return toast(t('Την έχετε ήδη στα φαγητά σας.')); }
-  const key = settings().aiKey;
+  const key = ai().key;
   if (s.images.length && !key) return toast(t('Για να διαβάσω φωτογραφία, βάλε πρώτα κλειδί AI στις Ρυθμίσεις.'), 7000);
   let r = null, why = s.images.length ? t('Δεν μπόρεσα να διαβάσω συνταγή στη φωτογραφία. Δοκίμασε πιο κοντινή ή πιο καθαρή.') : key ? t('Δεν μπόρεσα να διαβάσω τα υλικά. Αντίγραψέ τα από τη σελίδα.') : t('Για αυτόματη ανάγνωση, βάλε κλειδί AI στις Ρυθμίσεις.');
   if (key) {
     openSheet(head(t('Διαβάζω τη συνταγή…'), esc(s.title || s.url || t('Από τη φωτογραφία'))) + `<progress class="busy" aria-label="${t('Ανάγνωση')}"></progress><p class="soft">${t('Παίρνει συνήθως μερικά δευτερόλεπτα. Αν το AI έχει φόρτο, ξαναπροσπαθώ μόνος μου.')}</p>`);
     const mine = reading;
-    try { r = await R.readRecipe(key, s); }
-    catch (e) { why = AI_ERR()[e.code] || (navigator.onLine ? t('Το AI δεν απάντησε. Ξαναπροσπάθησε σε λίγο.') + (e.status ? ` (${e.status})` : '') : t('Δεν υπάρχει σύνδεση στο internet.')); }
+    try { r = await R.readRecipe(ai(), s); }
+    catch (e) { why = aiWhy(e); }
     if (mine !== reading || !sheet.open) return;
   }
   delArmed = false;
@@ -388,7 +394,7 @@ function mealSheet(id, draft) {
     <label>${t('Σημείωση')}<textarea name="note" rows="2">${esc(m.note)}</textarea></label>
     <label>${t('Link συνταγής')}<input name="url" type="url" inputmode="url" placeholder="https://" value="${esc(m.url)}" autocomplete="off"></label>${recipe(m)}
     ${id && !L.safeUrl(m.url) ? A.activeSources(state.sources).map(s => `<a class="pick more" href="${esc(A.nameSearch(s, m.name))}" target="_blank" rel="noopener noreferrer">${link}${t('Βρες την στο {site}', { site: esc(s.domain) })}</a>`).join('') : ''}
-    ${id && settings().aiKey && L.safeUrl(m.url) && (!m.steps || !m.ingredients?.length) ? `<button type="button" class="plain" data-act="reread">${t('Διάβασε με AI ό,τι λείπει')}</button>` : ''}
+    ${id && ai().key && L.safeUrl(m.url) && (!m.steps || !m.ingredients?.length) ? `<button type="button" class="plain" data-act="reread">${t('Διάβασε με AI ό,τι λείπει')}</button>` : ''}
     <h2 id="ingh">${ingTitle(m.cat)}</h2><datalist id="known">${Object.keys(known()).sort().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <div class="rows" id="ings">${(m.ingredients || []).map(g => ingRow(g)).join('')}</div>
     <button type="button" class="plain" data-act="adding">${t('Πρόσθεσε υλικό')}</button>
@@ -536,10 +542,21 @@ addEventListener('storage', e => { if (e.key === TIMERS) { timers = loadTimers()
 /* ---------- Ανακάλυψε συνταγές ---------- */
 let cards = [], kept = 0, last = null;
 const passed = () => settings().passed || {}, hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+// Τα δικαιώματα των συνταγών: ολόκληρο την πρώτη φορά σε κάθε κινητό, και μετά πάντα από τη γραμμή στο κάτω μέρος.
+let agreed = false;
+const RIGHTS = 'cooking-rights', knows = () => { try { return agreed || !!localStorage.getItem(RIGHTS); } catch { return false; } };
+const rightsLine = () => `<button class="plain rights" data-act="rights">${t('Οι συνταγές ανήκουν στους δημιουργούς τους. Τι να προσέχετε')}</button>`;
+const rightsSheet = () => openSheet(head(t('Πριν ξεκινήσεις'), t('Οι συνταγές είναι δουλειά άλλων')) + `<div class="notice"><ul>
+    <li>${t('Οι συνταγές, τα κείμενα και οι φωτογραφίες ανήκουν στους δημιουργούς και στα sites τους και μπορεί να προστατεύονται από πνευματικά δικαιώματα. Το Weekly Cooking δεν συνδέεται με αυτά τα sites.')}</li>
+    <li>${t('Το «Ανακάλυψε» δείχνει μόνο τίτλο και link. Αν κρατήσεις μια συνταγή και έχετε κλειδί AI, το AI διαβάζει τη σελίδα και αποθηκεύει υλικά και βήματα στο σπίτι σας.')}</li>
+    <li>${t('Κράτησέ τα για προσωπική χρήση. Μην τα αναδημοσιεύεις και μην τα πουλάς.')}</li>
+    <li>${t('Κάθε site έχει τους δικούς του όρους και κάποια δεν επιτρέπουν ανάγνωση από AI. Εσύ έχεις την ευθύνη να τους τηρείς.')}</li></ul></div>
+    <button class="primary" data-act="rightsok">${t('Το κατάλαβα')}</button>`, 'rights');
 function discoverSheet() {
+  if (!knows()) return rightsSheet();
   cards = F.deck(A.activeSources(state.sources), state.meals, passed(), queue.map(x => x.url)); kept = 0; last = null;
   openSheet(head(t('Ανακάλυψε συνταγές'), t('Σύρε δεξιά όσες σου αρέσουν. Μπαίνουν μόνες τους στα Φαγητά.')) + `<div id="disc"></div><div class="yesno"><button data-act="judge" data-v="" aria-label="${t('Όχι, επόμενη')}">${I.x}</button><button class="plain" data-act="unjudge">${t('Πίσω')}</button><button class="yes" data-act="judge" data-v="1" aria-label="${t('Μου αρέσει, κράτησέ την')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z"/></svg></button></div>
-    <p class="soft count" aria-live="polite"></p><div class="queue">${queueRow()}</div>${settings().aiKey ? '' : `<p class="soft">${t('Για να συμπληρώνονται μόνα τους υλικά και βήματα, βάλε κλειδί AI στις Ρυθμίσεις.')}</p>`}<div class="rows">${act('paste', link, t('Επικόλληση πολλών links'))}</div>`, 'discover');
+    <p class="soft count" aria-live="polite"></p><div class="queue">${queueRow()}</div>${ai().key ? '' : `<p class="soft">${t('Για να συμπληρώνονται μόνα τους υλικά και βήματα, βάλε κλειδί AI στις Ρυθμίσεις.')}</p>`}<div class="rows">${act('paste', link, t('Επικόλληση πολλών links'))}</div>${rightsLine()}`, 'discover');
   drawCard();
 }
 function drawCard() {
@@ -579,7 +596,7 @@ document.addEventListener('pointerup', e => { if (e.isPrimary) endPull(true); })
 document.addEventListener('pointercancel', () => endPull(false));
 function pasteSheet() {
   openSheet(head(t('Επικόλληση πολλών links'), t('Π.χ. μια ολόκληρη σημείωση. Κρατάω μόνο τα links και διαβάζω τις συνταγές μία μία.'))
-    + (settings().aiKey ? `<form data-form="links"><label>${t('Links συνταγών')}<textarea name="links" rows="8" autocapitalize="off" spellcheck="false" placeholder="https://"></textarea></label><button class="primary">${t('Διάβασέ τα')}</button></form><div class="queue">${queueRow()}</div>`
+    + (ai().key ? `<form data-form="links"><label>${t('Links συνταγών')}<textarea name="links" rows="8" autocapitalize="off" spellcheck="false" placeholder="https://"></textarea></label><button class="primary">${t('Διάβασέ τα')}</button></form><div class="queue">${queueRow()}</div>${rightsLine()}`
       : `<p>${t('Για να διαβάζω links, βάλε πρώτα κλειδί AI στις Ρυθμίσεις.')}</p><button class="primary" data-act="settings">${t('Ρυθμίσεις')}</button>`));
 }
 
@@ -597,7 +614,8 @@ function enqueue(items) {
 const nextUp = () => F.byPlan(waiting().filter(x => !x.bad), state.weeks, L.iso(new Date()));
 function queueSay() {
   const n = waiting().filter(x => !x.bad).length;
-  return !n ? '' : !settings().aiKey || stuck === 'key' ? tn(n, '1 συνταγή περιμένει κλειδί AI', '{n} συνταγές περιμένουν κλειδί AI') : stuck === 'quota' ? tn(n, '1 συνταγή περιμένει: τελείωσε το δωρεάν όριο για την ώρα', '{n} συνταγές περιμένουν: τελείωσε το δωρεάν όριο για την ώρα')
+  return !n ? '' : !ai().key || stuck === 'key' ? tn(n, '1 συνταγή περιμένει κλειδί AI', '{n} συνταγές περιμένουν κλειδί AI')
+    : stuck === 'credit' ? tn(n, '1 συνταγή περιμένει: τελείωσε το υπόλοιπο στο AI', '{n} συνταγές περιμένουν: τελείωσε το υπόλοιπο στο AI') : stuck === 'quota' && !R.AIS[ai().ai].paid ? tn(n, '1 συνταγή περιμένει: τελείωσε το δωρεάν όριο για την ώρα', '{n} συνταγές περιμένουν: τελείωσε το δωρεάν όριο για την ώρα')
     : !navigator.onLine || stuck ? tn(n, '1 συνταγή περιμένει να απαντήσει το AI', '{n} συνταγές περιμένουν να απαντήσει το AI') : tn(n, 'Διαβάζω 1 συνταγή', 'Διαβάζω {n} συνταγές');
 }
 function queueRow() {
@@ -609,32 +627,34 @@ function drawQueue() {
   if (sheet.open && sheet.dataset.view === 'queue') $('#qlist').innerHTML = queueList();
 }
 function queueList() {
-  const next = nextUp(), bad = waiting().filter(x => x.bad), key = settings().aiKey && stuck !== 'key', row = x => `<div class="q"><span class="t"><b>${esc(state.meals[x.id]?.name || x.name || F.urlName(x.url))}</b><span class="soft">${esc(hostOf(x.url))}</span></span>${x.bad ? `<button data-act="qretry" data-id="${esc(x.key)}">${t('Ξανά')}</button>` : ''}<button class="icon" data-act="qdrop" data-id="${esc(x.key)}" aria-label="${t('Βγάλε από την αναμονή: {name}', { name: esc(x.name || F.urlName(x.url)) })}">${I.x}</button></div>`;
+  const next = nextUp(), bad = waiting().filter(x => x.bad), key = ai().key && stuck !== 'key', row = x => `<div class="q"><span class="t"><b>${esc(state.meals[x.id]?.name || x.name || F.urlName(x.url))}</b><span class="soft">${esc(hostOf(x.url))}</span></span>${x.bad ? `<button data-act="qretry" data-id="${esc(x.key)}">${t('Ξανά')}</button>` : ''}<button class="icon" data-act="qdrop" data-id="${esc(x.key)}" aria-label="${t('Βγάλε από την αναμονή: {name}', { name: esc(x.name || F.urlName(x.url)) })}">${I.x}</button></div>`;
   const part = (h, a, note) => a.length ? `<h2>${h}</h2>${note ? `<p class="soft keep">${note}</p>` : ''}<div class="rows">${a.map(row).join('')}</div>` : '';
   const say = queueSay(), again = key && navigator.onLine && (bad.length > 1 || stuck);
-  return (say ? `<p class="keep" role="status"><b>${say}</b></p>` : '') + (stuck === 'quota' ? `<p class="soft keep">${t('Ξαναδοκιμάζω μόνος μου όσο είναι ανοιχτή η εφαρμογή. Αν τελείωσε το όριο της ημέρας, συνεχίζω αύριο.')}</p>` : '')
+  return (say ? `<p class="keep" role="status"><b>${say}</b></p>` : '') + (stuck === 'quota' && !R.AIS[ai().ai].paid ? `<p class="soft keep">${t('Ξαναδοκιμάζω μόνος μου όσο είναι ανοιχτή η εφαρμογή. Αν τελείωσε το όριο της ημέρας, συνεχίζω αύριο.')}</p>` : '')
     + (again ? `<button class="primary quiet" data-act="qagain">${bad.length ? t('Ξανά όλες') : t('Δοκίμασε τώρα')}</button>` : '')
     + part(t('Δεν διαβάστηκαν'), bad, t('Ίσως το link δεν είναι συνταγή ή η σελίδα δεν αφήνει το AI να τη διαβάσει. Όσες έχουν ήδη μπει στα Φαγητά, μένουν εκεί.')) + part(t('Πρώτα, για το πρόγραμμά σας'), next.filter(x => x.planned)) + part(t('Στη σειρά'), next.filter(x => !x.planned)) || `<p class="empty">${t('Διαβάστηκαν όλες.')}</p>`;
 }
 const queueSheet = () => openSheet(head(t('Συνταγές σε αναμονή'), t('Διαβάζονται όσο η εφαρμογή είναι ανοιχτή σε αυτό το κινητό.')) + `<div id="qlist">${queueList()}</div>`, 'queue');
-const ready = () => store && ['in', 'local'].includes(auth) && state.settings.main && settings().aiKey && navigator.onLine;
+const ready = () => store && ['in', 'local'].includes(auth) && state.settings.main && ai().key && navigator.onLine;
 function pause(ms, why) { stuck = why; clearTimeout(rest); rest = setTimeout(() => { rest = 0; work(); }, ms); drawQueue(); }
+function useAi(id) { if (settings().ai !== id) store.set('settings', 'main', { ai: id }); stuck = ''; clearTimeout(rest); rest = rests = 0; setTimeout(work); }
 // Μία κάθε φορά, και σε μία μόνο ανοιχτή καρτέλα.
 async function work() {
-  if (working || rest || !ready() || stuck === 'key' || !waiting().some(x => !x.bad)) return;
+  if (working || rest || !ready() || stuck === 'key' || stuck === 'credit' || !waiting().some(x => !x.bad)) return;
   working = true;
   try { await (navigator.locks ? navigator.locks.request(QUEUE, { ifAvailable: true }, l => l && readNext()) : readNext()); }
   catch (e) { console.error(e); pause(60e3, 'ai'); } finally { working = false; }
-  if (!rest) rest = setTimeout(() => { rest = 0; work(); }, 4000); // λίγος χώρος ανάμεσα, για το όριο ανά λεπτό
+  if (!rest) rest = setTimeout(() => { rest = 0; work(); }, R.AIS[ai().ai].paid ? 1000 : 4000); // λίγος χώρος ανάμεσα, για το όριο ανά λεπτό
 }
 async function readNext() {
   queue = loadQueue(); const x = nextUp()[0]; if (!x) return drawQueue();
   const change = f => saveQueue(loadQueue().flatMap(y => y.key === x.key ? f(y) : [y])), mine = () => ready() && x.home === house.home;
   const m = state.meals[x.id]; if (m?.ingredients?.length && m.steps) return change(() => []);
   stuck = ''; drawQueue();
-  let r; try { r = await R.readRecipe(settings().aiKey, { ...R.fromText({ title: x.name, url: x.url }), ...(x.cat && { cat: x.cat }) }); }
+  let r; try { r = await R.readRecipe(ai(), { ...R.fromText({ title: x.name, url: x.url }), ...(x.cat && { cat: x.cat }) }); }
   catch (e) {
-    if (e.code === 'key') { stuck = 'key'; return drawQueue(); }
+    if (e.code === 'key' || e.code === 'credit') { stuck = e.code; return drawQueue(); }
+    if (e.code === 'site' || e.code === 'video') { rests = 0; return change(y => [{ ...y, tries: y.tries + 1, bad: true }]); }
     if (!navigator.onLine) return pause(30e3, 'ai');
     // Το όριο δεν είναι λάθος της συνταγής. Τα υπόλοιπα σφάλματα τη στέλνουν στο τέλος, για να μην κρατά τις άλλες.
     if (e.code !== 'quota') saveQueue([...loadQueue().filter(y => y.key !== x.key), { ...x, planned: undefined, tries: x.tries + 1, bad: x.tries >= 2 }]);
@@ -700,6 +720,22 @@ function houseHtml() {
 // Κάθε ενότητα ανοίγει με πάτημα και δείχνει από έξω τι ισχύει τώρα.
 const setOpen = new Set();
 const sec = (k, icon, title, now, body) => `<details class="set" data-k="${k}"${setOpen.has(k) ? ' open' : ''}><summary>${icon}<span>${title}${now ? `<small>${now}</small>` : ''}</span></summary><div>${body}</div></details>`;
+// Ποιο AI δείχνουν οι Ρυθμίσεις, και τι βγήκε στη δοκιμή του.
+let aiTab = '', aiTry = null;
+function aiHtml() {
+  const who = aiTab || ai().ai, x = R.AIS[who], has = R.keyFor(settings(), who), on = ai().ai === who && has, link = `<a href="${x.keys}" target="_blank" rel="noopener noreferrer">${x.site}</a>`;
+  return `<p class="soft" style="margin-bottom:8px">${t('Διαβάζει υλικά και βήματα από link, κείμενο ή φωτογραφία. Διάλεξε AI για όλο το σπίτι.')}</p>
+    <div class="seg" role="group" aria-label="${t('Ποιο AI')}">${Object.entries(R.AIS).map(([k, a]) => `<button data-act="aipick" data-id="${k}" aria-pressed="${k === who}">${a.name}</button>`).join('')}</div>
+    <p class="soft" style="margin:10px 0 8px">${{
+      gemini: t('Δωρεάν, αλλά διαβάζει περιορισμένες συνταγές τη μέρα. Πάρε κλειδί από το {link}.', { link }),
+      claude: t('Χρεώνει κάθε συνταγή, συνήθως κάτω από 1 σεντ. Πάρε κλειδί API από το {link}. Η συνδρομή στο Claude δεν αρκεί μόνη της.', { link }),
+      openai: t('Χρεώνει κάθε συνταγή, συνήθως λίγα σεντ. Πάρε κλειδί API από το {link}. Η συνδρομή στο ChatGPT δεν αρκεί μόνη της.', { link }),
+    }[who]}${x.paid ? ' ' + t('Βάλε εκεί και μηνιαίο όριο εξόδων.') : ''}</p>
+    <form class="add" data-form="aikey"><input name="key" type="password" aria-label="${t('Κλειδί AI')}" placeholder="${has ? t('Αποθηκευμένο ✓') : t('Επικόλλησε το κλειδί')}" autocomplete="off"><button class="primary">${t('Βάλε')}</button></form>
+    ${has ? `<button class="plain" data-act="aidrop" data-id="${who}">${t('Αφαίρεσε το κλειδί')}</button>` : ''}
+    ${on ? `<button class="primary quiet" data-act="aitest" ${aiTry?.busy ? 'disabled' : ''}>${aiTry?.busy ? t('Δοκιμάζω…') : t('Δοκίμασέ το')}</button><p class="soft" style="margin-top:6px">${t('Διαβάζει μία συνταγή από κάθε πηγή σας, χωρίς να αποθηκεύσει τίποτα.')}</p>` : ''}
+    ${aiTry?.who === who && aiTry.rows.length ? `<div class="rows" role="status">${aiTry.rows.map(r => `<div class="q"><span class="t"><b>${r.ok ? '✓' : '✗'} ${esc(r.site)}</b><span class="soft">${esc(r.say)}</span></span></div>`).join('')}</div>` : ''}`;
+}
 function settingsSheet() {
   const s = settings(), o = { ...Object.fromEntries(DAY_CATS.map(c => [c, t(CATS[c])])), mix: MIX(), left: t('Περίσσευμα'), none: t('Ελεύθερη μέρα') };
   const k = Look.get();
@@ -716,9 +752,7 @@ function settingsSheet() {
     `) + sec('src', I.book, t('Πηγές συνταγών'), esc(A.activeSources(state.sources).map(x => x.name).join(', ')), `<p class="soft" style="margin-bottom:8px">${t('Από εδώ βγαίνουν οι παρόμοιες συνταγές.')}</p>
     <div class="rows">${Object.values(state.sources).map(A.upToDate).sort((a, b) => (a.at || 0) - (b.at || 0)).map(x => `<div class="src"><button class="sw" role="switch" aria-checked="${!!x.on}" data-act="srcon" data-id="${esc(x.id)}"><span class="t">${esc(x.name)}<small>${esc(x.domain)}${x.recipes?.length ? ', ' + tn(x.recipes.length, '1 συνταγή', '{n} συνταγές') : ', ' + t('μόνο αναζήτηση')}</small></span><i></i></button><button class="icon" data-act="srcdel" data-id="${esc(x.id)}" aria-label="${t('Αφαίρεση: {name}', { name: esc(x.name) })}">${I.x}</button></div>`).join('') || `<p class="empty">${t('Καμία πηγή')}</p>`}</div>
     <form class="add" data-form="source" style="margin-top:10px"><input name="site" aria-label="${t('Διεύθυνση νέας πηγής')}" placeholder="${t('π.χ. cookpad.com')}" inputmode="url" autocapitalize="off" autocomplete="off"><button class="primary">${t('Πρόσθεσε')}</button></form>
-    `) + sec('ai', I.spark, t('Ανάγνωση συνταγών με AI'), s.aiKey ? t('Αποθηκευμένο ✓') : t('Χωρίς κλειδί'), `<p class="soft" style="margin-bottom:8px">${t('Διαβάζει τα υλικά όταν κοινοποιείς μια συνταγή. Θέλει ένα δωρεάν κλειδί από το {link}.', { link: '<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>' })}</p>
-    <form class="add" data-form="aikey"><input name="key" type="password" aria-label="${t('Κλειδί AI')}" placeholder="${s.aiKey ? t('Αποθηκευμένο ✓') : t('Επικόλλησε το κλειδί')}" autocomplete="off"><button class="primary">${t('Βάλε')}</button></form>
-    `) + (synced ? sec('cal', I.week, 'Google Calendar', esc(settings().cal?.name || ''), `<div class="rows"><button class="pick" data-act="calset"><b>${settings().cal ? esc(settings().cal.name) : t('Διάλεξε ημερολόγιο')}</b><span class="soft">${settings().cal ? t('Πάτησε για να το αλλάξεις') : t('Για να στέλνεις εκεί την εβδομάδα')}</span></button></div>
+    `) + sec('ai', I.spark, t('Ανάγνωση συνταγών με AI'), ai().key ? aiName() + ' ✓' : t('Χωρίς κλειδί'), aiHtml()    ) + (synced ? sec('cal', I.week, 'Google Calendar', esc(settings().cal?.name || ''), `<div class="rows"><button class="pick" data-act="calset"><b>${settings().cal ? esc(settings().cal.name) : t('Διάλεξε ημερολόγιο')}</b><span class="soft">${settings().cal ? t('Πάτησε για να το αλλάξεις') : t('Για να στέλνεις εκεί την εβδομάδα')}</span></button></div>
     <form data-form="calprefix"><label>${t('Λέξη πριν από κάθε γεύμα')}</label><div class="add"><input name="prefix" maxlength="30" aria-label="${t('Λέξη πριν από κάθε γεύμα')}" placeholder="${t('Χωρίς')}" value="${esc(calPrefix())}" autocomplete="off"><button class="primary">${t('Βάλε')}</button></div><p class="soft" id="calprev">${calPreview(calPrefix())}</p></form>`) : '') + sec('bak', I.save, t('Αντίγραφο ασφαλείας'), '', `<p class="soft">${t('Όλα τα δεδομένα σας σε ένα αρχείο, χωρίς το κλειδί AI.')}</p>
     <button class="plain" data-act="backup">${t('Κατέβασε αντίγραφο')}</button><button class="plain" data-act="choose" data-k="restore">${t('Επαναφορά από αρχείο')}</button>
     `) + (synced && house.invites ? sec('home', I.house, t('Το σπίτι σας'), esc(house.email), houseHtml()) : '') + `<p class="soft" style="margin:18px 0 4px">${synced ? t('Το πρόγραμμα είναι κοινό για όλο το σπίτι.') : t('Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Ο συγχρονισμός ενεργοποιείται με το Firebase.')}</p>
@@ -807,6 +841,7 @@ const acts = {
     const old = state.sources[id]; store.del('sources', id); b.closest('.src').remove();
     toast(t('Αφαιρέθηκε: {name}', { name: old.name }), 0, () => { store.set('sources', id, old); refreshSettings(); });
   },
+  rights: rightsSheet, rightsok() { agreed = true; try { localStorage.setItem(RIGHTS, '1'); } catch {} discoverSheet(); },
   discover: discoverSheet, paste: pasteSheet, queue: queueSheet,
   judge({ v }) { judge(!!v); },
   unjudge() {
@@ -817,6 +852,22 @@ const acts = {
   rejudge() { const p = passed(); store.set('settings', 'main', { passed: Object.fromEntries(Object.keys(p).filter(k => p[k]).map(k => [k, false])) }); setTimeout(discoverSheet); },
   qretry({ id }) { saveQueue(queue.map(x => x.key === id ? { ...x, tries: 0, bad: false } : x)); work(); },
   qagain() { if (stuck !== 'key') stuck = ''; clearTimeout(rest); rest = rests = 0; const h = house.home; saveQueue(loadQueue().map(x => x.bad && x.home === h ? { ...x, tries: 0, bad: false } : x)); work(); },
+  aipick({ id }) { aiTab = id; if (R.keyFor(settings(), id)) useAi(id); refreshSettings(); },
+  aidrop({ id }) { store.set('settings', 'main', id === 'gemini' ? { aiKey: '' } : { aiKeys: { [id]: '' } }); aiTry = null; refreshSettings(); toast(t('Το κλειδί αφαιρέθηκε.')); },
+  // Μία συνταγή από κάθε πηγή, κατά προτίμηση από όσες περιμένουν: δείχνει ποια sites αφήνουν αυτό το AI.
+  async aitest() {
+    if (aiTry?.busy) return;
+    const use = ai(), mine = aiTry = { who: use.ai, busy: true, rows: [] }, show = () => { if (aiTry === mine && sheet.open && sheet.dataset.view === 'settings') refreshSettings(); };
+    const links = A.activeSources(state.sources).map(A.upToDate).map(x => ({ site: x.domain, url: waiting().find(q => hostOf(q.url) === x.domain)?.url || x.recipes?.[0]?.u })).filter(x => x.url).slice(0, 3);
+    show();
+    for (const x of links) {
+      let r = null, stop = false, say = t('Δεν βρήκε συνταγή στη σελίδα.');
+      try { r = await R.readRecipe(use, R.fromText({ url: x.url })); } catch (e) { say = aiWhy(e, use.ai); stop = e.code !== 'site'; }
+      mine.rows.push({ site: x.site, ok: !!r, say: r ? `${r.name}: ${tn(r.ingredients.length, '1 υλικό', '{n} υλικά')}` : say }); show();
+      if (stop) break;
+    }
+    mine.busy = false; show();
+  },
   qdrop({ id }) { saveQueue(queue.filter(x => x.key !== id)); },
   sweets: sweetSheet,
   sweetpick: sweetPick,
@@ -884,7 +935,7 @@ const acts = {
     if (!m.url) return toast(t('Γράψε πρώτα το link της συνταγής.'));
     openSheet(head(t('Διαβάζω τη συνταγή…'), esc(m.name)) + `<progress class="busy" aria-label="${t('Ανάγνωση')}"></progress>`);
     const mine = reading;
-    try { r = await R.readRecipe(settings().aiKey, { ...R.fromText({ title: m.name, url: m.url }), cat: m.cat }); } catch (e) { why = AI_ERR()[e.code] || why; }
+    try { r = await R.readRecipe(ai(), { ...R.fromText({ title: m.name, url: m.url }), cat: m.cat }); } catch (e) { why = aiWhy(e); }
     if (mine !== reading || !sheet.open) return;
     delArmed = false; mealSheet(id, r ? { ...m, steps: m.steps || r.steps, ingredients: m.ingredients.length ? m.ingredients : r.ingredients } : m);
     toast(!r ? why : m.ingredients.length ? t('Έλεγξέ την και πάτησε Αποθήκευση.') : checkIt(r), 6000);
@@ -896,7 +947,7 @@ const acts = {
   },
   async restore() {
     const next = restoring, old = structuredClone(Object.fromEntries(B.COLS.map(c => [c, state[c]]))); restoring = null; if (!next) return;
-    if (old.settings.main?.aiKey) next.settings.main.aiKey = old.settings.main.aiKey;
+    for (const k of B.SECRET) if (old.settings.main?.[k]) next.settings.main[k] = old.settings.main[k];
     try { await store.replace(next); } catch (e) { return toast(t('Η επαναφορά απέτυχε και δεν άλλαξε τίποτα ({why}).', { why: e.name || e.message }), 7000); }
     sheet.close(); toast(t('Τα δεδομένα επανήλθαν'), 0, () => store.replace(old));
   },
@@ -1086,8 +1137,11 @@ const forms = {
     f.reset(); addShared(s);
   },
   aikey(f) {
-    const v = f.elements.key.value.trim(); if (v && !/^[\w.-]{20,200}$/.test(v)) return toast(t('Αυτό δεν μοιάζει με κλειδί. Αντίγραψέ το ολόκληρο.'));
-    store.set('settings', 'main', { aiKey: v }); stuck = ''; clearTimeout(rest); rest = 0; setTimeout(work); f.reset(); f.elements.key.placeholder = v ? t('Αποθηκευμένο ✓') : t('Επικόλλησε το κλειδί'); toast(v ? t('Το κλειδί αποθηκεύτηκε.') : t('Το κλειδί αφαιρέθηκε.'));
+    const v = f.elements.key.value.trim(), who = R.ownerOf(v); if (!v) return toast(t('Επικόλλησε το κλειδί'));
+    if (!who) return toast(/^sk-/.test(v) ? t('Αυτό δεν είναι κλειδί API. Φτιάξε ένα απλό κλειδί API και επικόλλησέ το.') : t('Αυτό δεν μοιάζει με κλειδί. Αντίγραψέ το ολόκληρο.'), 6000);
+    // Το κλειδί δείχνει μόνο του σε ποιο AI ανήκει, ακόμα κι αν ήταν ανοιχτό άλλο.
+    store.set('settings', 'main', who === 'gemini' ? { aiKey: v } : { aiKeys: { [who]: v } }); aiTab = who; aiTry = null; useAi(who);
+    f.reset(); document.activeElement?.blur(); refreshSettings(); toast(t('Το κλειδί αποθηκεύτηκε. Διαβάζω με {name}.', { name: R.AIS[who].name }));
   },
   calprefix(f) {
     const v = C.cleanPrefix(f.elements.prefix.value); store.set('settings', 'main', { calPrefix: v });

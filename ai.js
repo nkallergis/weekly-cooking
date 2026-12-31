@@ -1,7 +1,18 @@
-// Ανάγνωση συνταγής με το Gemini. Χωρίς DOM. Το κλειδί έρχεται από τη βάση, ποτέ από τον κώδικα.
+// Ανάγνωση συνταγής με Gemini, Claude ή ChatGPT. Χωρίς DOM. Τα κλειδιά έρχονται από τη βάση, ποτέ από τον κώδικα.
 import { CATS, UNITS, AISLES } from './seed.js';
 import { safeUrl } from './logic.js';
-const MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
+import { urlKey } from './discover.js';
+// Τα φτηνά μοντέλα κάθε εταιρείας: η δουλειά είναι αντιγραφή, όχι σκέψη. Τα επόμενα κάθε λίστας είναι εφεδρικά.
+export const AIS = {
+  gemini: { name: 'Gemini', models: ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'], site: 'Google AI Studio', keys: 'https://aistudio.google.com/apikey' },
+  claude: { name: 'Claude', models: ['claude-haiku-5-5'], site: 'Claude Console', keys: 'https://platform.claude.com/settings/keys', paid: true },
+  openai: { name: 'ChatGPT', models: ['gpt-6-luna', 'gpt-5.6-luna'], site: 'OpenAI Platform', keys: 'https://platform.openai.com/api-keys', paid: true },
+};
+// Σε ποιον ανήκει ένα κλειδί. '' = δεν είναι κλειδί API (π.χ. διαχειριστή ή συνδρομής). Κανένα κλειδί δεν πρέπει να σταλεί σε άλλη εταιρεία.
+export const ownerOf = k => !/^[\w.-]{20,300}$/.test(k) ? '' : /^sk-ant-/.test(k) ? /^sk-ant-api/.test(k) ? 'claude' : '' : /^sk-/.test(k) ? /^sk-admin/.test(k) ? '' : 'openai' : 'gemini';
+// Του Gemini μένει στο παλιό πεδίο aiKey. Τα άλλα σε χωριστό, ώστε κινητό με παλιά έκδοση να μην τα στείλει στη Google.
+export const keyFor = (s, ai) => (ai === 'gemini' ? s?.aiKey : s?.aiKeys?.[ai]) || '';
+export function chosen(s) { const ai = Object.hasOwn(AIS, s?.ai || '') ? s.ai : 'gemini'; return { ai, key: keyFor(s, ai) }; }
 
 // Ό,τι ήρθε από κοινοποίηση: #share=<base64 JSON> από το Android app ή ?title=&text=&url= από το web app.
 export function readShare(href) {
@@ -52,51 +63,86 @@ export function parseJson(t) { try { return JSON.parse(t.slice(t.indexOf('{'), t
 
 // Οι τρόποι να διαβαστεί η ίδια συνταγή, από τον πιο αξιόπιστο. Αν ένας δεν βρει υλικά, δοκιμάζεται ο επόμενος:
 // π.χ. η σελίδα που πήρε το κινητό μπορεί να είναι μόνο μια φόρμα σύνδεσης ή ένα μήνυμα για cookies.
-function ways(share) {
-  const json = { responseMimeType: 'application/json' }, page = { text: `Τίτλος: ${share.title}\nΜερίδες: ${share.servings || 'δες στο κείμενο'}\nΥλικά:\n${share.ings.join('\n') || 'δες στο κείμενο'}\n\nΚείμενο σελίδας:\n${share.text}` };
-  if (share.images?.length) return [{ generationConfig: json, parts: [...share.images.map(data => ({ inlineData: { mimeType: 'image/jpeg', data } })), { text: `Διάβασε τη συνταγή από την εικόνα. Αν είναι πολλές, είναι συνεχόμενα κομμάτια της ίδιας σελίδας.\n${share.title}\n${share.text}` }] }];
-  const out = [];
-  if (video(share.url)) out.push({ parts: [{ fileData: { fileUri: share.url } }, { text: 'Διάβασε τη συνταγή από το βίντεο. ' + share.text }] });
-  if (share.ings.length || share.text.length > 200) out.push({ generationConfig: json, parts: [page] });
-  if (share.url && !video(share.url)) out.push({ tools: [{ urlContext: {} }], parts: [{ text: `Διάβασε τη συνταγή από αυτή τη σελίδα: ${share.url}\n${share.title}\n${share.text.slice(0, 2000)}` }] });
-  return out.length ? out : [{ parts: [{ text: `${share.title}\n${share.text}` }] }];
+function ways(share, ai) {
+  const page = `Τίτλος: ${share.title}\nΜερίδες: ${share.servings || 'δες στο κείμενο'}\nΥλικά:\n${share.ings.join('\n') || 'δες στο κείμενο'}\n\nΚείμενο σελίδας:\n${share.text}`;
+  if (share.images?.length) return [{ kind: 'image', images: share.images, text: `Διάβασε τη συνταγή από την εικόνα. Αν είναι πολλές, είναι συνεχόμενα κομμάτια της ίδιας σελίδας.\n${share.title}\n${share.text}` }];
+  const out = [], clip = video(share.url);
+  if (clip && ai === 'gemini') out.push({ kind: 'video', url: share.url, text: 'Διάβασε τη συνταγή από το βίντεο. ' + share.text });
+  if (share.ings.length || share.text.length > 200) out.push({ kind: 'page', text: page });
+  if (share.url && !clip) out.push({ kind: 'url', url: share.url, text: `Διάβασε τη συνταγή από αυτή τη σελίδα: ${share.url}\n${share.title}\n${share.text.slice(0, 2000)}` });
+  if (!out.length && clip) throw fail('video');
+  return out.length ? out : [{ kind: 'text', text: `${share.title}\n${share.text}` }];
 }
 const fail = (code, status, message) => Object.assign(new Error(message || 'HTTP ' + status), { code, status });
 
-async function ask(key, model, { parts, ...rest }, fetchFn) {
+async function post(fetchFn, url, headers, body, ms = 90e3) {
   let r, j;
   try {
-    r = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(60e3),
-      body: JSON.stringify({ contents: [{ role: 'user', parts }], systemInstruction: { parts: [{ text: PROMPT }] }, ...rest }) });
+    r = await fetchFn(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, signal: AbortSignal.timeout(ms), body: JSON.stringify(body) });
     j = await r.json();
   } catch (e) { if (!r || r.ok) throw fail('ai', 0, e.message); j = {}; }
-  if (!r.ok) {
-    const bad = r.status === 401 || r.status === 403 || /API.?key/i.test(j.error?.message || '');
-    throw fail(bad ? 'key' : r.status === 429 ? 'quota' : 'ai', r.status, j.error?.message);
-  }
-  return parseJson((j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join(''));
+  if (r.ok) return j;
+  const m = [j.error?.type, j.error?.code, j.error?.message].join(' ');
+  throw fail(r.status === 402 || /credit.balance|insufficient_quota|billing_error|billing_hard/i.test(m) ? 'credit' : r.status === 401 || r.status === 403 || /API.?key/i.test(m) ? 'key' : r.status === 429 ? 'quota' : 'ai', r.status, j.error?.message);
 }
+// Κάθε ask επιστρέφει το κείμενο της απάντησης. 'site' = η σελίδα δεν άνοιξε, άρα ό,τι κι αν απάντησε δεν είναι από αυτήν.
+const ASK = {
+  async gemini(key, model, w, fetchFn) {
+    const parts = [...(w.images || []).map(data => ({ inlineData: { mimeType: 'image/jpeg', data } })), ...(w.kind === 'video' ? [{ fileData: { fileUri: w.url } }] : []), { text: w.text }];
+    const j = await post(fetchFn, `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { 'x-goog-api-key': key }, {
+      contents: [{ role: 'user', parts }], systemInstruction: { parts: [{ text: PROMPT }] },
+      ...(w.kind === 'url' ? { tools: [{ urlContext: {} }] } : ['image', 'page'].includes(w.kind) && { generationConfig: { responseMimeType: 'application/json' } }) }, 60e3);
+    return (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+  },
+  async claude(key, model, w, fetchFn) {
+    const messages = [{ role: 'user', content: [...(w.images || []).map(data => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } })), { type: 'text', text: w.text }] }], all = [];
+    for (let n = 0; n < 3; n++) {
+      const j = await post(fetchFn, 'https://api.anthropic.com/v1/messages', { 'x-api-key': key, 'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true' }, {
+        model, max_tokens: 12000, system: PROMPT, messages, output_config: { effort: 'low' },
+        ...(w.kind === 'url' && { tools: [{ type: 'web_fetch_20250910', name: 'web_fetch', max_uses: 2, max_content_tokens: 40000 }] }) });
+      all.push(...(j.content || []));
+      if (j.stop_reason !== 'pause_turn') break;
+      messages.push({ role: 'assistant', content: j.content });
+    }
+    if (w.kind === 'url' && !all.some(x => x.type === 'web_fetch_tool_result' && x.content?.type === 'web_fetch_result')) throw fail('site');
+    return all.filter(x => x.type === 'text').map(x => x.text).join('');
+  },
+  async openai(key, model, w, fetchFn) {
+    const j = await post(fetchFn, 'https://api.openai.com/v1/responses', { Authorization: 'Bearer ' + key }, {
+      model, instructions: PROMPT, store: false, max_output_tokens: 12000, reasoning: { effort: 'low' },
+      input: [{ role: 'user', content: [{ type: 'input_text', text: w.text + (w.kind === 'url' ? '\nΑν δεν ανοίξει ακριβώς αυτή η σελίδα, απάντησε found: false. Μην πάρεις άλλη, παρόμοια συνταγή.' : '') }, ...(w.images || []).map(d => ({ type: 'input_image', detail: 'auto', image_url: 'data:image/jpeg;base64,' + d }))] }],
+      ...(w.kind === 'url' && { include: ['web_search_call.action.sources'], tools: [{ type: 'web_search', filters: { allowed_domains: [new URL(w.url).hostname.replace(/^www\./, '')] } }] }) });
+    const out = j.output || [], text = out.filter(x => x.type === 'message').flatMap(x => x.content || []).filter(x => x.type === 'output_text');
+    // Εδώ το AI ψάχνει μόνο του: δεχόμαστε την απάντηση μόνο αν η σελίδα μας είναι ανάμεσα σε όσες είδε.
+    if (w.kind === 'url') {
+      const seen = [...out.filter(x => x.type === 'web_search_call').flatMap(x => [x.action?.url, ...(x.action?.sources || []).map(y => y.url)]), ...text.flatMap(x => (x.annotations || []).map(a => a.url))];
+      if (!seen.some(u => u && urlKey(u) === urlKey(w.url))) throw fail('site');
+    }
+    return text.map(x => x.text).join('');
+  },
+};
 
 // null = το AI απάντησε, αλλά δεν βρήκε συνταγή. Εξαίρεση = δεν απάντησε κανένα μοντέλο.
-export async function readRecipe(key, share, fetchFn = (...a) => fetch(...a), wait = ms => new Promise(ok => setTimeout(ok, ms))) {
+export async function readRecipe({ ai, key }, share, fetchFn = (...a) => fetch(...a), wait = ms => new Promise(ok => setTimeout(ok, ms))) {
   let answered = false, error = null;
   const until = Date.now() + 120e3;
-  for (const way of ways(share)) {
+  for (const way of ways(share, ai)) {
     // Κάθε μοντέλο έχει δικό του όριο και δικό του φόρτο. Δεύτερος γύρος μόνο για ό,τι περνάει μόνο του.
     round: for (let n = 0; n < 2; n++) {
       if (n) await wait(2500);
       let busy = false;
-      for (const model of MODELS) {
+      for (const model of AIS[ai].models) {
         if (Date.now() > until) break round;
         try {
-          const j = await ask(key, model, way, fetchFn);
+          const j = parseJson(await ASK[ai](key, model, way, fetchFn));
           if (!j) continue; // μισή ή άκυρη απάντηση: άλλο μοντέλο
           answered = true;
           const r = cleanRecipe(j, share);
           if (r) return r;
           break round; // διάβασε, δεν βρήκε: άλλος τρόπος
         } catch (e) {
-          if (e.code === 'key') throw e;
+          if (e.code === 'key' || e.code === 'credit') throw e;
+          if (e.code === 'site') { error = e; break round; }
           if (error?.code !== 'quota') error = e;
           if (e.code === 'ai' && (!e.status || e.status >= 500)) busy = true;
         }

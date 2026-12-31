@@ -13,7 +13,7 @@ await c.route('https://generativelanguage.googleapis.com/**',async r=>{const h={
 await p.clock.setFixedTime(new Date('2026-12-26T10:00:00+02:00'));await p.goto(H({title:'Φακές',url:'https://a.gr/fakes',text:'κ',ings:['400 γρ. φακές','2 καρότα'],servings:4}));
 await p.waitForSelector('[data-form=meal]');assert.equal(await p.inputValue('[name=name]'),'Φακές');assert.equal(await p.locator('.ing').count(),2);assert.equal(await p.locator('.ing .q').first().inputValue(),'200');assert(!p.url().includes('share'));await p.click('[data-act=close]');
 // κλειδί
-await p.click('[data-act=settings]'); await all(p);await p.fill('[name=key]','AIzaTESTTESTTESTTESTTEST');await p.click('[data-form=aikey] .primary');await p.locator('[data-form=aikey]').scrollIntoViewIfNeeded();await p.waitForTimeout(150);await p.screenshot({path:S+'s0.png'});await p.click('[data-act=close]');
+await p.click('[data-act=settings]'); await all(p);await p.fill('[name=key]','AIzaTESTTESTTESTTESTTEST');await p.click('[data-form=aikey] .primary');await p.waitForTimeout(150);await p.locator('[data-form=aikey]').scrollIntoViewIfNeeded();await p.waitForTimeout(150);await p.screenshot({path:S+'s0.png'});await p.click('[data-act=close]');
 // ζωντανή κοινοποίηση ενώ η εφαρμογή είναι ανοιχτή
 g=gate();await p.evaluate(h=>{location.hash=h},new URL(H({title:'Ρεβίθια',url:'https://a.gr/rev',text:'λ'.repeat(400)})).hash);
 await p.getByText('Διαβάζω τη συνταγή').waitFor();await p.screenshot({path:S+'s1.png'});g.go();await p.waitForSelector('[data-form=meal]');await p.waitForTimeout(200);await p.screenshot({path:S+'s2.png'});

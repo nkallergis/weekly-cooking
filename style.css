@@ -324,3 +324,8 @@ body{overflow-x:clip}
 #qlist>.primary{margin:0 0 6px}
 .q button:not(.icon){min-height:44px;padding:0 14px;border-radius:22px;background:var(--tint);color:var(--accent-ink);font-weight:700}
 .queue~.soft{margin:0 0 12px}
+
+.notice{background:var(--card);border-radius:20px;padding:6px 16px;box-shadow:var(--shadow);margin:4px 0 14px}
+.notice ul{margin:0;padding-left:18px}
+.notice li{margin:12px 0}
+.rights{font-size:14px;font-weight:500;color:var(--soft);white-space:normal;text-decoration:underline}

@@ -6,7 +6,7 @@ For whoever sets up or changes the app. To learn how to use it, see the [README]
 
 - **Invite or remove someone:** in the app, Settings → **Your home** or **Other homes**. See [Homes and invitations](#homes-and-invitations).
 - **New Android phone:** authorize it once in the Android Developer Console. See [Authorizing Android phones](#authorizing-android-phones).
-- **AI key:** create it in [Google AI Studio](https://aistudio.google.com/apikey) and enter it in the app's Settings. It is stored in the database. Never write it in the code.
+- **AI key:** each home enters its own in the app's Settings (Gemini, Claude or ChatGPT). It is stored in that home's database, where every member of the home can read it. Never write it in the code.
 - **Publish changes:** whatever is pushed to `main` goes online within minutes, in the Android app too. You only need a new APK when the `android/` folder changes.
 - **New release:** change `VERSION` in `version.js`. See [Releases](#releases).
 - **Backup:** Settings → **Download a backup**. It isn't automatic, so take one before big changes. See [Backups](#backups).
@@ -105,7 +105,7 @@ Each home has its own plan, shopping list, meals, sources, AI key and calendar. 
 
 ## Backups
 
-The JSON file contains all five collections, **without the AI key**. Keep it private: it includes the calendar id, which for Google is often an email address.
+The JSON file contains all five collections, **without the AI keys**. Keep it private: it includes the calendar id, which for Google is often an email address.
 
 Restoring first shows how many items you have now and how many you will have. It then:
 
@@ -126,7 +126,7 @@ Static files, with no build step.
 | `store.js` | Storage and sync: Firestore or local |
 | `logic.js` | Weeks, suggestions, leftovers, shopping list |
 | `alternatives.js` | Similar recipes, reading ingredients from text |
-| `ai.js` | Reading a recipe with Gemini from a link, text, YouTube video or picture |
+| `ai.js` | Reading a recipe with Gemini, Claude or ChatGPT from a link, text, YouTube video or picture |
 | `backup.js` | Creating, checking and cleaning the backup file |
 | `upgrade.js` | Adds links and ingredients to the starter meals in existing homes when `SEED` increases |
 | `version.js` | App version (`VERSION`) and Android version code (`APK`) |
@@ -170,6 +170,7 @@ Fields whose names don't explain them:
 | `weeks.days.*.portions` | Servings for that day only (0 = Saturday). Empty = the shared setting. They stay with the day when its meal changes or moves |
 | `weeks.checked` | Key `ingredient\|unit`, value the quantity bought or `false`. If more is needed later, the ingredient returns to the list |
 | `weeks.need` | Ingredients that ran out, added to that week's list only |
+| `settings.ai`, `settings.aiKey`, `settings.aiKeys` | The AI in use, the Gemini key, and the `claude` / `openai` keys. They are apart so that an older app version can't send them to Google |
 | `settings.staples` | Per ingredient: its name if you always have it, `false` if not. If missing, anything in the "Ντουλάπι" (pantry) section counts as at home |
 
 In the keys, an ingredient is its name without accents and with singular and plural merged (`canon` in `logic.js`), so "λεμόνι" and "λεμόνια" are one. Ticks saved in the older form, with the name as typed, still work.
@@ -203,6 +204,7 @@ They also run on every push and pull request. If a test fails there, its picture
 | `look` | Themes, colours, contrast, small screens |
 | `lang` | Language choice, every screen in English, Greek values in the database |
 | `home` | Today first, past days, drawings, category filter, settings sections |
+| `ais` | Choosing an AI, each key sent only to its own company, the test button, running out of credit |
 | `callink` | Opening a day's recipe, at its ingredients, from its calendar link |
 | `today`, `fridge`, `timer`, `steps`, `swipe`, `discover` | Today's alternatives, finding meals by ingredients, cooking timers, cooking step by step, swiping between weeks and clearing one, discovering recipes and reading many links |
 | `sync` | Two phones, offline, access, calendar, upgrading an old database, restore. Also runs `rules` and `homes`: access rules, invitations, separate homes |
@@ -210,7 +212,7 @@ They also run on every push and pull request. If a test fails there, its picture
 
 - The site is served on port 8123. If it's taken: `PORT=8200 npm test`. `sync` always needs 8080 and 9099 too, so it can't run twice at once.
 - To add a test, start from `page.cjs`: it opens a phone with the starter meals, local storage and a fixed date. Then add it to `run.cjs`.
-- Gemini, the real Google sign-in and installing the APK aren't tested automatically. Try them on a phone before each release.
+- The real AI services, the real Google sign-in and installing the APK aren't tested automatically. Try them on a phone before each release.
 - The README pictures are made with `node run.cjs screenshots`.
 
 Pictures of each screen are saved in `tests/shots/`. The Android app's own tests run as part of its build.

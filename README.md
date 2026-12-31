@@ -60,6 +60,20 @@ AI fills in the name, category, ingredients and steps. It can make mistakes, so 
 
 With **Discover** and **Paste many links**, recipes are read one by one while the app is open on that phone, and saved without asking you first, so look over the amounts later. Meals in your plan, from today on, are read first. The line in Meals shows how many are left: tap it to see why they're waiting, or to use **Try now** and **Retry all**. If you reach the free AI limit, reading continues later.
 
+> **Recipes belong to their creators.** Weekly Cooking isn't affiliated with the recipe sites. Texts and photos may be protected by copyright, and some sites don't allow reading by AI. Keep what you save for personal use, don't republish it, and follow each site's terms.
+
+### Choosing an AI
+
+In Settings → **Reading recipes with AI**, choose one for your whole home and paste its key:
+
+| AI | Cost | Key |
+|---|---|---|
+| Gemini | Free, with a limit on recipes per day. The only one that reads videos | [Google AI Studio](https://aistudio.google.com/apikey) |
+| Claude | Charged per recipe, usually under 1 cent | [Claude Console](https://platform.claude.com/settings/keys) |
+| ChatGPT | Charged per recipe, usually a few cents | [OpenAI Platform](https://platform.openai.com/api-keys) |
+
+A Claude or ChatGPT subscription isn't enough on its own: you need an API key, which is billed separately. Set a monthly spending limit there. Everyone in your home can use the key. **Test it** reads one recipe from each of your sources, so you can see which sites that AI can open. The app never switches to another AI by itself.
+
 **What's in my fridge?** Enter or tap what you want to use up, separated by commas. Meals that use the most of it come first.
 
 Every meal gets its own drawing, based on its category and ingredients. Find a meal by name or ingredient and tap it to edit:
