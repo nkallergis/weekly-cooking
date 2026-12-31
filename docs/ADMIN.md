@@ -140,7 +140,7 @@ Static files, with no build step.
 | `seed.js` | Starter meals, written to the database only the first time |
 | `sources.js`, `sources-en.js`, … | `PLACES`: the suggested sources for each language. A new home starts with none. The ready-made recipe links are read from these files, loaded only for the languages a home uses, not from the database, so new ones reach every home with the next version. One line per recipe, `Title\|path`, under its category; a leading `*` means quick (about 30 minutes or less) |
 | `theme.js` | Theme and colour, per device |
-| `themes/` | Backdrops of the themes. A new theme needs an entry in `SKINS` (`theme.js`), its colours in `style.css`, an SVG here and in `sw.js`, and its name in `lang-*.js` |
+| `themes/` | Backdrops of the themes. A new theme needs an entry in `SKINS` (`theme.js`), its colours in `style.css`, an SVG here and in `sw.js` (unless it is `plain`), and its name in `lang-*.js` |
 | `lang.js` | Language, per device. Each text's key is the Greek text itself: `t('Ψώνια')` |
 | `lang-en.js`, `lang-fr.js`, … | Translations of the menus |
 | `seed-en.js`, `seed-fr.js`, … | The starter meals and known ingredients in each language |

@@ -15,6 +15,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Commissioner,s
 main{max-width:600px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom) + var(--timers,0px))}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;touch-action:manipulation}
+::placeholder{color:var(--soft);opacity:1}
 :focus-visible{outline:3px solid var(--accent-ink);outline-offset:2px}
 h1{font-size:28px;line-height:1.15;margin:0}
 h1:focus{outline:none}
@@ -353,9 +354,17 @@ body{overflow-x:clip}
 /* Themes with a background. The background stays still behind the page, and sheets have the theme's plain colour. */
 :root[data-skin] body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--wall) center/cover}
 :root[data-skin] .day.none{background:color-mix(in srgb,var(--bg) 72%,transparent)}
-:root[data-skin=egg]{--wall:url(themes/egg.svg);
- --bg:#fff8ea;--card:#fffefa;--ink:#2e1712;--soft:#5f392c;--line:#f5e3c3;--field:#dcb98a;--warn:#8a1c0d;--shadow:0 1px 2px #6b2a0f12,0 6px 20px #6b2a0f14;
- --batch:#8cc795;--pasta:#ffb81c;--wok:#7cc4b4;--legumes:#ffa66b;--eggs:#ffe08a;--oven:#f2b59b;--comfort:#ff8b73;--sweet:#ffb3b0;--left:#c7d36c;--free:#f0dfc2;--deep:#2e1712}
+/* Plain themes in the icon's colours */
+:root:is([data-skin=egg],[data-skin=tomato],[data-skin=pepper]){--wall:none}
+:root[data-skin=egg]{
+ --bg:#fff8ea;--card:#fffefa;--ink:#2e1712;--soft:#6a463a;--line:#f3e6cf;--field:#dcc3a0;--warn:#a3260f;--shadow:0 1px 2px #6b2a0f0d,0 4px 14px #6b2a0f0d;--tint:#ffecc0;
+ --batch:#d3e5cf;--pasta:#ffe3a3;--wok:#cde4dc;--legumes:#fbd9bd;--eggs:#fff0c4;--oven:#f3dccb;--comfort:#fbcfc3;--sweet:#f9d9d8;--left:#e4e8be;--free:#f3e9d8;--deep:#2e1712}
+:root[data-skin=tomato]{
+ --bg:#a82a18;--card:#8b1f10;--ink:#fff8ea;--soft:#ffe6cb;--line:#a23a28;--field:#d98066;--warn:#ffe0d6;--shadow:none;--tint:#7a190c;
+ --batch:#dfe8cc;--pasta:#ffe3a3;--wok:#cde4dc;--legumes:#fbd9bd;--eggs:#fff0c4;--oven:#f3dccb;--comfort:#fbcfc3;--sweet:#f9d9d8;--left:#e4e8be;--free:#f3e9d8;--deep:#2e1712}
+:root[data-skin=pepper]{
+ --bg:#1c1411;--card:#2a1f1a;--ink:#fff4e2;--soft:#d0bba9;--line:#3d2e27;--field:#6b5145;--warn:#ffab96;--shadow:none;--tint:#46321a;
+ --batch:#a9c4a4;--pasta:#eac26a;--wok:#9cc3b7;--legumes:#e3ab82;--eggs:#ecd796;--oven:#cfae99;--comfort:#e59a88;--sweet:#dfaeae;--left:#c1c988;--free:#cdbba3;--deep:#24130e}
 :root[data-skin=paper]{--wall:url(themes/paper.svg);
  --bg:#0b0d14;--card:#1a1e2b;--ink:#f6ecd9;--soft:#dfd3bd;--line:#30364a;--field:#56607a;--warn:#ffc0b1;
  --batch:#58a6ae;--pasta:#eba636;--wok:#3a9fb8;--legumes:#ec7d50;--eggs:#dcc8a0;--oven:#86b9be;--comfort:#f26a50;--sweet:#eab89f;--left:#bcb56c;--free:#cdbb98;--deep:#14110d}

@@ -1,3 +1,3 @@
-{"name":"Weekly Cooking","short_name":"Weekly Cooking","lang":"el","start_url":"./","scope":"./","display":"standalone","background_color":"#fbf6f4","theme_color":"#fbf6f4",
+{"name":"Weekly Cooking","short_name":"Weekly Cooking","lang":"el","start_url":"./","scope":"./","display":"standalone","background_color":"#fff8ea","theme_color":"#fff8ea",
 "id":"./","share_target":{"action":"./","method":"GET","params":{"title":"title","text":"text","url":"url"}},
 "icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"icons/icon-maskable-192.png","sizes":"192x192","type":"image/png","purpose":"maskable"},{"src":"icons/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

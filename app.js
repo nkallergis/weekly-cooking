@@ -862,10 +862,10 @@ function settingsSheet() {
   const s = settings(), o = { ...Object.fromEntries(DAY_CATS.map(c => [c, t(CATS[c])])), mix: MIX(), left: t('Περίσσευμα'), none: t('Ελεύθερη μέρα') };
   const k = Look.get();
   const themes = { auto: t('Αυτόματο'), light: t('Φωτεινό'), dark: t('Σκούρο') }, langs = { auto: t('Αυτόματα'), ...LANGS };
-  openSheet(head(t('Ρυθμίσεις')) + sec('look', I.look, t('Εμφάνιση'), `${Look.SKINS[k.theme] ? t(Look.SKINS[k.theme].label) : `${themes[k.theme] || themes.auto}, ${t(Look.ACCENTS[k.accent]?.label || 'Μελί')}`}, ${langs[langChoice()]}`, `
+  openSheet(head(t('Ρυθμίσεις')) + sec('look', I.look, t('Εμφάνιση'), `${Look.SKINS[k.theme] ? t(Look.SKINS[k.theme].label) : `${themes[k.theme] || themes.auto}${k.accent ? `, ${t(Look.ACCENTS[k.accent]?.label || 'Μελί')}` : ''}`}, ${langs[langChoice()]}`, `
     <div class="seg" role="group" aria-label="${t('Θέμα')}">${Object.entries(themes).map(([v, l]) => `<button data-act="look" data-theme-v="${v}" aria-pressed="${k.theme === v}">${l}</button>`).join('')}</div>
     <div class="swatches" role="group" aria-label="${t('Χρώμα')}"${Look.SKINS[k.theme] ? ' hidden' : ''}>${Object.entries(Look.ACCENTS).map(([v, a]) => `<button data-act="look" data-accent-v="${v}" aria-pressed="${k.accent === v}" style="--s:${a.fill};--o:${a.on}"><i></i>${t(a.label)}</button>`).join('')}</div>
-    <p class="soft" style="margin:14px 0 6px">${t('Θέματα με φόντο')}</p><div class="skins" role="group" aria-label="${t('Θέματα με φόντο')}">${Object.entries(Look.SKINS).map(([v, a]) => `<button data-act="look" data-theme-v="${v}" aria-pressed="${k.theme === v}"><i style="--s:${a.fill};--k:${a.card};background-image:url(themes/${v}.svg)"></i>${t(a.label)}</button>`).join('')}</div>
+    <p class="soft" style="margin:14px 0 6px">${t('Έτοιμα θέματα')}</p><div class="skins" role="group" aria-label="${t('Έτοιμα θέματα')}">${Object.entries(Look.SKINS).map(([v, a]) => `<button data-act="look" data-theme-v="${v}" aria-pressed="${k.theme === v}"><i style="--s:${a.fill};--k:${a.card};background-image:${a.plain ? `radial-gradient(circle at 50% 36%,#ffb81c 17px,${a.bg} 18px)` : `url(themes/${v}.svg)`}"></i>${t(a.label)}</button>`).join('')}</div>
     <p class="soft" style="margin:14px 0 6px">${t('Γλώσσα')}</p><div class="seg langs" role="group" aria-label="${t('Γλώσσα')}">${Object.entries(langs).map(([v, l]) => `<button data-act="lang" data-v="${v}" aria-pressed="${langChoice() === v}">${l}</button>`).join('')}</div>
     <p class="soft" style="margin-top:8px">${t('Ισχύει μόνο σε αυτό το κινητό.')}</p>`) + sec('food', I.book, t('Γλώσσα συνταγών'), FOOD_LANGS[food()].name, `<p class="soft" style="margin-bottom:8px">${t('Σε αυτή γράφονται οι νέες συνταγές και η λίστα για ψώνια, για όλο το σπίτι. Ό,τι διαβάζει το AI μεταφράζεται, από όποιο site κι αν είναι.')}</p>
     <div class="rows"><label class="tpl">${t('Γλώσσα')}<select data-food>${Object.entries(FOOD_LANGS).map(([v, l]) => `<option value="${v}"${food() === v ? ' selected' : ''}>${l.name}</option>`).join('')}</select></label></div>
@@ -1112,7 +1112,7 @@ const acts = {
   por({ d }, b) { const n = Math.min(12, Math.max(1, settings().portions + +d)); store.set('settings', 'main', { portions: n }); $('b', b.parentElement).textContent = n; },
   busy({ i }, b) { const on = b.getAttribute('aria-pressed') !== 'true'; store.set('settings', 'main', { busy: { [i]: on } }); b.setAttribute('aria-pressed', on); },
   look({ themeV, accentV }) {
-    Look.set(themeV ? { theme: themeV } : { accent: accentV });
+    Look.set(themeV === 'auto' ? { theme: 'auto', accent: '' } : themeV ? { theme: themeV } : { accent: accentV });
     const k = Look.get(); $('.swatches', sheet).hidden = !!Look.SKINS[k.theme];
     for (const b of sheet.querySelectorAll('[data-act=look]')) b.setAttribute('aria-pressed', String(b.dataset.themeV ? b.dataset.themeV === k.theme : b.dataset.accentV === k.accent));
   },
