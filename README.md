@@ -1,3 +1,5 @@
+<img src="icons/icon-192.png" alt="" width="96" height="96">
+
 # Weekly Cooking
 
 Decide what to eat this week and what to buy for it. The plan and the shopping list are shared: when one of you changes something, everyone in the home sees it right away.
@@ -77,15 +79,15 @@ With **Discover** and **Paste many links**, recipes are read one by one while th
 
 ### Choosing an AI
 
-In Settings → **Reading recipes with AI**, choose one for your whole home and paste its key:
+In Settings → **Reading recipes with AI**, choose one and paste its key. The key stays only on your phone, so each person in the home adds their own:
 
 | AI | Cost | Key |
 |---|---|---|
-| Gemini | Free, with a limit on recipes per day. The only one that reads videos | [Google AI Studio](https://aistudio.google.com/apikey) |
+| Gemini | Limited recipes per day without billing. The only one that reads videos | [Google AI Studio](https://aistudio.google.com/apikey) |
 | Claude | Charged per recipe, usually under 1 cent | [Claude Console](https://platform.claude.com/settings/keys) |
 | ChatGPT | Charged per recipe, usually a few cents | [OpenAI Platform](https://platform.openai.com/api-keys) |
 
-A Claude or ChatGPT subscription isn't enough on its own: you need an API key, which is billed separately. Set a monthly spending limit there. Everyone in your home can use the key. When a recipe can't be read, tap **✕** in the queue to choose whether to keep it in Meals or delete it there too. If three recipes from the same site can't be read, and none has worked, the app stops trying that site and marks it in your sources. Tap **Retry** on one of them to test the site again. **Test it** reads one recipe from each of your sources, so you can see which sites that AI can open. The app never switches to another AI by itself.
+A Claude or ChatGPT subscription isn't enough on its own: you need an API key, which is billed separately. Set a monthly spending limit there. What the AI reads is saved for the whole home, so one key is enough to get started. Signing out removes the key from your phone, and so does clearing the browser's data. When a recipe can't be read, tap **✕** in the queue to choose whether to keep it in Meals or delete it there too. If three recipes from the same site can't be read, and none has worked, the app stops trying that site and marks it in your sources. Tap **Retry** on one of them to test the site again. **Test it** reads one recipe from each of your sources, so you can see which sites that AI can open. The app never switches to another AI by itself.
 
 **What's in my fridge?** Enter or tap what you want to use up, separated by commas. Meals that use the most of it come first.
 
@@ -115,11 +117,11 @@ In Settings → **Your home**, enter the Gmail address of anyone who should see 
 
 Tap the icon at the top right, then a section to open it.
 
-- **Only on your phone:** theme, colour and language. Besides Light and Dark there are six themes with their own colours and backdrop: Paper circles, Neon, Sunset, Aegean, Olive grove and Retro. **Auto** follows the phone's language.
+- **Only on your phone:** theme, colour, language and AI key. Besides Light and Dark there are six themes with their own colours and backdrop: Paper circles, Neon, Sunset, Aegean, Olive grove and Retro. **Auto** follows the phone's language.
 - **Recipe language, for the whole home:** new recipes and the shopping list are written in it. The AI translates what it reads, from any site. If you change it, the starter meals you haven't edited are translated too. Your own recipes stay as they are.
 - **For the whole home:** servings, the kind of meal for each day, days with little time (they get quick meals), what you don't eat, recipe sources, calendar and backup.
 
-**Download a backup** saves your data to a file. **Restore from a file** replaces everything you have, on every phone in the home.
+**Download a backup** saves your data to a file. **Restore from a file** replaces everything you have, on every phone in the home. AI keys aren't in the file, and restoring doesn't change them.
 
 The version is at the bottom. When there is a new Android app, a message appears on the Week screen: tap it to download.
 

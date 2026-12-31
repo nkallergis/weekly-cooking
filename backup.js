@@ -3,15 +3,15 @@ import { CATS, AISLES, UNITS, SEED } from './seed.js';
 import { safeUrl } from './logic.js';
 import { FOOD_LANGS } from './foods.js';
 import { cleanAvoid } from './avoid.js';
+import { SHARED } from './ai.js';
 import { t } from './lang.js';
 const APP = 'weekly-cooking';
 export const COLS = ['meals', 'weeks', 'extras', 'settings', 'sources'];
 
-// Τα κλειδιά AI δεν βγαίνουν ποτέ από τη βάση: το αρχείο μπορεί να καταλήξει οπουδήποτε.
-export const SECRET = ['aiKey', 'aiKeys', 'ai'];
+// Κλειδιά AI που ξέμειναν στη βάση από παλιά έκδοση δεν μπαίνουν στο αρχείο: μπορεί να καταλήξει οπουδήποτε.
 export function makeBackup(state, now = new Date()) {
   const data = structuredClone(Object.fromEntries(COLS.map(c => [c, state[c]])));
-  for (const k of SECRET) delete data.settings.main?.[k];
+  for (const k of SHARED) delete data.settings.main?.[k];
   return JSON.stringify({ app: APP, version: 1, at: now.toISOString(), data }, null, 1);
 }
 

@@ -38,6 +38,7 @@ async function localStore({ onChange, onAuth }) {
   onAuth('local');
   return {
     set(col, id, d) { state[col][id] = merge(state[col][id], d); save(); },
+    unset(col, id, keys) { for (const k of keys) delete state[col][id][k]; save(); },
     del(col, id) { delete state[col][id]; save(); },
     // Πρώτα στον δίσκο: αν δεν χωράει, δεν αλλάζει τίποτα.
     async replace(data) { localStorage.setItem(KEY, JSON.stringify(data)); for (const c of COLS) state[c] = data[c]; onChange(); },
@@ -95,7 +96,7 @@ async function cloudStore({ onChange, onAuth, onError, onHouse }) {
   F.onAuthStateChanged(auth, async user => {
     const mine = ++turn;
     clear();
-    Object.assign(house, { email: '', home: '', admin: false, invites: false, members: {}, guests: {} });
+    Object.assign(house, { email: user?.email.toLowerCase() || '', home: '', admin: false, invites: false, members: {}, guests: {} });
     if (!user) return onAuth('out');
     onAuth('wait', user.email);
     // Με γνωστό σπίτι ξεκινάμε αμέσως, και ο έλεγχος γίνεται παράλληλα.
@@ -125,6 +126,7 @@ async function cloudStore({ onChange, onAuth, onError, onHouse }) {
   return {
     // Δεν περιμένουμε τον server: η αλλαγή φαίνεται αμέσως και στέλνεται μόλις υπάρξει δίκτυο.
     set(c, id, d) { F.setDoc(F.doc(col(c), id), d, { merge: true }).catch(onError); },
+    unset(c, id, keys) { F.setDoc(F.doc(col(c), id), Object.fromEntries(keys.map(k => [k, F.deleteField()])), { merge: true }).catch(onError); },
     del(c, id) { F.deleteDoc(F.doc(col(c), id)).catch(onError); },
     // Επαναφορά αντιγράφου: πρώτα γράφονται όλα και μετά σβήνονται όσα δεν υπάρχουν σε αυτό.
     async replace(data) {

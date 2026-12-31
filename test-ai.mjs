@@ -40,7 +40,14 @@ assert.equal(R.cleanRecipe({ ...good, steps: ['  Βράσε\n το ', '', 5, nul
 assert.equal(R.cleanRecipe({ ...good, cat: 'batch' }, { ...sh, cat: 'sweet' }).ingredients[0].qty, R.cleanRecipe({ ...good, cat: 'sweet' }, sh).ingredients[0].qty); assert.equal(R.cleanRecipe({ ...good, cat: 'constructor' }, sh).cat, 'batch');
 // κάθε κλειδί πάει μόνο στην εταιρεία του
 const X = 'x'.repeat(30); assert.deepEqual(['AIza' + X, 'sk-ant-api03-' + X, 'sk-proj-' + X, 'sk-ant-admin01-' + X, 'sk-ant-oat01-' + X, 'sk-admin-' + X, 'x', 'sk-ant-api03-' + X + ' y'].map(R.ownerOf), ['gemini', 'claude', 'openai', '', '', '', '', '']);
-assert.deepEqual([R.chosen({}), R.chosen({ aiKey: 'g', ai: 'claude' }), R.chosen({ aiKey: 'g', ai: 'claude', aiKeys: { claude: 'c' } }), R.chosen({ aiKey: 'g', ai: 'constructor' })], [{ ai: 'gemini', key: '', food: 'el' }, { ai: 'claude', key: '', food: 'el' }, { ai: 'claude', key: 'c', food: 'el' }, { ai: 'gemini', key: 'g', food: 'el' }]);
+{ // Κλειδιά στο κινητό: ανά λογαριασμό, και μεταφορά από τις παλιές κοινές ρυθμίσεις
+  const box = {}; globalThis.localStorage = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; }, removeItem: k => { delete box[k]; } };
+  const use = (m, s) => R.chosen(m, s), none = { ai: 'gemini', key: '', food: 'el' };
+  assert.deepEqual([use({}, {}), use(R.mine('a'), {}), use({ ai: 'constructor' }, {}), use({ ai: 'claude', keys: { gemini: 'g' } }, {}), use({ ai: 'claude', keys: { claude: 'c' } }, { food: 'de', ai: 'openai', aiKey: 'x' })], [none, none, none, { ...none, ai: 'claude' }, { ai: 'claude', key: 'c', food: 'de' }]);
+  R.adopt('a', { aiKey: 'g', aiKeys: { claude: 'c', openai: '', evil: 'e' }, ai: 'claude' }); assert.deepEqual(R.mine('a'), { who: 'a', ai: 'claude', keys: { gemini: 'g', claude: 'c' } });
+  R.saveMine('a', { ai: 'gemini', keys: { gemini: 'mine' } }); R.adopt('a', { aiKey: 'g2', aiKeys: { openai: 'o' }, ai: 'openai' }); assert.deepEqual(R.mine('a'), { who: 'a', ai: 'gemini', keys: { gemini: 'mine', claude: 'c', openai: 'o' } }); // τα δικά μου δεν αλλάζουν
+  assert.deepEqual(R.mine('b').keys, {}); R.saveMine('b', { keys: { claude: 'b' } }); assert(!box['cooking-ai'].includes('mine')); box['cooking-ai'] = '{'; assert.deepEqual(R.mine('b').keys, {}); R.saveMine('b', { ai: 'claude' }); R.forget(); assert.deepEqual(box, {});
+}
 const go = async (ai, share, answers) => { const log = []; let k = 0, r, code; try { r = await R.readRecipe({ ai, key: 'K' }, share, async (u, o) => { log.push({ u, h: o.headers, b: JSON.parse(o.body) }); const [st, j] = answers[Math.min(k++, answers.length - 1)]; return { ok: st < 300, status: st, json: async () => j }; }, async () => {}); } catch (e) { code = e.code; } return { name: r?.name, code, log }; };
 const J = JSON.stringify(good), fetched = { type: 'web_fetch_tool_result', content: { type: 'web_fetch_result', url: sh.url } }, txt = { type: 'text', text: J };
 let g = await go('claude', sh, [[200, { stop_reason: 'pause_turn', content: [fetched] }], [200, { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Διαβάζω. ' }, txt] }]]);

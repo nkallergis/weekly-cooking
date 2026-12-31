@@ -6,7 +6,7 @@ For whoever sets up or changes the app. To learn how to use it, see the [README]
 
 - **Invite or remove someone:** in the app, Settings → **Your home** or **Other homes**. See [Homes and invitations](#homes-and-invitations).
 - **New Android phone:** authorize it once in the Android Developer Console. See [Authorizing Android phones](#authorizing-android-phones).
-- **AI key:** each home enters its own in the app's Settings (Gemini, Claude or ChatGPT). It is stored in that home's database, where every member of the home can read it. Never write it in the code.
+- **AI key:** each person enters their own in the app's Settings (Gemini, Claude or ChatGPT). It is stored only on that phone, never in the database. Never write it in the code.
 - **Publish changes:** whatever is pushed to `main` goes online within minutes, in the Android app too. You only need a new APK when the `android/` folder changes.
 - **New release:** change `VERSION` in `version.js`. See [Releases](#releases).
 - **Backup:** Settings → **Download a backup**. It isn't automatic, so take one before big changes. See [Backups](#backups).
@@ -88,7 +88,7 @@ During 2027 Google is extending its checks on apps installed from outside the Pl
 
 ## Homes and invitations
 
-Each home has its own plan, shopping list, meals, sources, AI key and calendar. No home can see another's data.
+Each home has its own plan, shopping list, meals, sources and calendar. No home can see another's data.
 
 | Who | What they can do |
 |---|---|
@@ -101,7 +101,7 @@ Each home has its own plan, shopping list, meals, sources, AI key and calendar. 
 - Removing someone ends their access but doesn't delete the home's data. Inviting them again under **Other homes** opens a new, empty home. The old one stays in Firestore, under `homes`.
 - To change the admins, change the emails in the Firestore rules → Publish.
 - All homes share Firebase's free quota.
-- Whoever owns the Firebase project can read every home's data in the console, including AI keys.
+- Whoever owns the Firebase project can read every home's data in the console. AI keys aren't there: they stay on each phone.
 
 ## Backups
 
@@ -110,7 +110,7 @@ The JSON file contains all five collections, **without the AI keys**. Keep it pr
 Restoring first shows how many items you have now and how many you will have. It then:
 
 - Replaces all five collections for everyone in the home, and deletes whatever isn't in the file. Nothing is merged.
-- Keeps the AI key already in the database. A new database needs the key again.
+- Doesn't touch the AI key on each phone.
 - Doesn't touch the access rules, Google Calendar events or each device's theme.
 - Can be undone only while the message is showing, about 8 seconds.
 
@@ -127,6 +127,7 @@ Static files, with no build step.
 | `logic.js` | Weeks, suggestions, leftovers, shopping list |
 | `alternatives.js` | Similar recipes, reading ingredients from text |
 | `ai.js` | Reading a recipe with Gemini, Claude or ChatGPT from a link, text, YouTube video or picture |
+| `icons/` | Web and home screen icons. The Android ones are in `android/app/src/main/res`. If the drawing changes, change both and increase `APK` |
 | `backup.js` | Creating, checking and cleaning the backup file |
 | `upgrade.js` | Adds links, ingredients and steps to the starter meals in existing homes when `SEED` increases |
 | `version.js` | App version (`VERSION`) and Android version code (`APK`) |
@@ -154,6 +155,10 @@ Code comments are in Greek.
 
 **New language:** copy `lang-en.js`, `seed-en.js`, `steps-en.js` and `sources-en.js` (to `lang-nl.js` and so on, for example) and translate the values. Add the language to `ALL` in `lang.js`, to `TR` in `seed.js`, to `FOOD_LANGS`, `WORDS` and `KIND` in `foods.js`, to `PLACES` in `sources.js`, to `one` in `logic.js` and to `FILES` in `sw.js`. Check it with `node test-lang.mjs nl`, and add it to `tests/foodlang.cjs`. For the Android share screen, also create a `values-nl/` folder; that needs a new APK. Categories, aisles and units are stored as Greek keys in every language. Calendar titles are written in the home's recipe language.
 
+### On each phone only
+
+In the browser's storage (`localStorage`): `cooking-ai` (AI choice and keys, for the account that entered them; removed on sign-out), `cooking-queue` (recipes waiting to be read), theme and language.
+
 ### Data
 
 Everything is in Firestore, under `homes/<home>/`. The original home is `homes/home/`.
@@ -164,7 +169,7 @@ Everything is in Firestore, under `homes/<home>/`. The original home is `homes/h
 | `weeks` | One document per week. Its id is the Saturday's date |
 | `extras` | Items added to the shopping list by hand |
 | `sources` | Recipe sources |
-| `settings` | Shared settings, AI key, calendar |
+| `settings` | Shared settings, calendar |
 
 Fields whose names don't explain them:
 
@@ -177,7 +182,7 @@ Fields whose names don't explain them:
 | `weeks.days.*.portions` | Servings for that day only (0 = Saturday). Empty = the shared setting. They stay with the day when its meal changes or moves |
 | `weeks.checked` | Key `ingredient\|unit`, value the quantity bought or `false`. If more is needed later, the ingredient returns to the list |
 | `weeks.need` | Ingredients that ran out, added to that week's list only |
-| `settings.ai`, `settings.aiKey`, `settings.aiKeys` | The AI in use, the Gemini key, and the `claude` / `openai` keys. They are apart so that an older app version can't send them to Google |
+| `settings.ai`, `settings.aiKey`, `settings.aiKeys` | Only up to 1.4, when AI keys were shared. Each phone that opens a newer version copies the keys it doesn't have (`adopt` in `ai.js`) and then deletes these fields |
 | `meals.tried` | The link that was read and had no steps, so it isn't read (and charged) again |
 | `meals.keep` | "Keep as it is": don't list this incomplete meal for cleanup |
 | `settings.staples` | Per ingredient: its name if you always have it, `false` if not. If missing, anything in the "Ντουλάπι" (pantry) section counts as at home |

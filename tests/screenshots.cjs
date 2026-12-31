@@ -3,6 +3,8 @@ const { open } = require('./page.cjs'), path = require('path');
 const act = (p, a, more = '') => p.click(`[data-act=${a}]${more}`), tab = (p, t) => p.click(`[data-tab=${t}]`);
 const PLAN = ['lemonato', 'mprizoles', null, 'fakes', 'cacio', 'kagianas', 'tiganito'];
 const setup = async p => {
+  // Αγγλικό σπίτι: και τα φαγητά στα αγγλικά
+  await p.evaluate(async () => { const { starters, stepsIn } = await import('./seed.js'), { PLACES } = await import('./sources.js'), s = JSON.parse(localStorage.getItem('cooking-v1')); s.settings.main.food = 'en'; s.sources = Object.fromEntries(PLACES.en.slice(0, 3).map(({ id, name, domain }, i) => [id, { id, name, domain, on: true, at: i + 1, recipes: [] }])); s.meals = Object.fromEntries(starters('en', await stepsIn('en')).map(m => [m.id, m])); localStorage.setItem('cooking-v1', JSON.stringify(s)); }); await p.reload();
   await p.locator('.day').first().waitFor();
   for (const [i, id] of PLAN.entries()) if (id) {
     await p.locator('[data-act=day]').nth(i).click();
@@ -21,7 +23,7 @@ require('fs').mkdirSync(path.join(__dirname, '../docs/screenshots'), { recursive
     await setup(p); await p.evaluate(() => scrollTo(0, 0)); await save(p, 'week');
     await p.locator('[data-act=day]').nth(3).click(); await save(p, 'day'); await act(p, 'alt'); await p.waitForTimeout(300); await save(p, 'similar'); await act(p, 'close');
     await tab(p, 'list'); for (const i of [0, 1, 4]) await p.locator('[data-act=check]').nth(i).click(); await save(p, 'shopping');
-    await tab(p, 'meals'); await act(p, 'meal', '[data-id=fakes]'); await p.fill('[name=steps]', 'Σοτάρισε το κρεμμύδι και το σκόρδο.\nΠρόσθεσε τις φακές, το καρότο και νερό.\nΣιγόβρασε μέχρι να μαλακώσουν.\nΣέρβιρε με ξίδι.'); await act(p, 'savecook'); await p.waitForTimeout(200);
+    await tab(p, 'meals'); await act(p, 'meal', '[data-id=fakes]'); await act(p, 'savecook'); await p.waitForTimeout(200);
     for (const i of [0, 1]) await p.locator('#sheet [data-act=tick]').nth(i).click(); await p.evaluate(() => { document.querySelector('#sheet').scrollTop = 0; }); await save(p, 'cooking');
   }, opts), open('screenshots dark', async ({ p }) => { await setup(p); await tab(p, 'meals'); await save(p, 'meals-dark'); }, { ...opts, colorScheme: 'dark' })]);
 })();

@@ -329,7 +329,7 @@ function takeShare() {
   cleanUrl();
   if (s && (s.url || s.text || s.images.length)) { shared = s; render(); }
 }
-const ai = () => R.chosen(settings()), aiName = () => R.AIS[ai().ai].name;
+const myAi = () => R.mine(house.email), ai = () => R.chosen(myAi(), settings()), aiName = () => R.AIS[ai().ai].name;
 // Γιατί δεν διάβασε. Το ChatGPT κρύβει τα λάθη του από τον browser, οπότε το λάθος κλειδί μοιάζει με διακοπή.
 const aiWhy = (e, who = ai().ai) => { const name = R.AIS[who].name; return ({
   key: t('Το κλειδί AI δεν έγινε δεκτό. Έλεγξέ το στις Ρυθμίσεις.'), credit: t('Τελείωσε το υπόλοιπο ή το όριο εξόδων σου στο {name}.', { name }),
@@ -571,7 +571,7 @@ const RIGHTS = 'cooking-rights', knows = () => { try { return agreed || !!localS
 const rightsLine = () => `<button class="plain rights" data-act="rights">${t('Οι συνταγές ανήκουν στους δημιουργούς τους. Τι να προσέχετε')}</button>`;
 const rightsSheet = () => openSheet(head(t('Πριν ξεκινήσεις'), t('Οι συνταγές είναι δουλειά άλλων')) + `<div class="notice"><ul>
     <li>${t('Οι συνταγές, τα κείμενα και οι φωτογραφίες ανήκουν στους δημιουργούς και στα sites τους και μπορεί να προστατεύονται από πνευματικά δικαιώματα. Το Weekly Cooking δεν συνδέεται με αυτά τα sites.')}</li>
-    <li>${t('Το «Ανακάλυψε» δείχνει μόνο τίτλο και link. Αν κρατήσεις μια συνταγή και έχετε κλειδί AI, το AI διαβάζει τη σελίδα και αποθηκεύει υλικά και βήματα στο σπίτι σας.')}</li>
+    <li>${t('Το «Ανακάλυψε» δείχνει μόνο τίτλο και link. Αν κρατήσεις μια συνταγή και έχεις βάλει κλειδί AI, το AI διαβάζει τη σελίδα και αποθηκεύει υλικά και βήματα στο σπίτι σας.')}</li>
     <li>${t('Κράτησέ τα για προσωπική χρήση. Μην τα αναδημοσιεύεις και μην τα πουλάς.')}</li>
     <li>${t('Κάθε site έχει τους δικούς του όρους και κάποια δεν επιτρέπουν ανάγνωση από AI. Εσύ έχεις την ευθύνη να τους τηρείς.')}</li></ul></div>
     <button class="primary" data-act="rightsok">${t('Το κατάλαβα')}</button>`, 'rights');
@@ -757,7 +757,7 @@ function queueList() {
 const queueSheet = () => { asking = ''; openSheet(head(t('Συνταγές σε αναμονή'), t('Διαβάζονται όσο η εφαρμογή είναι ανοιχτή σε αυτό το κινητό.')) + `<div id="qlist">${queueList()}</div>`, 'queue'); };
 const ready = () => store && ['in', 'local'].includes(auth) && state.settings.main && ai().key && navigator.onLine;
 function pause(ms, why) { stuck = why; clearTimeout(rest); rest = setTimeout(() => { rest = 0; work(); }, ms); drawQueue(); }
-function useAi(id) { if (settings().ai !== id) store.set('settings', 'main', { ai: id }); stuck = ''; clearTimeout(rest); rest = rests = 0; setTimeout(work); }
+function useAi(id) { R.saveMine(house.email, { ai: id }); stuck = ''; clearTimeout(rest); rest = rests = 0; setTimeout(work); }
 // Μία κάθε φορά, και σε μία μόνο ανοιχτή καρτέλα.
 async function work() {
   if (working || rest || !ready() || stuck === 'key' || stuck === 'credit' || !waiting().some(live)) return;
@@ -845,8 +845,8 @@ const sec = (k, icon, title, now, body) => `<details class="set" data-k="${k}"${
 // Ποιο AI δείχνουν οι Ρυθμίσεις, και τι βγήκε στη δοκιμή του.
 let aiTab = '', aiTry = null;
 function aiHtml() {
-  const who = aiTab || ai().ai, x = R.AIS[who], has = R.keyFor(settings(), who), on = ai().ai === who && has, link = `<a href="${x.keys}" target="_blank" rel="noopener noreferrer">${x.site}</a>`;
-  return `<p class="soft" style="margin-bottom:8px">${t('Διαβάζει υλικά και βήματα από link, κείμενο ή φωτογραφία. Διάλεξε AI για όλο το σπίτι.')}</p>
+  const who = aiTab || ai().ai, x = R.AIS[who], has = R.keyFor(myAi(), who), on = ai().ai === who && has, link = `<a href="${x.keys}" target="_blank" rel="noopener noreferrer">${x.site}</a>`;
+  return `<p class="soft" style="margin-bottom:8px">${t('Διαβάζει υλικά και βήματα από link, κείμενο ή φωτογραφία. Το κλειδί μένει μόνο σε αυτό το κινητό: ο καθένας βάζει το δικό του.')}</p>
     <div class="seg" role="group" aria-label="${t('Ποιο AI')}">${Object.entries(R.AIS).map(([k, a]) => `<button data-act="aipick" data-id="${k}" aria-pressed="${k === who}">${a.name}</button>`).join('')}</div>
     <p class="soft" style="margin:10px 0 8px">${{
       gemini: t('Δωρεάν, αλλά διαβάζει περιορισμένες συνταγές τη μέρα. Πάρε κλειδί από το {link}.', { link }),
@@ -994,8 +994,8 @@ const acts = {
   },
   gaps: gapSheet, fillgaps() { const n = enqueue(gaps().read.map(m => ({ url: m.url, id: m.id, name: m.name, cat: m.cat }))); queueSheet(); toast(tn(n, 'Μπήκε στη σειρά 1 συνταγή.', 'Μπήκαν στη σειρά {n} συνταγές.')); },
   qagain() { if (stuck !== 'key') stuck = ''; clearTimeout(rest); rest = rests = 0; const h = house.home; saveQueue(loadQueue().map(x => x.bad && x.home === h && !shut(x.url) ? { ...x, tries: 0, bad: false } : x)); work(); },
-  aipick({ id }) { aiTab = id; if (R.keyFor(settings(), id)) useAi(id); refreshSettings(); },
-  aidrop({ id }) { store.set('settings', 'main', id === 'gemini' ? { aiKey: '' } : { aiKeys: { [id]: '' } }); aiTry = null; refreshSettings(); toast(t('Το κλειδί αφαιρέθηκε.')); },
+  aipick({ id }) { aiTab = id; if (R.keyFor(myAi(), id)) useAi(id); refreshSettings(); },
+  aidrop({ id }) { R.saveMine(house.email, { keys: { [id]: '' } }); aiTry = null; render(); refreshSettings(); toast(t('Το κλειδί αφαιρέθηκε.')); },
   // Μία συνταγή από κάθε πηγή, κατά προτίμηση από όσες περιμένουν: δείχνει ποια sites αφήνουν αυτό το AI.
   async aitest() {
     if (aiTry?.busy) return;
@@ -1092,7 +1092,6 @@ const acts = {
   },
   async restore() {
     const next = restoring, old = structuredClone(Object.fromEntries(B.COLS.map(c => [c, state[c]]))); restoring = null; if (!next) return;
-    for (const k of B.SECRET) if (old.settings.main?.[k]) next.settings.main[k] = old.settings.main[k];
     try { await store.replace(next); } catch (e) { return toast(t('Η επαναφορά απέτυχε και δεν άλλαξε τίποτα ({why}).', { why: e.name || e.message }), 7000); }
     sheet.close(); toast(t('Τα δεδομένα επανήλθαν'), 0, () => store.replace(old));
   },
@@ -1146,7 +1145,7 @@ const acts = {
     refreshSettings(); toast(t('Αφαιρέθηκε: {name}', { name: id }), 0, () => store.invite(id, old.home).then(refreshSettings).catch(() => toast(t('Δεν έγινε. Ξαναπροσπάθησε με σύνδεση.'))));
   },
   async other() { await store.logout(); },
-  async logout() { sheet.close(); await store.logout(); },
+  async logout() { sheet.close(); R.forget(); await store.logout(); },
 };
 document.addEventListener('click', e => {
   if (e.target === sheet) return sheet.close();
@@ -1231,7 +1230,7 @@ const files = {
     restoring = r.data; const n = (x, c) => Object.keys(x[c]).length;
     openSheet(head(t('Επαναφορά'), isNaN(r.at) ? '' : t('Αντίγραφο από {date}', { date: r.at.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) }))
       + `<div class="rows">${[['meals', t('Φαγητά')], ['weeks', t('Εβδομάδες')], ['extras', t('Επιπλέον είδη')], ['sources', t('Πηγές')]].map(([c, l]) => `<div class="step"><span>${l}</span><span class="soft">${t('έχετε {now}, θα γίνουν {then}', { now: n(state, c), then: n(r.data, c) })}</span></div>`).join('')}</div>
-      <p style="margin:14px 0">${synced ? t('Ό,τι έχετε τώρα θα αντικατασταθεί, σε όλα τα κινητά του σπιτιού. Το κλειδί AI μένει όπως είναι.') : t('Ό,τι έχετε τώρα θα αντικατασταθεί. Το κλειδί AI μένει όπως είναι.')}</p>${r.lost ? `<p class="danger" style="margin-bottom:14px">${tn(r.lost, '1 στοιχείο του αρχείου δεν διαβάζεται και θα λείπει.', '{n} στοιχεία του αρχείου δεν διαβάζονται και θα λείπουν.')}</p>` : ''}
+      <p style="margin:14px 0">${synced ? t('Ό,τι έχετε τώρα θα αντικατασταθεί, σε όλα τα κινητά του σπιτιού. Το κλειδί AI σε κάθε κινητό μένει όπως είναι.') : t('Ό,τι έχετε τώρα θα αντικατασταθεί. Το κλειδί AI σε κάθε κινητό μένει όπως είναι.')}</p>${r.lost ? `<p class="danger" style="margin-bottom:14px">${tn(r.lost, '1 στοιχείο του αρχείου δεν διαβάζεται και θα λείπει.', '{n} στοιχεία του αρχείου δεν διαβάζονται και θα λείπουν.')}</p>` : ''}
       <button class="primary" data-act="restore">${t('Αντικατάστησέ τα')}</button><button class="plain" data-act="close">${t('Άκυρο')}</button>`);
   },
 };
@@ -1294,8 +1293,8 @@ const forms = {
     const v = f.elements.key.value.trim(), who = R.ownerOf(v); if (!v) return toast(t('Επικόλλησε το κλειδί'));
     if (!who) return toast(/^sk-/.test(v) ? t('Αυτό δεν είναι κλειδί API. Φτιάξε ένα απλό κλειδί API και επικόλλησέ το.') : t('Αυτό δεν μοιάζει με κλειδί. Αντίγραψέ το ολόκληρο.'), 6000);
     // Το κλειδί δείχνει μόνο του σε ποιο AI ανήκει, ακόμα κι αν ήταν ανοιχτό άλλο.
-    store.set('settings', 'main', who === 'gemini' ? { aiKey: v } : { aiKeys: { [who]: v } }); aiTab = who; aiTry = null; useAi(who);
-    f.reset(); document.activeElement?.blur(); refreshSettings(); toast(t('Το κλειδί αποθηκεύτηκε. Διαβάζω με {name}.', { name: R.AIS[who].name }));
+    R.saveMine(house.email, { keys: { [who]: v } }); aiTab = who; aiTry = null; useAi(who);
+    f.reset(); document.activeElement?.blur(); render(); refreshSettings(); toast(t('Το κλειδί αποθηκεύτηκε. Διαβάζω με {name}.', { name: R.AIS[who].name }));
   },
   calprefix(f) {
     const v = C.cleanPrefix(f.elements.prefix.value); store.set('settings', 'main', { calPrefix: v });
@@ -1333,8 +1332,14 @@ applyLang();
 // Άλλαξε η γλώσσα του κινητού όσο η εφαρμογή ήταν ανοιχτή.
 addEventListener('languagechange', () => { applyLang(); $('.login')?.remove(); render(); if ($('[data-act=lang]', sheet)) settingsSheet(); });
 
+// Κλειδιά AI από παλιά έκδοση: τα κρατά το κινητό και φεύγουν από τη βάση. Αν δεν αποθηκευτούν εδώ, δεν τα σβήνουμε.
+function change() {
+  const s = state.settings.main;
+  if (store && s && ['in', 'local'].includes(auth) && R.SHARED.some(k => k in s)) try { R.adopt(house.email, s); store.unset('settings', 'main', R.SHARED); } catch (e) { console.error(e); }
+  render();
+}
 openStore({
-  onChange: render,
+  onChange: change,
   onAuth(a, mail) { if (a !== 'in') { hideToast(); if (sheet.open) sheet.close(); } auth = a; calToken = null; email = mail || ''; syncError = ''; view.innerHTML = ''; render(); },
   onHouse() { if (sheet.dataset.view === 'settings' && !sheet.contains(document.activeElement?.closest('input,select'))) refreshSettings(); },
   onError(e) {
@@ -1343,6 +1348,6 @@ openStore({
     syncError = String(e.code || e.message);
     render();
   },
-}).then(s => { store = s; render(); }).catch(e => { view.innerHTML = `<p class="empty">${t('Η εφαρμογή δεν ξεκίνησε: {why}', { why: esc(e.message) })}</p>`; });
+}).then(s => { store = s; change(); }).catch(e => { view.innerHTML = `<p class="empty">${t('Η εφαρμογή δεν ξεκίνησε: {why}', { why: esc(e.message) })}</p>`; });
 takeCook(); takeShare(); addEventListener('hashchange', takeShare);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

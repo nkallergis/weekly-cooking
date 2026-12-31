@@ -62,9 +62,12 @@ const URL0=`http://localhost:${process.env.PORT||8123}/`, S=__dirname+'/shots/';
  for(let i=0;i<40&&(await get('settings/main')).seed.integerValue!=='4';i++)await A.waitForTimeout(100);
  const k=await get('meals/kokkinisto');assert.match(k.url.stringValue,/^https:/);assert.equal(k.note.stringValue,'δικό μας');assert.equal((await get('meals/cacio')),undefined);console.log('upgrade ok');
  // επαναφορά αντιγράφου: ό,τι μπήκε μετά φεύγει και από τα δύο κινητά, το κλειδί AI μένει
- await adm('settings/main',{aiKey:{stringValue:'SECRET'}});await B.waitForTimeout(400);await B.click('[data-act=settings]'); await all(B);const [dl]=await Promise.all([B.waitForEvent('download'),B.click('[data-act=backup]')]);const bk=fs.readFileSync(await dl.path(),'utf8');assert(!bk.includes('SECRET'));await B.click('[data-act=close]');
+ // κλειδί από παλιά έκδοση: κάθε κινητό που το βλέπει το κρατά, και φεύγει από τη βάση
+ const mine=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('cooking-ai')||'{}').keys?.gemini);await adm('settings/main',{aiKey:{stringValue:'SECRET'},ai:{stringValue:'gemini'}});await B.waitForFunction(()=>localStorage.getItem('cooking-ai')?.includes('SECRET'));
+ for(let i=0;i<40&&(await get('settings/main')).aiKey;i++)await A.waitForTimeout(100);{const m=await get('settings/main');assert(!m.aiKey&&!m.ai&&m.portions);}assert([await mine(A),await mine(B)].includes('SECRET'));console.log('keys leave the database');
+ await B.click('[data-act=settings]'); await all(B);const [dl]=await Promise.all([B.waitForEvent('download'),B.click('[data-act=backup]')]);const bk=fs.readFileSync(await dl.path(),'utf8');assert(!bk.includes('SECRET'));await B.click('[data-act=close]');
  await A.click('[data-tab=list]');await A.fill('#extra','μετά το αντίγραφο');await A.click('.add button');await B.click('[data-tab=list]');await B.getByText('μετά το αντίγραφο').waitFor();
- await B.setInputFiles('[data-file=restore]',{name:'b.json',mimeType:'application/json',buffer:Buffer.from(bk)});await B.click('[data-act=restore]');await A.waitForFunction(()=>!document.body.innerText.includes('μετά το αντίγραφο'));assert.equal((await get('settings/main')).aiKey.stringValue,'SECRET');
+ await B.setInputFiles('[data-file=restore]',{name:'b.json',mimeType:'application/json',buffer:Buffer.from(bk)});await B.click('[data-act=restore]');await A.waitForFunction(()=>!document.body.innerText.includes('μετά το αντίγραφο'));assert.equal((await get('settings/main')).aiKey,undefined);assert.equal(await mine(B),'SECRET');
  await B.click('[data-act=undo]');await A.getByText('μετά το αντίγραφο').waitFor();console.log('restore syncs');
  const r=await fetch('http://127.0.0.1:8080/v1/projects/demo-cooking/databases/(default)/documents/homes/home/meals'); assert.equal(r.status,403); console.log('anonymous blocked');
  assert.deepEqual(errs,[]); await b.close(); console.log('ALL OK');

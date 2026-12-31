@@ -11,9 +11,19 @@ export const AIS = {
 };
 // Σε ποιον ανήκει ένα κλειδί. '' = δεν είναι κλειδί API (π.χ. διαχειριστή ή συνδρομής). Κανένα κλειδί δεν πρέπει να σταλεί σε άλλη εταιρεία.
 export const ownerOf = k => !/^[\w.-]{20,300}$/.test(k) ? '' : /^sk-ant-/.test(k) ? /^sk-ant-api/.test(k) ? 'claude' : '' : /^sk-/.test(k) ? /^sk-admin/.test(k) ? '' : 'openai' : 'gemini';
-// Του Gemini μένει στο παλιό πεδίο aiKey. Τα άλλα σε χωριστό, ώστε κινητό με παλιά έκδοση να μην τα στείλει στη Google.
-export const keyFor = (s, ai) => (ai === 'gemini' ? s?.aiKey : s?.aiKeys?.[ai]) || '';
-export function chosen(s) { const ai = Object.hasOwn(AIS, s?.ai || '') ? s.ai : 'gemini'; return { ai, key: keyFor(s, ai), food: foodOf(s) }; }
+// Κλειδιά και επιλογή AI: μόνο σε αυτό το κινητό και μόνο για τον λογαριασμό που τα έβαλε. Ποτέ στη βάση.
+const MINE = 'cooking-ai';
+export function mine(who = '') { try { const m = JSON.parse(localStorage.getItem(MINE)); if (m?.who === who) return m; } catch { /* χαλασμένο ή κλειστό localStorage */ } return { who, keys: {} }; }
+export function saveMine(who, { ai, keys }) { const m = mine(who); localStorage.setItem(MINE, JSON.stringify({ who, ai: ai || m.ai, keys: { ...m.keys, ...keys } })); }
+export const forget = () => localStorage.removeItem(MINE);
+// Ως την 1.4 τα κλειδιά ήταν στις κοινές ρυθμίσεις. Το κινητό κρατά όσα δεν έχει δικά του, και μετά σβήνονται από εκεί.
+export const SHARED = ['aiKey', 'aiKeys', 'ai'];
+export function adopt(who, s) {
+  const m = mine(who), old = { gemini: s.aiKey, ...s.aiKeys }, keys = Object.fromEntries(Object.keys(AIS).filter(k => old[k] && !m.keys[k]).map(k => [k, old[k]]));
+  if (Object.keys(keys).length || (!m.ai && s.ai)) saveMine(who, { ai: m.ai || s.ai, keys });
+}
+export const keyFor = (m, ai) => m?.keys?.[ai] || '';
+export function chosen(m, s) { const ai = Object.hasOwn(AIS, m?.ai || '') ? m.ai : 'gemini'; return { ai, key: keyFor(m, ai), food: foodOf(s) }; }
 
 // Ό,τι ήρθε από κοινοποίηση: #share=<base64 JSON> από το Android app ή ?title=&text=&url= από το web app.
 export function readShare(href) {
