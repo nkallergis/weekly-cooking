@@ -36,7 +36,7 @@ open('shopping', async ({ p, st, shot }) => {
   const home = p.locator('details.home'), sum = home.locator('summary'), isOpen = () => home.evaluate(d => d.open), again = () => p.evaluate(() => dispatchEvent(new Event('online')));
   assert.equal(await isOpen(), false); assert.equal(await sum.textContent(), 'Τα έχετε σπίτι (2)');
   await sum.click(); await p.waitForTimeout(50); await again(); assert.equal(await isOpen(), true); await row('αλευρι').click(); assert.equal(await isOpen(), true);
-  await sum.click(); await p.waitForTimeout(50); await row('αλευρι').click(); assert.equal(await isOpen(), false); await sum.click(); await home.scrollIntoViewIfNeeded(); await snap('s3');
+  await sum.click(); await p.waitForTimeout(50); await row('αλευρι').click(); assert.equal(await isOpen(), false); await sum.click(); await home.evaluate(x => x.scrollIntoView({ block: 'center' })); await snap('s3');
   // «Τελείωσε», αναίρεση, και μετά το πήραμε
   const out = p.locator('[data-act=ranout][data-id="ελαιολαδα"]');
   await out.click(); assert.equal(await q('ελαιολαδα'), '3 κ.σ.'); await prog('0 από 4'); assert.equal(await sum.textContent(), 'Τα έχετε σπίτι (1)'); await snap('s4');

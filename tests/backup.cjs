@@ -17,7 +17,7 @@ open('backup', async ({ p, st, shot }) => {
   await cfg(); await pick(file); await p.getByText('26 Δεκεμβρίου 2026').waitFor(); same(await st(), later);
   for (const t of ['light', 'dark']) { await p.evaluate(t => Look.set({ theme: t }), t); await p.waitForTimeout(250); await shot('b1-' + t); }
   await p.click('.plain[data-act=close]'); same(await st(), later);
-  await cfg(); await p.locator('[data-act=backup]').scrollIntoViewIfNeeded(); await p.waitForTimeout(250); await shot('b2-dark'); await p.evaluate(() => Look.set({ theme: 'light' })); await p.waitForTimeout(250); await shot('b2-light');
+  await cfg(); await p.locator('[data-act=backup]').evaluate(x => x.scrollIntoView({ block: 'center' })); await p.waitForTimeout(250); await shot('b2-dark'); await p.evaluate(() => Look.set({ theme: 'light' })); await p.waitForTimeout(250); await shot('b2-light');
   await pick(file); await p.click('[data-act=restore]'); await p.getByText('Τα δεδομένα επανήλθαν').waitFor(); same(await st(), first); // μαζί και το κλειδί AI
   await p.click('[data-act=undo]'); same(await st(), later);
   await cfg(); await pick(file); await p.click('[data-act=restore]'); await p.reload(); await p.locator('.day').first().waitFor(); same(await st(), first);

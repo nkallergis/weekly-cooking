@@ -52,7 +52,7 @@ open('timer', async ({ p, c, st, shot }) => {
   // 320px, με τρία μαζί: τίποτα δεν ξεχειλίζει
   await p.setViewportSize({ width: 320, height: 640 }); await cook(); for (const n of [0, 1, 2]) await btn(n).click(); await p.clock.setFixedTime(new Date(T0 + 12 * 3600e3 + 301e3)); await p.waitForTimeout(700);
   const fits = () => p.evaluate(() => [document.documentElement, ...document.querySelectorAll('.sheet, #sheet, #timers, .timer, .times, .times button')].filter(x => x.offsetParent !== null && x.scrollWidth > x.clientWidth + 1).map(x => x.id || x.className));
-  assert.equal(await p.locator('.timer').count(), 3); assert.deepEqual(await fits(), []); assert((await p.locator('#timers button').evaluateAll(a => a.map(x => [x.offsetWidth, x.offsetHeight]))).flat().every(v => v >= 44)); await p.locator('.times').last().scrollIntoViewIfNeeded(); await shot('t4');
+  assert.equal(await p.locator('.timer').count(), 3); assert.deepEqual(await fits(), []); assert((await p.locator('#timers button').evaluateAll(a => a.map(x => [x.offsetWidth, x.offsetHeight]))).flat().every(v => v >= 44)); await p.locator('.times').last().evaluate(x => x.scrollIntoView({ block: 'center' })); await shot('t4');
   await p.click('#sheet [data-act=close]'); await p.waitForTimeout(200); assert.deepEqual(await fits(), []); await above('#timers', '#tabs'); await shot('t5');
   // αλλαγμένα ή χαλασμένα αποθηκευμένα δεν ρίχνουν την εφαρμογή
   await p.evaluate(() => localStorage.setItem('cooking-timers', '[{"id":1},null')); await p.reload(); await p.locator('.day').first().waitFor(); assert.equal(await p.locator('.timer').count(), 0);

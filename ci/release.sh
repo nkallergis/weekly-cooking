@@ -33,7 +33,9 @@ build)
   keys=$(mktemp -d); trap 'rm -rf "$keys" android/signing.properties' EXIT; umask 077
   printf %s "$SIGNING_KEYSTORE" | base64 -di > "$keys/key" || fail "Το SIGNING_KEYSTORE δεν είναι σωστό base64"
   printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=weekly\n' "$keys/key" "$SIGNING_PASSWORD" > android/signing.properties
-  (cd android && ./gradlew --no-daemon ${GRADLE_ARGS:-} :app:testReleaseUnitTest :app:assembleRelease)
+  # Οι δοκιμές κατεβάζουν το Android την ώρα που τρέχουν: μία δεύτερη προσπάθεια για διακοπή δικτύου. Πραγματικό σφάλμα αποτυγχάνει και τις δύο.
+  gradle() { (cd android && ./gradlew --no-daemon ${GRADLE_ARGS:-} :app:testReleaseUnitTest :app:assembleRelease); }
+  gradle || { echo "::warning::Το build απέτυχε, ξαναπροσπαθώ"; sleep 20; gradle; }
   mkdir -p dist; cp android/app/build/outputs/apk/release/app-release.apk "dist/$FILE"; chmod 644 "dist/$FILE"
   tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
   info=$("$tools/aapt2" dump badging "dist/$FILE" | head -n 1)

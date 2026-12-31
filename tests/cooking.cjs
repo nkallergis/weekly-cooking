@@ -61,7 +61,7 @@ open('cooking', async ({ p, c, st, shot }) => {
     await p.click('[data-act=reread]'); await p.getByText(mode === 'ok' ? 'Έλεγξέ την' : 'δεν έγινε δεκτό').waitFor();
     assert.deepEqual([await p.inputValue('[name=name]'), await p.inputValue('[name=note]'), await p.locator('[name=like]:checked').inputValue(), await p.locator('.ing .q').first().inputValue(), await p.locator('.ing').count()], ['Φακές ΝΕΕΣ', 'σημ', '1', '333', n0]);
     assert.equal(await p.inputValue('[name=steps]'), mode === 'ok' ? 'Βράσε\nΣέρβιρε <b>ζεστό</b>' : '');
-    if (mode === 'ok') { await p.locator('[name=steps]').scrollIntoViewIfNeeded(); await look('c3'); await p.click('[data-form=meal] .primary:not([type=button])'); } else await p.click('[data-act=close]');
+    if (mode === 'ok') { await p.locator('[name=steps]').evaluate(x => x.scrollIntoView({ block: 'center' })); await look('c3'); await p.click('[data-form=meal] .primary:not([type=button])'); } else await p.click('[data-act=close]');
   }
   assert.equal((await st()).meals.fakes.name, 'Φακές ΝΕΕΣ'); assert.equal((await st()).meals.fakes.steps, 'Βράσε\nΣέρβιρε <b>ζεστό</b>');
   await p.click('[data-act=meal][data-id=fasolada]'); await p.click('[data-act=reread]'); await p.getByText('Έλεγξέ την').waitFor(); assert.equal(await p.inputValue('[name=steps]'), 'Δικό μου'); assert.equal(await p.inputValue('.ing .n'), 'ρεβίθια'); await p.click('[data-act=close]');

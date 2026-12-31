@@ -13,7 +13,7 @@ const U = `http://localhost:${process.env.PORT || 8123}/`, errs = [];
   // άκυρα και διπλά
   await invite(A, 'new', 'σκέτο@x'); await A.getByText('Γράψε ολόκληρο').waitFor(); await invite(A, 'ours', 'B@example.com'); await A.getByText('Έχει ήδη πρόσβαση').waitFor();
   // νέο σπίτι: δικά του δεδομένα
-  const ours = await names(A); await invite(A, 'new', ' X@Example.com '); await A.locator('.who', { hasText: 'x@example.com' }).waitFor(); await A.locator('.who', { hasText: 'x@example.com' }).scrollIntoViewIfNeeded(); await shot(A, 'h1');
+  const ours = await names(A); await invite(A, 'new', ' X@Example.com '); await A.locator('.who', { hasText: 'x@example.com' }).waitFor(); await A.locator('.who', { hasText: 'x@example.com' }).evaluate(x => x.scrollIntoView({ block: 'center' })); await shot(A, 'h1');
   await X.click('[data-act=again]'); await X.locator('.day').first().waitFor(); assert.equal(await X.locator('[data-act=day] .unset').count(), 7, 'το νέο σπίτι ξεκινά άδειο');
   await X.click('[data-tab=meals]'); await X.waitForFunction(() => document.querySelectorAll('.pick').length === 48); await X.click('[data-tab=week]'); await X.click('[data-act=fill]'); await full(X); assert.deepEqual(await names(A), ours);
   // το μέλος καλεί μόνο στο σπίτι του
@@ -24,6 +24,6 @@ const U = `http://localhost:${process.env.PORT || 8123}/`, errs = [];
   await E.evaluate(() => navigator.serviceWorker.ready); await E.waitForTimeout(500); await E.context().setOffline(true); await E.goto(U + '?emu=e@example.com'); await full(E); await E.context().setOffline(false);
   // αφαίρεση κόβει αμέσως, η αναίρεση τα φέρνει όλα πίσω
   const theirs = await names(X); await A.click('[data-act=uninvite][data-id="x@example.com"]'); await X.getByText('δεν έχει πρόσβαση').waitFor(); await shot(X, 'h3'); assert.equal(await X.locator('.day').count(), 0); await A.click('[data-act=undo]'); await A.locator('.who', { hasText: 'x@example.com' }).waitFor(); await X.click('[data-act=again]'); await full(X); assert.deepEqual(await names(X), theirs);
-  await cfg(B); await B.getByText('Other homes').waitFor(); await B.locator('[data-form=invite][data-k=new]').scrollIntoViewIfNeeded(); await shot(B, 'h4');
+  await cfg(B); await B.getByText('Other homes').waitFor(); await B.locator('[data-form=invite][data-k=new]').evaluate(x => x.scrollIntoView({ block: 'center' })); await shot(B, 'h4');
   assert(await B.evaluate(() => document.querySelector('.sheet').scrollWidth <= innerWidth)); assert.deepEqual(errs, []); console.log('homes ok'); await b.close();
 })().catch(e => { console.error(e); process.exit(1); });

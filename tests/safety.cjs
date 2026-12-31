@@ -10,7 +10,7 @@ open('safety', async ({ p, st, shot }) => {
   // διαγραφή προγραμματισμένου: προειδοποιεί, δείχνει το κενό, επανέρχεται ολόκληρο
   const id = before.meal, meal = (await st()).meals[id];
   await p.click('[data-tab=meals]'); await p.click(`[data-act=meal][data-id="${id}"]`); await p.click('[data-act=delmeal]');
-  assert.match(await p.textContent('[data-act=delmeal]'), /Είναι στο πρόγραμμα \(Τρί/); await p.locator('[data-act=delmeal]').scrollIntoViewIfNeeded(); await shot('u1');
+  assert.match(await p.textContent('[data-act=delmeal]'), /Είναι στο πρόγραμμα \(Τρί/); await p.locator('[data-act=delmeal]').evaluate(x => x.scrollIntoView({ block: 'center' })); await shot('u1');
   await p.click('[data-act=delmeal]'); assert(!(await st()).meals[id]);
   await p.click('[data-tab=week]'); await p.getByText('Διαγράφηκε, τα υλικά του').waitFor(); await p.waitForTimeout(250); await shot('u2');
   await p.click('[data-act=undo]'); assert.deepEqual((await st()).meals[id], meal);
