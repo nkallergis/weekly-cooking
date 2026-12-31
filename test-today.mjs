@@ -7,13 +7,13 @@ const week = { days: { 0: d(by('batch')[0]), 1: d(by('oven')[0]), 2: leftDay, 3:
 const go = (i, o = {}) => T.options({ week, weekId, i, meals, weeks: { [weekId]: week }, template: TEMPLATE, portions: 2, staples: {}, ...o });
 let o = go(3); assert.equal(o.length, 5); assert.deepEqual(o.slice(0, 2), [{ id: week.days[4].meal, from: 4 }, { id: week.days[5].meal, from: 5 }]);
 assert.deepEqual(go(3), o); const ids = o.map(x => x.id); assert.equal(new Set(ids).size, 5); assert(!ids.includes(week.days[3].meal)); assert(o.slice(2).every(x => !['batch', 'sweet'].includes(meals[x.id].cat) && !Object.values(week.days).some(y => y.meal === x.id)));
-assert.notDeepEqual(go(1).slice(2), go(3).slice(2)); // άλλη μέρα, άλλες προτάσεις
-assert(go(0).every(x => x.from == null)); assert(go(0).length === 5); // το μαγειρευτό έχει περίσσευμα: μένει στη μέρα του
+assert.notDeepEqual(go(1).slice(2), go(3).slice(2)); // another day, other suggestions
+assert(go(0).every(x => x.from == null)); assert(go(0).length === 5); // the batch-cooked meal has leftovers: it stays on its day
 assert(go(6).every(x => x.from == null)); assert.equal(go(3, { week: null }).length, 5); assert.deepEqual(go(3, { meals: {}, week: {} }), []);
-// «όχι ξανά» και ό,τι φάγαμε χτες δεν προτείνονται
+// "never again" and what we ate yesterday aren't suggested
 const id = o[2].id; assert(!go(3, { meals: { ...meals, [id]: { ...meals[id], like: -1 } } }).some(x => x.id === id));
 assert(!go(3, { weeks: { '2026-12-19': { days: { 6: d(meals[id]) } } } }).some(x => x.id === id));
-// τι λείπει
+// what's missing
 const ctx = { week, meals, portions: 2 }; assert.equal(T.missing(meals[id], ctx), null);
 const all = { ...week, checked: {} }; for (const it of shoppingList(ctx)) for (const p of it.parts) all.checked[it.key + '|' + p.unit] = p.qty || 0;
 assert.deepEqual(T.missing(meals[week.days[4].meal], { ...ctx, week: all }), []);

@@ -1,4 +1,4 @@
-// Αρχικά δεδομένα. Οι ποσότητες είναι για 2 μερίδες· η εφαρμογή τις προσαρμόζει.
+// Starter data. Amounts are for 2 servings; the app adjusts them.
 import EN from './seed-en.js';
 import FR from './seed-fr.js';
 import DE from './seed-de.js';
@@ -10,15 +10,15 @@ export const CATS = {
   legumes: 'Όσπρια / Σούπα', eggs: 'Ομελέτα / Αυγά', oven: 'Air Fryer / Ταψί',
   comfort: 'Πίτσα / Comfort', sweet: 'Γλυκά',
 };
-// Τα γλυκά δεν μπαίνουν σε μέρα· διαλέγονται για όλη την εβδομάδα.
+// Desserts don't go on a day; they're chosen for the whole week.
 export const DAY_CATS = Object.keys(CATS).filter(c => c !== 'sweet');
 export const CAT_TIME = {
   batch: 'για 2+ μέρες', pasta: '≤20′', wok: '≤15′', legumes: '≤15′', eggs: '≤10′', oven: '≤15′ προετοιμασία', comfort: 'όταν υπάρχει λίγος χρόνος', sweet: '',
 };
 export const AISLES = ['Μανάβικο', 'Κρέας & ψάρι', 'Ψυγείο', 'Κατεψυγμένα', 'Ράφι', 'Ντουλάπι'];
 export const UNITS = ['', 'γρ', 'ml', 'τεμ', 'σκελίδες', 'κ.σ.', 'κ.γ.', 'φέτες', 'κονσέρβα', 'ματσάκι', 'πακέτο'];
-// Σάββατο → Παρασκευή. 'left' = περίσσευμα από το μαγειρευτό.
-// 'mix' = Air Fryer / Ταψί ή Πίτσα / Comfort, ό,τι έχουμε να φάμε περισσότερο καιρό.
+// Saturday → Friday. 'left' = leftovers from the batch-cooked meal.
+// 'mix' = Air Fryer / Oven or Pizza / Comfort, whichever we haven't eaten for longest.
 export const TEMPLATE = ['batch', 'mix', 'left', 'legumes', 'pasta', 'eggs', 'wok'];
 
 const byAisle = {
@@ -32,9 +32,9 @@ const byAisle = {
 export const KNOWN = {};
 for (const [a, list] of Object.entries(byAisle)) for (const n of list.split(',')) KNOWN[n] = a;
 
-// Αυξάνεται όταν προστίθενται φαγητά, ώστε να τα πάρουν και όσοι έχουν ήδη δεδομένα στη συσκευή.
+// Increased when meals are added, so that people who already have data on the device get them too.
 export const SEED = 5;
-// όνομα | ποσότητα | μονάδα
+// name | amount | unit
 const M = (id, cat, name, ing, note = '', url = '') => ({
   id, cat, name, note, url,
   ingredients: ing.split(';').filter(Boolean).map(s => {
@@ -77,7 +77,7 @@ export const MEALS = [
   M('mpiftekia', 'oven', 'Μπιφτέκια με λαχανικά', 'μπιφτέκια|4|τεμ;κολοκυθάκια|2|τεμ;πιπεριές|2|τεμ;ρίγανη;ελαιόλαδο', 'Νωπά ή κατεψυγμένα.', 'https://akispetretzikis.com/recipe/mpiftekia-galopoylas-me-psita-laxanika'),
   M('psari', 'oven', 'Ψάρι με μπρόκολο & λεμόνι', 'φιλέτο σολομού ή μπακαλιάρου|350|γρ;μπρόκολο|1|τεμ;λεμόνι|1|τεμ;ελαιόλαδο'),
 
-  // Από τα links σας
+  // From your links
   M('kima-patates', 'batch', 'Πατάτες με κιμά & τυριά στον φούρνο', 'κιμάς μοσχαρίσιος|375|γρ;πατάτες|500|γρ;κρεμμύδι|0.5|τεμ;πιπεριές|0.5|τεμ;σκόρδο|1|σκελίδες;φέτα|75|γρ;μοτσαρέλα|90|γρ;μαϊντανός|0.5|ματσάκι;πελτές ντομάτας;ρίγανη;θυμάρι;κανέλα & μπαχάρι;ελαιόλαδο', 'Σαν γρήγορος μουσακάς, χωρίς μπεσαμέλ.', 'https://www.iefimerida.gr/gastronomie/kima-patates-kai-tyri-basika-ylika-fagito-foyrno'),
   M('fasolia-pekorino', 'batch', 'Φασολάδα με κινέζικο λάχανο & πεκορίνο', 'λευκά φασόλια ξερά|250|γρ;μαραθόριζα|0.5|τεμ;κρεμμύδι|0.5|τεμ;σκόρδο|2.5|σκελίδες;κινέζικο λάχανο ή σέσκουλα|140|γρ;πεκορίνο|20|γρ;λεμόνι|0.5|τεμ;ψωμί|2|φέτες;θυμάρι;μπούκοβο;ελαιόλαδο', 'Περίπου 1½ ώρα βράσιμο, σχεδόν χωρίς δουλειά.', 'https://www.lifo.gr/blogs/nothing-days/pos-ta-fasolia-eginan-kreas-toy-ftohoy-kai-allaxan-tin-eyropi'),
   M('jikobah', 'batch', 'Jikobah: πικάντικο κορεάτικο κοτόπουλο', 'μπούτια κοτόπουλου|500|γρ;πατάτες|150|γρ;κρεμμύδι|0.5|τεμ;καρότο|0.5|τεμ;καυτερή πιπεριά|1|τεμ;κρεμμυδάκι φρέσκο|1|τεμ;σκόρδο|2|σκελίδες;τζίντζερ|0.5|τεμ;ρύζι|150|γρ;gochugaru;σόγια;ζάχαρη;σησαμέλαιο;σουσάμι', 'Καυτερό· με λιγότερο gochugaru γίνεται πιο ήπιο.'),
@@ -97,14 +97,14 @@ export const MEALS = [
   M('club', 'comfort', 'Club sandwich', 'ψωμί του τοστ|6|φέτες;βραστή γαλοπούλα ή κοτόπουλο|150|γρ;μπέικον ή πανσέτα|80|γρ;ντομάτα|1|τεμ;μαρούλι|0.5|τεμ;μαγιονέζα', 'Το link έχει 14 αμερικάνικα σάντουιτς για ιδέες. Οι ποσότητες είναι ενδεικτικές.', 'https://cookout.skai.gr/articles/14-diasima-amerikanika-santouits'),
   M('eli-bogrunde', 'comfort', 'Eli böğründe bun', '', 'Από το βίντεο. Λείπουν τα υλικά: δες το και συμπλήρωσέ τα από τα Φαγητά.', 'https://www.youtube.com/shorts/k51Cdx-QVTI'),
   M('gemistes-patates', 'comfort', 'Ψητές πατάτες με τσένταρ & μπέικον', 'πατάτες|600|γρ;μπέικον ή πανσέτα|80|γρ;τσένταρ|80|γρ;γιαούρτι στραγγιστό|80|γρ;κρεμμυδάκι φρέσκο|1|τεμ;ελαιόλαδο', 'Περίπου 1¼ ώρα στον φούρνο, σχεδόν χωρίς δουλειά.'),
-  // Γλυκά: ποσότητες για ολόκληρη τη δόση
+  // Desserts: amounts for the whole batch
   M('mpiskotoglyko', 'sweet', 'Μπισκοτογλυκό ψυγείου', 'μπισκότα πτι μπερ|2|πακέτο;γάλα|1200|ml;άνθος αραβοσίτου βανίλια|2|πακέτο;κουβερτούρα|200|γρ;κρέμα γάλακτος|200|ml;βούτυρο|30|γρ;ζάχαρη;βανίλια', 'Χωρίς ψήσιμο, τουλάχιστον 4 ώρες στο ψυγείο.', 'https://www.alfavita.gr/koinonia/516906_mpiskotoglyko-psygeioy-poy-oloi-ftiahnoyn-xana-kai-xana'),
   M('nata', 'sweet', 'Pasteis de nata', 'αλεύρι|185|γρ;βούτυρο|120|γρ;γάλα|300|ml;αυγά|5|τεμ;λεμόνι|1|τεμ;ζάχαρη|130|γρ;κανέλα & μπαχάρι;βανίλια', '12 κομμάτια. Από τα αυγά θέλει μόνο τους κρόκους.', 'https://akispetretzikis.com/recipe/9811/pasteis-de-nata'),
 ];
 
-// Τα ίδια φαγητά στη γλώσσα του σπιτιού. Κατηγορίες, ράφια και μονάδες είναι κλειδιά και μένουν ελληνικά.
+// The same meals in the home's language. Categories, shelves and units are keys and stay Greek.
 const TR = { en: EN, fr: FR, de: DE, es: ES, pt: PT, it: IT };
-// Το eli-bogrunde υπάρχει μόνο στο πρώτο σπίτι: δεν έχει υλικά, και τα καινούργια σπίτια δεν το χρειάζονται.
+// eli-bogrunde exists only in the first home: it has no ingredients, and new homes don't need it.
 const START = MEALS.filter(m => m.ingredients.length);
 export const starters = (food, steps = {}) => START.map(m => {
   const own = steps[m.id] && { steps: steps[m.id] };
@@ -112,13 +112,13 @@ export const starters = (food, steps = {}) => START.map(m => {
   const [name, note = ''] = TR[food].meals[m.id].split('|');
   return { ...m, name, note, ingredients: m.ingredients.map(g => ({ ...g, name: TR[food].foods[g.name] })), ...own };
 });
-// Τα βήματα κατεβαίνουν μόνο στη γλώσσα που χρειάζεται.
+// The steps are downloaded only in the language that's needed.
 export const stepsIn = food => import(`./steps-${TR[food] ? food : 'el'}.js`).then(m => m.default);
-// Ίδιο φαγητό με αυτό που βάλαμε; Συγκρίνονται όνομα και υλικά.
+// Same meal as the one we put in? Name and ingredients are compared.
 export const untouched = (m, a) => { const g = m?.ingredients || []; return !!m && m.name === a.name && g.length === a.ingredients.length && a.ingredients.every((x, i) => ['name', 'qty', 'unit', 'aisle'].every(k => (x[k] ?? null) === (g[i][k] ?? null))); };
 export const knownFoods = food => !TR[food] ? KNOWN : Object.fromEntries(Object.entries(KNOWN).map(([n, a]) => [TR[food].foods[n], a]));
-// Άλλαξε η γλώσσα συνταγών: μεταφράζονται όσα αρχικά φαγητά είναι ακόμα όπως τα βάλαμε. → [[id, αλλαγή, πώς ήταν]]
-// stepsFrom, stepsTo: τα βήματα στις δύο γλώσσες. Βήματα που γράψατε ή διάβασε το AI δεν τα πειράζουμε.
+// The recipe language changed: starter meals that are still as we put them are translated. → [[id, change, how it was]]
+// stepsFrom, stepsTo: the steps in the two languages. Steps you wrote or the AI read are left alone.
 export function retell(meals, from, to, stepsFrom = {}, stepsTo = {}) {
   const next = Object.fromEntries(starters(to, stepsTo).map(m => [m.id, m]));
   return starters(from, stepsFrom).flatMap(a => {

@@ -1,9 +1,9 @@
 plugins { id 'com.android.application' version '8.13.2' }
-// Το κλειδί υπογραφής δεν μπαίνει ποτέ στο repo. Δες το README.
+// The signing key never goes into the repo. See the README.
 def signing = new Properties()
 def signingFile = rootProject.file('signing.properties')
 if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
-// Η έκδοση ορίζεται μόνο στο ../version.js, κοινή με την εφαρμογή.
+// The version is set only in ../version.js, shared with the web app.
 def version = rootProject.file('../version.js').getText('UTF-8') =~ /VERSION\s*=\s*'([\d.]+)'\s*,\s*APK\s*=\s*(\d+)/
 if (!version.find()) throw new GradleException("Δεν βρήκα τα VERSION = '…' και APK = … στο version.js")
 def apk = version.group(2).toInteger(), site = 'https://nkallergis.github.io/weekly-cooking/'
@@ -12,7 +12,7 @@ android {
   compileSdk 36
   defaultConfig { applicationId 'io.github.nkallergis.weeklycooking'; minSdk 24; targetSdk 35; versionCode apk; versionName version.group(1)
     resValue 'string', 'url', site
-    resValue 'string', 'launch_url', "$site?apk=$apk" // έτσι μαθαίνει η σελίδα ποιο APK την άνοιξε
+    resValue 'string', 'launch_url', "$site?apk=$apk" // this is how the page learns which APK opened it
   }
   signingConfigs { if (signingFile.exists()) release { storeFile file(signing.storeFile); storePassword signing.storePassword; keyAlias signing.keyAlias; keyPassword signing.storePassword } }
   buildTypes { release { if (signingFile.exists()) signingConfig signingConfigs.release } }

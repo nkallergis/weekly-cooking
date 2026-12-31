@@ -1,4 +1,4 @@
-// «Τι δεν τρώτε»: ποια φαγητά και ποιες κάρτες δεν προτείνονται. Κρίνει από ονόματα, δεν είναι έλεγχος για αλλεργίες. Χωρίς DOM.
+// "What you don't eat": which meals and cards are not suggested. It judges by names; it is not an allergy check. No DOM.
 import { greekFor } from './foods.js';
 const plain = s => String(s || '').toLocaleLowerCase('el').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 export const AVOID = {
@@ -11,16 +11,16 @@ export const AVOID = {
   pulses: ['Όσπρια', /φακες|φακορυζο|φακο|ρεβιθ|φασολ(?!ακ)|μαυροματ|οσπρι|φαβα|γιγαντες|χουμους|hummus|houmous|kidney|split pea|erbsensuppe/],
   spicy: ['Καυτερά', /καυτερ|πικαντικ|τσιλι|μπουκοβο|gochu|jigae|jeyuk|jikobah|kimchi|spicy|chilli|chili|epicee|\bepice\b|piment en|guindilla|malagueta|peperoncin|scharf|picante|piccante|arrabb?iata|diavola|harissa|sriracha|buffalo (chicken|wing|sauce|cauli)/],
 };
-// Κιμάς, μπιφτέκια και burger χωρίς μοσχάρι ή αρνί.
+// Minced meat, meat patties and burgers without beef or lamb.
 const OTHER = /κοτοπουλ|γαλοπουλ|ψαρι|μπακαλιαρ|σολομ|τονο|θαλασσιν|γαριδ|σογια|merluz/, SURE = /μοσχαρ|βοδιν|(^|\s)αρν[ια]/;
 export const cleanAvoid = a => (Array.isArray(a) ? a : []).filter((k, i, all) => Object.hasOwn(AVOID, k) && all.indexOf(k) === i);
 export function avoided(list, ...texts) {
   if (!list?.length) return false;
   return texts.some(x => {
-    x = String(x || '').replace(/jamoncitos|palatschinken/gi, ''); // μπουτάκια κοτόπουλο και κρέπες, όχι ζαμπόν
+    x = String(x || '').replace(/jamoncitos|palatschinken/gi, ''); // chicken drumsticks and crêpes, not ham
     const s = plain(x + ' ' + greekFor(x));
     return list.some(k => AVOID[k]?.[1].test(s) && !(k === 'beef' && OTHER.test(s) && !SURE.test(s)));
   });
 }
-// Για τις προτάσεις: όσα δεν τρώτε μετράνε σαν «Όχι ξανά», χωρίς να αλλάζει τίποτα στη βάση.
+// For suggestions: what you don't eat counts as "never again", without changing anything in the database.
 export const menuFor = (meals, list) => !list?.length ? meals : Object.fromEntries(Object.entries(meals).map(([id, m]) => [id, avoided(list, m.name, ...(m.ingredients || []).map(g => g.name)) ? { ...m, like: -1 } : m]));

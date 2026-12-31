@@ -14,14 +14,14 @@ import android.util.Base64;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 
-/** Φωτογραφία ή screenshot συνταγής → μικρό JPEG σε base64, ή null αν δεν διαβάζεται. */
+/** Photo or screenshot of a recipe → small base64 JPEG, or null if it can't be read. */
 final class Photo {
-  // Η εικόνα ταξιδεύει μέσα στο link, και ένα Intent χωράει συνολικά έως 1 MB. Τα 150 KB γίνονται 200 σε base64,
-  // 267 όταν ξανακωδικοποιηθεί όλο το JSON, και 534 στα παλιότερα Android που στέλνουν 2 bytes ανά χαρακτήρα.
+  // The image travels inside the link, and one Intent holds up to 1 MB in total. 150 KB becomes 200 in base64,
+  // 267 once the whole JSON is encoded again, and 534 on older Android versions that send 2 bytes per character.
   static final int MAX_JPEG = 150_000, MAX_EDGE = 1600;
 
   static String read(ContentResolver files, Uri uri) {
-    // Μόνο content://. Με file:// κάποιο άλλο app θα μπορούσε να μας βάλει να διαβάσουμε δικά μας αρχεία.
+    // Only content://. With file:// another app could make us read our own private files.
     if (!ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) return null;
     try {
       BitmapFactory.Options o = new BitmapFactory.Options();
@@ -37,19 +37,19 @@ final class Photo {
     } catch (Exception | OutOfMemoryError e) { return null; }
   }
 
-  /** Η περιστροφή που έγραψε η κάμερα στο EXIF. */
+  /** The rotation the camera wrote in the EXIF. */
   private static Matrix turn(ContentResolver files, Uri uri) {
     int o = ExifInterface.ORIENTATION_NORMAL;
     try (InputStream in = files.openInputStream(uri)) {
       o = new ExifInterface(in).getAttributeInt(ExifInterface.TAG_ORIENTATION, o);
-    } catch (Exception e) { /* χωρίς EXIF, μένει όπως είναι */ }
+    } catch (Exception e) { /* no EXIF, it stays as it is */ }
     Matrix m = new Matrix();
     m.setRotate(o == 3 || o == 4 ? 180 : o == 5 || o == 6 ? 90 : o == 7 || o == 8 ? 270 : 0);
-    if (o == 2 || o == 4 || o == 5 || o == 7) m.postScale(-1, 1); // καθρέφτης
+    if (o == 2 || o == 4 || o == 5 || o == 7) m.postScale(-1, 1); // mirrored
     return m;
   }
 
-  /** Πρώτα πέφτει η ποιότητα και, αν δεν φτάνει, μικραίνει η εικόνα. */
+  /** Quality drops first and, if that's not enough, the image is made smaller. */
   private static byte[] jpeg(Bitmap src, Matrix turn) {
     ByteArrayOutputStream out = new ByteArrayOutputStream();
     for (float edge = Math.min(MAX_EDGE, Math.max(src.getWidth(), src.getHeight())); ; edge *= .75f) {
@@ -70,7 +70,7 @@ final class Photo {
     m.postTranslate(-r.left, -r.top); m.postScale(k, k);
     Bitmap b = Bitmap.createBitmap(Math.max(1, Math.round(r.width() * k)), Math.max(1, Math.round(r.height() * k)), Bitmap.Config.ARGB_8888);
     Canvas c = new Canvas(b);
-    c.drawColor(Color.WHITE); // το JPEG θα έκανε μαύρο το διάφανο φόντο ενός PNG
+    c.drawColor(Color.WHITE); // JPEG would turn the transparent background of a PNG black
     c.drawBitmap(src, m, new Paint(Paint.FILTER_BITMAP_FLAG));
     return b;
   }

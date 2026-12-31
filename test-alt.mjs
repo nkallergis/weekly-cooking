@@ -7,9 +7,9 @@ const all = SOURCES.flatMap(s => s.recipes);
 assert.equal(new Set(all.map(r => r.u)).size, all.length);
 for (const r of all) { assert(CATS[r.c] && r.t, r.u); assert(new URL(r.u).pathname.length > 5); }
 const akis = SOURCES[1], argiro = SOURCES[2];
-// κάθε φαγητό έχει κάτι παρόμοιο από κάθε πηγή με κατάλογο
+// every meal has something similar from every source with a catalogue
 for (const m of MEALS) for (const s of [akis, argiro]) assert(A.similarFrom(s, m).length >= 3, `${m.id} ${s.id}`);
-// σπίτι με παλιό αντίγραφο της λίστας: βλέπει και τις νέες, χωρίς διπλές, και κρατά όσες έχει μόνο εκείνο
+// home with an old copy of the list: sees the new ones too, without duplicates, and keeps those only it has
 const old = { ...akis, recipes: [akis.recipes[0], { t: 'Δική μου', u: 'https://akispetretzikis.com/recipe/mine', c: 'wok' }] };
 assert.equal(A.activeSources({ akis: { ...old, on: true }, argiro: { ...argiro, on: false } })[0].recipes.length, akis.recipes.length + 1);
 const t = (s, id) => A.similarFrom(s, meals[id]).map(r => r.t);

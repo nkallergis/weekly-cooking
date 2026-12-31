@@ -1,4 +1,4 @@
-// Ξεχωριστά σπίτια και προσκλήσεις, στον εξομοιωτή Firebase. Τρέχει μετά το sync: το πρώτο σπίτι έχει ήδη δεδομένα.
+// Separate homes and invitations, on the Firebase emulator. Runs after sync: the first home already has data.
 const { chromium, devices } = require('playwright'), { all } = require('./page.cjs'), assert = require('assert');
 const U = `http://localhost:${process.env.PORT || 8123}/`, errs = [];
 (async () => {
@@ -10,19 +10,19 @@ const U = `http://localhost:${process.env.PORT || 8123}/`, errs = [];
   const [A, B, X] = await Promise.all([mk('a'), mk('b', { locale: 'en-GB', colorScheme: 'dark' }), mk('x')]);
   await X.getByText('Ζήτησε πρόσκληση').waitFor(); await A.locator('.day').first().waitFor(); await B.locator('.day').first().waitFor();
   await cfg(A); await A.locator('.who', { hasText: 'b@example.com' }).waitFor(); assert.equal(await A.locator('.who').count(), 2); assert.equal(await A.locator('[data-act=uninvite]').count(), 0, 'οι διαχειριστές δεν αφαιρούνται');
-  // άκυρα και διπλά
+  // invalid and duplicate
   await invite(A, 'new', 'σκέτο@x'); await A.getByText('Γράψε ολόκληρο').waitFor(); await invite(A, 'ours', 'B@example.com'); await A.getByText('Έχει ήδη πρόσβαση').waitFor();
-  // νέο σπίτι: δικά του δεδομένα
+  // new home: its own data
   const ours = await names(A); await invite(A, 'new', ' X@Example.com '); await A.locator('.who', { hasText: 'x@example.com' }).waitFor(); await A.locator('.who', { hasText: 'x@example.com' }).evaluate(x => x.scrollIntoView({ block: 'center' })); await shot(A, 'h1');
   await X.click('[data-act=again]'); await X.click('[data-act=introend]'); await X.locator('.day').first().waitFor(); assert.equal(await X.locator('[data-act=day] .unset').count(), 7, 'το νέο σπίτι ξεκινά άδειο');
   await X.click('[data-tab=meals]'); await X.waitForFunction(() => document.querySelectorAll('.pick').length === 48); await X.click('[data-tab=week]'); await X.click('[data-act=fill]'); await full(X); assert.deepEqual(await names(A), ours);
-  // το μέλος καλεί μόνο στο σπίτι του
+  // a member invites only to their own home
   await cfg(X); await X.locator('.who', { hasText: 'Εσύ' }).waitFor(); assert.equal(await X.locator('.who').count(), 1); assert.equal(await X.locator('[data-form=invite][data-k=new]').count(), 0); await invite(X, 'ours', 'e@example.com'); await X.locator('.who', { hasText: 'e@example.com' }).waitFor(); await shot(X, 'h2'); await shut(X);
   const E = await mk('e'); await full(E); assert.deepEqual(await names(E), await names(X));
   await invite(A, 'ours', 'e@example.com'); await A.getByText('Ίσως ανήκει ήδη σε άλλο σπίτι').waitFor();
-  // γνωστό σπίτι χωρίς σήμα
+  // known home without a signal
   await E.evaluate(() => navigator.serviceWorker.ready); await E.waitForTimeout(500); await E.context().setOffline(true); await E.goto(U + '?emu=e@example.com'); await full(E); await E.context().setOffline(false);
-  // αφαίρεση κόβει αμέσως, η αναίρεση τα φέρνει όλα πίσω
+  // removal cuts access at once, undo brings everything back
   const theirs = await names(X); await A.click('[data-act=uninvite][data-id="x@example.com"]'); await X.getByText('δεν έχει πρόσβαση').waitFor(); await shot(X, 'h3'); assert.equal(await X.locator('.day').count(), 0); await A.click('[data-act=undo]'); await A.locator('.who', { hasText: 'x@example.com' }).waitFor(); await X.click('[data-act=again]'); await full(X); assert.deepEqual(await names(X), theirs);
   await cfg(B); await B.getByText('Other homes').waitFor(); await B.locator('[data-form=invite][data-k=new]').evaluate(x => x.scrollIntoView({ block: 'center' })); await shot(B, 'h4');
   assert(await B.evaluate(() => document.querySelector('.sheet').scrollWidth <= innerWidth)); assert.deepEqual(errs, []); console.log('homes ok'); await b.close();

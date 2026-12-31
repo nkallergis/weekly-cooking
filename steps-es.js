@@ -1,4 +1,4 @@
-// Τα βήματα των αρχικών φαγητών στα ισπανικά (Ισπανίας), με τα υλικά του seed-es.js. Ίδιες γραμμές, χρόνοι και θερμοκρασίες με το steps-el.js.
+// The steps of the starter meals in Spanish (Spain), with the ingredients of seed-es.js. Same lines, times and temperatures as steps-el.js.
 export default {
   kokkinisto: `Seca la ternera con papel de cocina y salpimiéntala.
 Dórala en una cazuela con aceite de oliva, a fuego fuerte, durante 8 minutos y pásala a un plato.

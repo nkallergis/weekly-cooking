@@ -1,5 +1,5 @@
-// Τα βήματα των αρχικών φαγητών στα ιταλικά, γραμμένα για τα υλικά του seed-it.js. Ένα βήμα σε κάθε γραμμή, όπως στο steps-el.js.
-// Ποσότητες μόνο όπου δεν τις λέει η λίστα υλικών, και πάντα με «per 2 persone», γιατί το κείμενο δεν αλλάζει με τις μερίδες.
+// The steps of the starter meals in Italian, written for the ingredients of seed-it.js. One step per line, as in steps-el.js.
+// Amounts only where the ingredient list doesn't give them, and always with "per 2 persone", because the text doesn't change with the servings.
 export default {
   kokkinisto: `Asciuga lo spezzatino di manzo con carta da cucina, poi sala e pepa.
 Rosolalo in una casseruola con olio d’oliva, a fuoco vivo, per 8 minuti, poi mettilo in un piatto.

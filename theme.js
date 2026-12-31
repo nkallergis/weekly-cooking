@@ -1,8 +1,8 @@
-// Φορτώνεται πριν από τη σελίδα, για να μη φαίνεται στιγμιαία λάθος θέμα.
-// Η επιλογή μένει στη συσκευή: ο καθένας έχει τη δική του εμφάνιση.
+// Loaded before the page, so the wrong theme doesn't flash.
+// The choice stays on the device: everyone has their own look.
 (() => {
   const KEY = 'cooking-look', dark = matchMedia('(prefers-color-scheme: dark)');
-  // fill: κουμπιά, on: κείμενο πάνω τους, light/dark: το χρώμα ως κείμενο σε κάθε θέμα
+  // fill: buttons, on: text on them, light/dark: the colour as text in each theme
   const ACCENTS = {
     amber: { label: 'Μελί', fill: '#f5b13d', on: '#332000', light: '#8a5a00', dark: '#f7c469' },
     coral: { label: 'Κοραλί', fill: '#ff7a66', on: '#35100a', light: '#b83a26', dark: '#ff9a8a' },
@@ -11,7 +11,7 @@
     blue: { label: 'Μπλε', fill: '#3565c9', on: '#ffffff', light: '#2c57b0', dark: '#9ab8f7' },
     plum: { label: 'Δαμασκηνί', fill: '#8c4a86', on: '#ffffff', light: '#7d3f78', dark: '#dda3d7' },
   };
-  // Θέματα με δική τους παλέτα (style.css) και φόντο (themes/<όνομα>.svg). bg: ίδιο με το --bg του θέματος.
+  // Themes with their own palette (style.css) and background (themes/<name>.svg). bg: same as the theme's --bg.
   const SKINS = {
     paper: { label: 'Χάρτινοι κύκλοι', mode: 'dark', bg: '#0b0d14', card: '#1a1e2b', fill: '#e8a02c', on: '#241500', ink: '#ffcb78' },
     neon: { label: 'Νέον', mode: 'dark', bg: '#05050c', card: '#12111f', fill: '#e64fb8', on: '#1f0418', ink: '#ffb0e3' },
@@ -21,7 +21,7 @@
     retro: { label: 'Ρετρό', mode: 'light', bg: '#faf1dc', card: '#fffaf0', fill: '#c4501b', on: '#ffffff', ink: '#85350d' },
   };
   let look = { theme: 'auto', accent: 'amber', v: 2 };
-  // Πριν τη v2 το κοραλί αποθηκευόταν μόνο του, επειδή ήταν το αρχικό: ακολουθεί το νέο αρχικό. Όποιος το διαλέξει ξανά το κρατάει.
+  // Before v2 coral was stored by itself, because it was the default: it follows the new default. Anyone who picks it again keeps it.
   try { const old = JSON.parse(localStorage.getItem(KEY)) || {}; if (!old.v && old.accent === 'coral') delete old.accent; look = { ...look, ...old, v: 2 }; } catch {}
   function apply() {
     const skin = SKINS[look.theme], mode = skin ? skin.mode : look.theme === 'light' || look.theme === 'dark' ? look.theme : dark.matches ? 'dark' : 'light';

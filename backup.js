@@ -1,4 +1,4 @@
-// Αντίγραφο ασφαλείας: όλα τα δεδομένα σε ένα αρχείο JSON. Χωρίς DOM.
+// Backup: all the data in one JSON file. No DOM.
 import { CATS, AISLES, UNITS, SEED } from './seed.js';
 import { safeUrl } from './logic.js';
 import { FOOD_LANGS } from './foods.js';
@@ -8,7 +8,7 @@ import { t } from './lang.js';
 const APP = 'weekly-cooking';
 export const COLS = ['meals', 'weeks', 'extras', 'settings', 'sources'];
 
-// Κλειδιά AI που ξέμειναν στη βάση από παλιά έκδοση δεν μπαίνουν στο αρχείο: μπορεί να καταλήξει οπουδήποτε.
+// AI keys left in the database by an old version don't go into the file: it could end up anywhere.
 export function makeBackup(state, now = new Date()) {
   const data = structuredClone(Object.fromEntries(COLS.map(c => [c, state[c]])));
   for (const k of SHARED) delete data.settings.main?.[k];
@@ -52,7 +52,7 @@ const CLEAN = {
     ...(obj(s.cal) && str(s.cal.id) && { cal: { id: str(s.cal.id), name: str(s.cal.name) } }),
   },
 };
-// Το αρχείο μπορεί να είναι αλλοιωμένο ή άσχετο: κρατάμε μόνο ό,τι καταλαβαίνει η εφαρμογή, αλλιώς τίποτα.
+// The file may be corrupt or unrelated: we keep only what the app understands, otherwise nothing.
 export function readBackup(text) {
   let f; try { f = JSON.parse(text); } catch { f = null; }
   if (obj(f)?.app !== APP || !obj(f.data)) throw new Error(t('Αυτό το αρχείο δεν είναι αντίγραφο του Weekly Cooking.'));

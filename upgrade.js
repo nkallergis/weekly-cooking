@@ -1,12 +1,12 @@
-// Διορθώσεις των αρχικών δεδομένων για όσους τα έχουν ήδη. Χωρίς DOM.
-// Αλλάζει μόνο ό,τι λείπει ή ό,τι είναι ακόμα όπως το βάλαμε εμείς, ποτέ δικές σας αλλαγές.
+// Corrections to the starter data for people who already have it. No DOM.
+// Changes only what's missing or still as we put it, never your own changes.
 import { MEALS, starters, untouched } from './seed.js';
 const base = Object.fromEntries(MEALS.map(m => [m.id, m]));
 const PLACEHOLDER = /^(Λείπουν τα υλικά|Από το βίντεο\. Λείπουν)/;
 
 export const upgradeIds = Object.keys(base);
-// → [id, αλλαγή]
-// steps: τα δικά μας βήματα στη γλώσσα του σπιτιού, για όσα αρχικά φαγητά δεν έχουν ακόμα.
+// → [id, change]
+// steps: our own steps in the home's language, for starter meals that don't have any yet.
 export function upgrades(meals, food = 'el', steps = {}) {
   const out = [], first = Object.fromEntries(starters(food, steps).map(m => [m.id, m]));
   for (const [id, m] of Object.entries(meals)) {

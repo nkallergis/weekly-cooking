@@ -1,5 +1,5 @@
-// Τα βήματα των αρχικών φαγητών στα γαλλικά, με τα υλικά του seed-fr.js. Ένα βήμα σε κάθε γραμμή, όπως στο steps-el.js.
-// Ποσότητες μόνο όπου δεν τις λέει η λίστα υλικών, και πάντα με «pour 2 personnes», γιατί το κείμενο δεν αλλάζει με τις μερίδες.
+// The steps of the starter meals in French, with the ingredients of seed-fr.js. One step per line, as in steps-el.js.
+// Amounts only where the ingredient list doesn't give them, and always with "pour 2 personnes", because the text doesn't change with the servings.
 export default {
   kokkinisto: `Sèche le bœuf avec du papier absorbant, sale et poivre.
 Fais-le dorer 8 minutes à feu vif dans une cocotte avec de l’huile d’olive, puis réserve-le sur une assiette.

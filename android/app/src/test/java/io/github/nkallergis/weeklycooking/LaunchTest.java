@@ -36,7 +36,7 @@ import org.robolectric.shadows.ShadowToast;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 34})
-@GraphicsMode(GraphicsMode.Mode.NATIVE) // πραγματικά bitmaps και JPEG
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // real bitmaps and JPEGs
 public class LaunchTest {
   static final String URL = "https://nkallergis.github.io/weekly-cooking/";
   static final Uri IMAGE = Uri.parse("content://gallery/1");
@@ -55,7 +55,7 @@ public class LaunchTest {
   private Uri launched(Intent i) {
     ActivityController<LauncherActivity> a = Robolectric.buildActivity(LauncherActivity.class, i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)).setup();
     ShadowLooper.idleMainLooper();
-    a.destroy(); // αλλιώς η επόμενη εκκίνηση θεωρεί ότι το app είναι ήδη ανοιχτό
+    a.destroy(); // otherwise the next launch thinks the app is already open
     for (Intent n; (n = shadowOf(app).getNextStartedActivity()) != null; ) if (Intent.ACTION_VIEW.equals(n.getAction())) return n.getData();
     return null;
   }
@@ -74,7 +74,7 @@ public class LaunchTest {
       .metaData.getString("android.support.customtabs.trusted.MANAGE_SPACE_URL"));
   }
 
-  /** Κοινοποιεί και περιμένει είτε την εφαρμογή είτε μήνυμα λάθους (null). */
+  /** Shares and waits for either the app or an error message (null). */
   private Intent share(Intent i) throws Exception {
     ShareActivity a = Robolectric.buildActivity(ShareActivity.class, i).setup().get();
     for (int n = 0; n < 600 && !a.isFinishing(); n++) { Thread.sleep(50); ShadowLooper.idleMainLooper(); }
@@ -114,7 +114,7 @@ public class LaunchTest {
     assertFalse(s.has("image"));
   }
   @Test public void imageReachesLauncher() throws Exception {
-    Bitmap b = Bitmap.createBitmap(2000, 1000, Bitmap.Config.ARGB_8888); // αριστερά κόκκινο, δεξιά διάφανο
+    Bitmap b = Bitmap.createBitmap(2000, 1000, Bitmap.Config.ARGB_8888); // red on the left, transparent on the right
     for (int y = 0; y < 1000; y++) for (int x = 0; x < 1000; x++) b.setPixel(x, y, Color.RED);
     JSONObject s = shared(share(image(file(b, Bitmap.CompressFormat.PNG))));
     for (String k : new String[] {"title", "text", "url"}) assertEquals("", s.getString(k));
@@ -126,14 +126,14 @@ public class LaunchTest {
     Bitmap b = Bitmap.createBitmap(300, 200, Bitmap.Config.ARGB_8888);
     JSONObject s = shared(share(image(file(b, Bitmap.CompressFormat.PNG)).putExtra(Intent.EXTRA_TEXT, "Φακές σούπα").putExtra(Intent.EXTRA_SUBJECT, "Φακές")));
     assertEquals("Φακές", s.getString("title")); assertEquals("Φακές σούπα", s.getString("text")); assertEquals("", s.getString("url"));
-    assertEquals(300, photo(s).getWidth()); // οι μικρές δεν μεγεθύνονται
+    assertEquals(300, photo(s).getWidth()); // small ones are not enlarged
   }
   @Test public void imageFollowsExifRotation() throws Exception {
     Bitmap b = Bitmap.createBitmap(400, 200, Bitmap.Config.ARGB_8888);
     b.eraseColor(Color.BLUE);
     for (int y = 0; y < 200; y++) for (int x = 0; x < 200; x++) b.setPixel(x, y, Color.RED);
     byte[] j = file(b, Bitmap.CompressFormat.JPEG);
-    // SOI και αμέσως μετά APP1 με ένα μόνο πεδίο: Orientation = 6 (90° δεξιόστροφα).
+    // SOI and right after it APP1 with a single field: Orientation = 6 (90° clockwise).
     int[] exif = {0xFF, 0xD8, 0xFF, 0xE1, 0, 34, 'E', 'x', 'i', 'f', 0, 0, 'M', 'M', 0, 42, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0};
     ByteArrayOutputStream o = new ByteArrayOutputStream();
     for (int x : exif) o.write(x);
@@ -149,7 +149,7 @@ public class LaunchTest {
     for (int i = 0; i < px.length; i++) px[i] = r.nextInt() | 0xFF000000;
     Intent out = share(image(file(Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888), Bitmap.CompressFormat.JPEG)));
     photo(shared(out));
-    assertTrue(out.getDataString().length() * 2 < 600_000); // άνετα κάτω από το 1 MB του Intent
+    assertTrue(out.getDataString().length() * 2 < 600_000); // well below the Intent's 1 MB
   }
   @Test public void unreadableImageShowsMessage() throws Exception {
     assertNull(share(image("δεν είμαι εικόνα".getBytes(StandardCharsets.UTF_8))));
@@ -162,7 +162,7 @@ public class LaunchTest {
       assertEquals(app.getString(R.string.bad_image), ShadowToast.getTextOfLatestToast());
     }
   }
-  /** Η οθόνη κοινοποίησης ακολουθεί τη γλώσσα του κινητού· ό,τι δεν είναι ελληνικά, δείχνει αγγλικά. */
+  /** The share screen follows the phone's language; anything that isn't Greek shows English. */
   private void speaks(String nothing, String badImage) throws Exception {
     assertNull(share(new Intent(Intent.ACTION_SEND).setType("text/plain")));
     assertEquals(nothing, ShadowToast.getTextOfLatestToast());

@@ -8,14 +8,14 @@ import { upgrades, upgradeIds } from './upgrade.js';
 const emu = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu');
 export const synced = emu || !!config.apiKey;
 export const state = { meals: {}, weeks: {}, extras: {}, settings: {}, sources: {} };
-// Ποιος είμαι και ποιοι μοιραζόμαστε το σπίτι. guests = όσοι κάλεσα σε δικό τους σπίτι (μόνο οι διαχειριστές).
+// Who I am and who shares the home. guests = people I invited to a home of their own (admins only).
 export const house = { email: '', home: '', admin: false, members: {}, guests: {} };
 export const settings = () => ({ portions: 2, template: TEMPLATE, ...(state.settings.main || {}) });
 
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 const merge = (a, b) => { const o = { ...(isObj(a) ? a : {}) }; for (const k in b) o[k] = isObj(b[k]) ? merge(o[k], b[k]) : b[k]; return o; };
 
-/* ---------- Τοπική αποθήκευση (χωρίς Firebase) ---------- */
+/* ---------- Local storage (without Firebase) ---------- */
 async function localStore({ onChange, onAuth }) {
   const KEY = 'cooking-v1';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
@@ -26,7 +26,7 @@ async function localStore({ onChange, onAuth }) {
   const seed = s ? s.seed || 1 : 0;
   if (s && seed < 3) state.sources = Object.fromEntries(bare().map(x => [x.id, x]));
   if (seed < SEED) {
-    // Μόνο ό,τι λείπει: δεν πειράζουμε φαγητά που έχουν ήδη αλλάξει.
+    // Only what's missing: we don't touch meals that have already been changed.
     const food = s ? foodOf(s) : guessFood(), steps = await stepsIn(food).catch(() => ({}));
     for (const m of starters(food, steps)) if (!state.meals[m.id] && (!s || (seed < 2 && m.url))) state.meals[m.id] = m;
     if (s) for (const [id, p] of upgrades(state.meals, food, steps)) state.meals[id] = { ...state.meals[id], ...p };
@@ -40,12 +40,12 @@ async function localStore({ onChange, onAuth }) {
     set(col, id, d) { state[col][id] = merge(state[col][id], d); save(); },
     unset(col, id, keys) { for (const k of keys) delete state[col][id][k]; save(); },
     del(col, id) { delete state[col][id]; save(); },
-    // Πρώτα στον δίσκο: αν δεν χωράει, δεν αλλάζει τίποτα.
+    // To disk first: if it doesn't fit, nothing changes.
     async replace(data) { localStorage.setItem(KEY, JSON.stringify(data)); for (const c of COLS) state[c] = data[c]; onChange(); },
   };
 }
 
-/* ---------- Firestore: ζωντανός συγχρονισμός + offline ---------- */
+/* ---------- Firestore: live sync + offline ---------- */
 async function cloudStore({ onChange, onAuth, onError, onHouse }) {
   const F = await import('./vendor/firebase.js');
   const app = F.initializeApp(emu ? { apiKey: 'demo', projectId: 'demo-cooking' } : config);
@@ -55,24 +55,24 @@ async function cloudStore({ onChange, onAuth, onError, onHouse }) {
   const col = c => F.collection(db, 'homes', house.home, c), people = F.collection(db, 'people');
   let unsub = [];
 
-  // Σε ποιο σπίτι ανήκει ο λογαριασμός; Χωρίς σήμα μένει ό,τι ίσχυε την τελευταία φορά.
+  // Which home does the account belong to? Without a signal, whatever applied last time stays.
   async function findHome(user) {
     const email = user.email.toLowerCase(), key = 'home:' + user.uid;
     const own = F.doc(people, email), read = async ref => { const d = await F.getDocFromServer(ref); return d.exists() ? d.data() : {}; };
-    // Άρνηση = null. Οτιδήποτε άλλο σημαίνει ότι δεν πήραμε απάντηση, και πάει στο catch.
+    // Refusal = null. Anything else means we got no answer, and goes to the catch.
     const ask = ref => read(ref).catch(e => { if (e.code === 'permission-denied') return null; throw e; });
     try {
       const [admin, me] = await Promise.all([ask(F.doc(db, 'admin', 'check')), ask(own)]);
       let home = admin ? 'home' : me?.home || '';
-      // Ισχύουν ακόμα οι παλιοί κανόνες, χωρίς προσκλήσεις: ό,τι επιτρεπόταν συνεχίζει να δουλεύει.
+      // The old rules are still in force, without invitations: whatever was allowed keeps working.
       if (!home && !me && await ask(F.doc(db, 'homes', 'home', 'settings', 'main'))) home = 'home';
-      if (admin && !me.home) await F.setDoc(own, { home, by: email, at: Date.now() }); // για να φαίνεται στα μέλη
+      if (admin && !me.home) await F.setDoc(own, { home, by: email, at: Date.now() }); // so members can see it
       home ? localStorage.setItem(key, home) : localStorage.removeItem(key);
       return { email, home, admin: !!admin, invites: !!(home && me) };
     } catch (e) { console.error(e); return { email, home: localStorage.getItem(key) || '', offline: true }; }
   }
   async function seedIfNew() {
-    // Ρωτάμε τον server, όχι την cache, ώστε να μην ξαναγραφτούν αρχικά δεδομένα πάνω στα δικά σας.
+    // We ask the server, not the cache, so starter data isn't written again over yours.
     let snap;
     try { snap = await F.getDocFromServer(F.doc(col('settings'), 'main')); }
     catch (e) { if (e.code === 'permission-denied') onError(e); return; }
@@ -81,7 +81,7 @@ async function cloudStore({ onChange, onAuth, onError, onHouse }) {
       if ((snap.data().seed || 1) >= SEED) return;
       const food = foodOf(snap.data());
       let docs, steps; try { steps = await stepsIn(food); docs = await Promise.all(upgradeIds.map(id => F.getDocFromServer(F.doc(col('meals'), id)))); }
-      catch { return; } // χωρίς σήμα: θα ξαναδοκιμάσει στο επόμενο άνοιγμα
+      catch { return; } // no signal: it will try again at the next launch
       for (const [id, p] of upgrades(Object.fromEntries(docs.filter(d => d.exists()).map(d => [d.id, d.data()])), food, steps)) b.update(F.doc(col('meals'), id), p);
       b.set(F.doc(col('settings'), 'main'), { seed: SEED }, { merge: true });
       return b.commit().catch(e => console.error(e));
@@ -99,7 +99,7 @@ async function cloudStore({ onChange, onAuth, onError, onHouse }) {
     Object.assign(house, { email: user?.email.toLowerCase() || '', home: '', admin: false, invites: false, members: {}, guests: {} });
     if (!user) return onAuth('out');
     onAuth('wait', user.email);
-    // Με γνωστό σπίτι ξεκινάμε αμέσως, και ο έλεγχος γίνεται παράλληλα.
+    // With a known home we start right away, and the check runs in parallel.
     const last = localStorage.getItem('home:' + user.uid);
     if (last) { house.home = last; listen(user); }
     const me = await findHome(user); if (mine !== turn) return;
@@ -109,7 +109,7 @@ async function cloudStore({ onChange, onAuth, onError, onHouse }) {
     if (moved || !last) { clear(); listen(user); }
     if (me.invites) {
       const watch = (k, q) => unsub.push(F.onSnapshot(q, s => { house[k] = Object.fromEntries(s.docs.map(d => [d.id, d.data()]).filter(([, d]) => k === 'members' || d.home !== house.home)); onHouse(); }, e => console.error(e)));
-      // Οι ανοιχτές ακροάσεις δεν κόβονται αμέσως από τους κανόνες, γι' αυτό παρακολουθούμε τη δική μας πρόσκληση.
+      // Open listeners aren't cut immediately by the rules, so we watch our own invitation.
       if (!me.admin) unsub.push(F.onSnapshot(F.doc(people, me.email), d => { if (d.exists() || d.metadata.fromCache || mine !== turn) return; localStorage.removeItem('home:' + user.uid); clear(); onAuth('denied', user.email); }, e => console.error(e)));
       watch('members', F.query(people, F.where('home', '==', house.home)));
       if (me.admin) watch('guests', F.query(people, F.where('by', '==', house.email)));
@@ -124,25 +124,25 @@ async function cloudStore({ onChange, onAuth, onError, onHouse }) {
     seedIfNew();
   }
   return {
-    // Δεν περιμένουμε τον server: η αλλαγή φαίνεται αμέσως και στέλνεται μόλις υπάρξει δίκτυο.
+    // We don't wait for the server: the change shows at once and is sent as soon as there's a network.
     set(c, id, d) { F.setDoc(F.doc(col(c), id), d, { merge: true }).catch(onError); },
     unset(c, id, keys) { F.setDoc(F.doc(col(c), id), Object.fromEntries(keys.map(k => [k, F.deleteField()])), { merge: true }).catch(onError); },
     del(c, id) { F.deleteDoc(F.doc(col(c), id)).catch(onError); },
-    // Επαναφορά αντιγράφου: πρώτα γράφονται όλα και μετά σβήνονται όσα δεν υπάρχουν σε αυτό.
+    // Restoring a backup: first everything is written, then whatever isn't in it is deleted.
     async replace(data) {
       const ops = [...COLS.flatMap(c => Object.entries(data[c]).map(([id, d]) => b => b.set(F.doc(col(c), id), d))),
         ...COLS.flatMap(c => Object.keys(state[c]).filter(id => !data[c][id]).map(id => b => b.delete(F.doc(col(c), id))))];
-      // Ετοιμάζονται όλες οι ομάδες πριν σταλεί η πρώτη, ώστε ένα λάθος στα δεδομένα να μην αφήσει μισή επαναφορά.
+      // All the batches are prepared before the first is sent, so an error in the data can't leave half a restore.
       const batches = []; for (let i = 0; i < ops.length; i += 400) { const b = F.writeBatch(db); ops.slice(i, i + 400).forEach(f => f(b)); batches.push(b); }
       for (const b of batches) b.commit().catch(onError);
     },
     login() {
-      // Στον τοπικό εξομοιωτή δεν υπάρχει παράθυρο της Google· ο λογαριασμός δίνεται στη διεύθυνση.
+      // The local emulator has no Google window; the account is given in the address.
       if (emu) { const email = new URLSearchParams(location.search).get('emu'); return F.signInWithCredential(auth, F.GoogleAuthProvider.credential(JSON.stringify({ sub: email, email, email_verified: true }))); }
       const g = new F.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' });
       return F.signInWithPopup(auth, g);
     },
-    // Προσωρινή άδεια της Google (περίπου μία ώρα) για το ημερολόγιο. Μένει μόνο στη μνήμη.
+    // Temporary permission from Google (about one hour) for the calendar. It stays in memory only.
     async calendarToken() {
       if (emu) return 'emu';
       const g = new F.GoogleAuthProvider();
@@ -150,7 +150,7 @@ async function cloudStore({ onChange, onAuth, onError, onHouse }) {
       g.setCustomParameters({ login_hint: auth.currentUser.email });
       return F.GoogleAuthProvider.credentialFromResult(await F.reauthenticateWithPopup(auth.currentUser, g))?.accessToken;
     },
-    // Πρόσκληση με email, στο σπίτι μας ή σε καινούργιο. Απορρίπτεται αν ο άλλος έχει ήδη σπίτι.
+    // Invitation by email, to our home or a new one. Rejected if the other person already has a home.
     invite: (email, home = house.home) => F.setDoc(F.doc(people, email), { home, by: house.email, at: Date.now() }),
     newHome: () => F.doc(people).id,
     uninvite: email => F.deleteDoc(F.doc(people, email)),

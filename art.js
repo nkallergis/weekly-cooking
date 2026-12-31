@@ -1,4 +1,4 @@
-// Ζωγραφίζει κάθε φαγητό: το σκεύος βγαίνει από την κατηγορία και όσα έχει μέσα από τα υλικά του.
+// Draws each meal: the dish comes from the category and its contents from the ingredients.
 import { greekFor } from './foods.js';
 const c = (x, y, r, f, more = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${more}/>`;
 const e = (x, y, rx, ry, f, more = '') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${more}/>`;
@@ -7,7 +7,7 @@ const p = (d, f, more = '') => `<path d="${d}" fill="${f}" ${more}/>`;
 const s = (d, col, w = 3) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const at = (x, y, turn, k, body) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})">${body}</g>`;
 
-// Υλικά, γύρω από το (0,0), με ακτίνα περίπου 10
+// Ingredients, around (0,0), with a radius of about 10
 const BITS = {
   shrimp: s('M7 -5A8 8 0 1 0 5 7', '#ff8a5c', 7) + s('M-5 -5l3 3M-8 1l4 0M-4 7l2 -3', '#ffc3a6', 1.8) + p('M5 4l7 1-4 6z', '#ff6b3d'),
   fish: r(-13, -8, 26, 16, 7, '#ff9a76') + s('M-6 -5q4 5 0 10M1 -5q4 5 0 10M7 -4q3 4 0 8', '#ffd2bf', 2),
@@ -36,14 +36,14 @@ const FIND = [
   ['pumpkin', /^κολοκύθα/], ['pear', /αχλάδι/], ['lemon', /λεμόνι|λάιμ/], ['broccoli', /μπρόκολο/], ['tomato', /ντοματίνια|^ντομάτ/], ['egg', /αυγ[άόο]/], ['potato', /πατάτ/], ['mushroom', /μανιτάρι/], ['olive', /ελιές/], ['pepper', /πιπεριές|πιπεριά/], ['carrot', /καρότ/],
   ['cheese', /φέτα|τόφου|τυρί|μοτσαρέλα|κασέρι/], ['leaf', /μαϊντανός|σπανάκι|άνηθος|βασιλικός|κρεμμυδάκι|λάχανο|μαρούλι|φασολάκια|σέλινο|σέλερι|πράσο|κολοκυθάκια|δάφνη/], ['onion', /κρεμμύδι/],
 ];
-// Όνομα σε άλλη γλώσσα → και οι ελληνικές λέξεις του, μία μία, για να ισχύουν οι ίδιοι κανόνες.
+// Name in another language → its Greek words too, one by one, so the same rules apply.
 const words = s => { const g = greekFor(s); return [s.toLowerCase(), ...(g ? g.split(' ') : [])]; };
 const names = m => (m?.ingredients || []).flatMap(g => words(g.name));
 function bits(m, max, skip = []) {
   const ns = names(m); if (!ns.length && m?.name) ns.push(...m.name.toLowerCase().split(/\s+/), ...words(m.name).slice(1));
   return FIND.filter(([k, re]) => !skip.includes(k) && ns.some(n => re.test(n))).slice(0, max).map(x => x[0]);
 }
-// Σκορπά έως 3 είδη πάνω στο φαγητό· το πρώτο βγαίνει μεγαλύτερο.
+// Scatters up to 3 kinds over the food; the first comes out larger.
 const SPOTS = [[47, 48, -20, 1.350], [74, 72, 25, 1.200], [74, 46, 10, 1.050], [45, 74, -35, 1], [60, 61, 40, .950], [60, 36, 60, .800], [60, 85, 0, .800]];
 const scatter = b => b.length ? SPOTS.map(([x, y, a, k], i) => at(x, y, a, k, BITS[b[i % b.length]])).slice(0, b.length === 1 ? 4 : 7).join('') : '';
 const has = (m, re) => names(m).some(n => re.test(n)) || words(m?.name || '').some(n => re.test(n));
@@ -70,8 +70,8 @@ const DRAW = {
   free: () => shade + c(60, 60, 42, '#fff') + c(60, 60, 30, '#f3ece6') + s('M8 32v14q0 7 6 7t6 -7V32M14 32v60', '#4b4a57', 4) + s('M106 92V32q-9 8 -8 28 0 6 8 6', '#4b4a57', 4),
 };
 export const TONES = ['batch', 'pasta', 'wok', 'legumes', 'eggs', 'oven', 'comfort', 'sweet', 'left', 'free'];
-// kind: κατηγορία, 'left' ή 'free' · m: το φαγητό, αν υπάρχει
+// kind: category, 'left' or 'free' · m: the meal, if there is one
 export const art = (kind, m) => `<svg class="art" viewBox="0 0 120 120" aria-hidden="true">${(DRAW[kind] || DRAW.free)(m)}</svg>`;
-// Το σχέδιο μιας κατηγορίας, με τυπικά υλικά.
+// The drawing for a category, with typical ingredients.
 const TYPICAL = { batch: 'μοσχάρι,πατάτες,καρότο,ντομάτα', pasta: 'ντοματίνια,βασιλικός', wok: 'γαρίδες,πιπεριές,άνηθος', legumes: 'φακές,καρότο,δάφνη', eggs: 'ντοματίνια,άνηθος', oven: 'κοτόπουλο,λεμόνι,μπρόκολο', sweet: 'μπισκότα' };
 export const sample = k => art(k, { name: k === 'comfort' ? 'πίτσα' : '', ingredients: (TYPICAL[k] || '').split(',').map(name => ({ name })) });

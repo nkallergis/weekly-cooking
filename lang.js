@@ -1,5 +1,5 @@
-// Γλώσσα της εφαρμογής, ανά συσκευή. Χωρίς DOM.
-// Κλειδί κάθε κειμένου είναι το ίδιο το ελληνικό κείμενο. Τα κοινά δεδομένα μένουν πάντα στα ελληνικά· μεταφράζεται μόνο ό,τι δείχνουμε.
+// The app's language, per device. No DOM.
+// The key of each text is the Greek text itself. Shared data always stays in Greek; only what we show is translated.
 import EN from './lang-en.js';
 import FR from './lang-fr.js';
 import DE from './lang-de.js';
@@ -15,7 +15,7 @@ let choice = 'auto';
 try { choice = localStorage.getItem(KEY); } catch {}
 export let lang, locale;
 export const langChoice = () => Object.hasOwn(ALL, choice || '') ? choice : 'auto';
-// 'auto' = η γλώσσα του κινητού, και αγγλικά αν δεν την έχουμε.
+// 'auto' = the phone's language, or English if we don't have it.
 export function setLang(v) {
   if (v) { choice = v; try { localStorage.setItem(KEY, v); } catch {} }
   lang = langChoice() !== 'auto' ? choice : Object.keys(ALL).find(k => k === (globalThis.navigator?.language || '').slice(0, 2).toLowerCase()) || 'en';
@@ -23,9 +23,9 @@ export function setLang(v) {
 }
 setLang();
 
-// Δεν κάνει escape: ό,τι έγραψε χρήστης και πάει σε HTML περνά από το esc() πριν γίνει παράμετρος.
+// Doesn't escape: anything a user wrote that goes into HTML passes through esc() before becoming a parameter.
 export const t = (s, p = {}) => (ALL[lang].words[s] ?? s).replace(/\{(\w+)\}/g, (m, k) => k in p ? p[k] : m);
-// Ενικός ή πληθυντικός, με το n διαθέσιμο ως {n}.
+// Singular or plural, with n available as {n}.
 export const tn = (n, one, many, p) => t(n === 1 ? one : many, { n, ...p });
-// Μονάδα δίπλα σε ποσότητα. Στις μεταφράσεις γράφεται «ενικός|πληθυντικός».
+// Unit next to an amount. In the translations it's written "singular|plural".
 export const unitText = (u, q = 2) => { const [one, many = one] = t(u).split('|'); return q > 1 ? many : one; };

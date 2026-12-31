@@ -1,8 +1,8 @@
-// Εναλλακτικές για το σημερινό φαγητό. Χωρίς DOM.
+// Alternatives for today's meal. No DOM.
 import { addDays, canon, daysCovered, isBusy, isSlow, lastUsed, QUICK, shoppingList } from './logic.js';
 
-// Ποια υλικά μάλλον λείπουν: ό,τι δεν τσεκαρίστηκε στα ψώνια της εβδομάδας και δεν το έχουμε πάντα σπίτι.
-// null = δεν τσεκάρετε ψώνια αυτή την εβδομάδα, άρα δεν ξέρουμε.
+// Which ingredients are probably missing: anything not checked in the week's shopping that we don't always have at home.
+// null = you aren't checking off shopping this week, so we don't know.
 export function missing(m, { week, meals, portions, staples = {} }) {
   if (!m?.ingredients?.length || !Object.values(week?.checked || {}).some(x => x != null && x !== false)) return null;
   const have = new Set(shoppingList({ week, meals, portions, staples }).filter(i => i.done || i.home).map(i => i.key));
@@ -17,16 +17,16 @@ export function missing(m, { week, meals, portions, staples = {} }) {
 }
 const hash = s => { let h = 7; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h; };
 
-// Έως max προτάσεις: { id, from } όπου from = η μέρα της ίδιας εβδομάδας που το έχει ήδη (τότε οι δύο μέρες αλλάζουν θέση).
-// Ίδια δεδομένα και ίδια μέρα → ίδια σειρά, για να μην αλλάζουν οι κάρτες ενώ τις κοιτάς.
+// Up to max suggestions: { id, from } where from = the day of the same week that already has it (then the two days swap).
+// Same data and same day → same order, so the cards don't change while you look at them.
 export function options({ week, weekId, i, meals, weeks, template = [], portions, staples, busy, max = 5 }) {
   const days = week?.days || {}, now = days[i], mine = meals[now?.meal], today = addDays(weekId, i);
   const planned = new Set(Object.values(days).map(d => d?.meal).filter(Boolean)), used = lastUsed(weeks, weekId), recent = addDays(today, -8);
   const single = j => days[j]?.kind === 'meal' && meals[days[j].meal] && meals[days[j].meal].cat !== 'batch';
   const out = [];
-  // Ένα μαγειρευτό το περιμένουν τα περισσεύματά του: δεν μετακινείται από εδώ.
+  // A batch-cooked meal has leftovers depending on it: it isn't moved from here.
   if (!(now?.kind === 'meal' && daysCovered(week, i, meals) > 1)) for (let j = i + 1; j < 7 && out.length < 2; j++) if (single(j) && days[j].meal !== now?.meal) out.push({ id: days[j].meal, from: j });
-  const hurry = isBusy(busy, template, i); // μέρα με λίγο χρόνο: μόνο γρήγορα
+  const hurry = isBusy(busy, template, i); // day with little time: quick ones only
   const slow = !hurry && (mine ? mine.cat === 'batch' : template[i] === 'batch'), per = {};
   const pool = Object.values(meals).filter(m => m.cat !== 'sweet' && !(m.like < 0) && m.ingredients?.length && !planned.has(m.id) && (slow || m.cat !== 'batch') && !(hurry && (!QUICK.includes(m.cat) || isSlow(m))) && !(used[m.id] > recent))
     .map(m => ({ m, lack: missing(m, { week, meals, portions, staples })?.length || 0, h: hash(today + m.id) }))

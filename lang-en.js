@@ -1,6 +1,6 @@
-// Αγγλικά. Αριστερά το ελληνικό κείμενο ακριβώς όπως είναι στον κώδικα, με τα ίδια {κενά}.
+// English. On the left the Greek text exactly as it is in the code, with the same {placeholders}.
 export default {
-  // Μέρες, κατηγορίες, τμήματα, μονάδες, χρώματα
+  // Days, categories, departments, units, colours
   'Σάββατο': 'Saturday', 'Κυριακή': 'Sunday', 'Δευτέρα': 'Monday', 'Τρίτη': 'Tuesday', 'Τετάρτη': 'Wednesday', 'Πέμπτη': 'Thursday', 'Παρασκευή': 'Friday',
   'Σάβ': 'Sat', 'Κυρ': 'Sun', 'Δευ': 'Mon', 'Τρί': 'Tue', 'Τετ': 'Wed', 'Πέμ': 'Thu', 'Παρ': 'Fri',
   'Μαγειρευτό ΣΚ': 'Weekend batch cook', 'Ζυμαρικά': 'Pasta', 'Γουόκ / Τηγάνι': 'Wok / Frying pan', 'Όσπρια / Σούπα': 'Pulses / Soup',
@@ -10,20 +10,20 @@ export default {
   'γρ': 'g', 'τεμ': 'pc|pcs', 'σκελίδες': 'clove|cloves', 'κ.σ.': 'tbsp', 'κ.γ.': 'tsp', 'φέτες': 'slice|slices', 'κονσέρβα': 'can|cans', 'ματσάκι': 'bunch|bunches', 'πακέτο': 'pack|packs',
   'Κοραλί': 'Coral', 'Μελί': 'Honey', 'Πράσινο': 'Green', 'Τιρκουάζ': 'Teal', 'Μπλε': 'Blue', 'Δαμασκηνί': 'Plum',
 
-  // Γενικά
+  // General
   'Φόρτωση…': 'Loading…', 'Αναίρεση': 'Undo', 'Κλείσιμο': 'Close', 'Άκυρο': 'Cancel', 'Αποθήκευση': 'Save', 'Αποθηκεύτηκε': 'Saved', 'Επεξεργασία': 'Edit', 'Βάλε': 'Add', 'Πρόσθεσε': 'Add',
   'Λιγότερες': 'Fewer', 'Περισσότερες': 'More', 'Αφαίρεση: {name}': 'Remove: {name}', 'Αφαιρέθηκε: {name}': 'Removed: {name}', 'Διαγράφηκε: {name}': 'Deleted: {name}',
   'Χωρίς σύνδεση. Οι αλλαγές θα σταλούν μόλις επανέλθει.': 'You’re offline. Changes will be sent when you’re back online.',
   'Πρόβλημα συγχρονισμού ({code}).': 'Sync problem ({code}).', 'Δεν υπάρχει σύνδεση στο internet.': 'There’s no internet connection.',
   'Η εφαρμογή δεν ξεκίνησε: {why}': 'The app didn’t start: {why}', 'Νέα έκδοση του Android app: κατέβασέ την': 'New version of the Android app: download it',
 
-  // Σύνδεση
+  // Sign-in
   'Συνδέσου για να βλέπετε το ίδιο πρόγραμμα.': 'Sign in to share the same meal plan.', 'Ο λογαριασμός {email} δεν έχει πρόσβαση σε αυτό το πρόγραμμα.': 'The account {email} doesn’t have access to this meal plan.',
   'Σύνδεση με Google': 'Sign in with Google', 'Σύνδεση με άλλον λογαριασμό': 'Use another account', 'Αποσύνδεση': 'Sign out', 'Η σύνδεση απέτυχε ({code}).': 'Sign-in failed ({code}).',
   'Ο browser μπλόκαρε το παράθυρο της Google. Επίτρεψέ το και ξαναπροσπάθησε.': 'The browser blocked the Google window. Allow it and try again.',
   'Αυτή η διεύθυνση δεν είναι στα Authorized domains του Firebase.': 'This address isn’t in Firebase’s Authorized domains.', 'Η σύνδεση με Google δεν είναι ενεργή στο Firebase.': 'Google sign-in isn’t enabled in Firebase.',
 
-  // Εβδομάδα
+  // Week
   'Εβδομάδα': 'Week', 'Αυτή η εβδομάδα': 'This week', 'Επόμενη εβδομάδα': 'Next week', 'Προηγούμενη εβδομάδα': 'Previous week', 'Παλιότερη εβδομάδα': 'Past week', 'Μελλοντική εβδομάδα': 'Future week', 'Εβδομάδα {date}': 'Week of {date}',
   'Διάλεξε φαγητό': 'Choose a meal', 'Περίσσευμα': 'Leftovers', 'Ελεύθερη μέρα': 'Free day', 'Εκτός λίστας': 'Nothing to buy', 'Κενή': 'Empty',
   'για {n} μέρες': 'for {n} days', 'λείπουν τα υλικά': 'no ingredients yet', '1 μερίδα': '1 serving', '{n} μερίδες': '{n} servings',
@@ -31,21 +31,21 @@ export default {
   'Άλλη πρόταση για {day}': 'Another suggestion for {day}', 'Γέμισε τις κενές μέρες': 'Fill the empty days', 'Και κάτι γλυκό;': 'Something sweet?', 'Γλυκό της εβδομάδας': 'Dessert of the week',
   'Δεν υπάρχει κάτι να προτείνω για τις κενές μέρες.': 'I have nothing to suggest for the empty days.', 'Δεν υπάρχει άλλο φαγητό σε αυτή την κατηγορία.': 'There are no other meals in this category.',
 
-  // Μέρα
+  // Day
   'Μαγείρεψέ το': 'Cook it', 'Φτιάξε το': 'Make it', 'Άνοιξε τη συνταγή': 'Open the recipe', 'Άνοιξε τη συνταγή: {name}': 'Open the recipe: {name}', 
   'Μερίδες αυτή τη μέρα': 'Servings this day', 'Μετακίνηση σε άλλη μέρα': 'Move to another day', 'Μετακίνηση': 'Move', 'Αν η μέρα έχει ήδη κάτι, αλλάζουν θέση.': 'If that day already has something, they swap places.',
   'Κάτι άλλο': 'Something else', 'π.χ. Έξω με φίλους': 'e.g. Out with friends', 'Άδειασε τη μέρα': 'Clear the day', 'Η μέρα άδειασε': 'Day cleared',
   'Όχι ξανά': 'Not again', 'Τελευταία φορά {date}': 'Last time {date}', 'Όχι πρόσφατα': 'Not recently', 'Χωρίς γλυκό': 'No dessert', 'Αφαιρέθηκε το γλυκό': 'Dessert removed', 'Πρόσθεσε γλυκά από τα Φαγητά.': 'Add desserts from Meals.',
   'Θέλεις να μπει στο πρόγραμμα;': 'Add it to the plan?', 'Όχι τώρα': 'Not now', 'Μπήκε: {what}': 'Added: {what}', 'Πήγε: {what}': 'Moved to: {what}', 'γλυκό {date}': 'dessert {date}',
 
-  // Ψώνια
+  // Shopping
   'Ψώνια': 'Shopping', 'Πρόσθεσε κάτι άλλο': 'Add something else', 'Πρόοδος': 'Progress', 'Τα πήραμε όλα': 'Got everything', '{got} από {total}': '{got} of {total}', 'Εκτός προγράμματος': 'Extras',
   'Σβήσε όσα πήραμε': 'Clear what we got', 'Τα πήραμε': 'In the basket', 'Τα έχετε σπίτι ({n})': 'Already at home ({n})', 'Τελείωσε': 'Ran out', 'Τελείωσε: {name}': 'Ran out: {name}',
   'Τι έχετε πάντα σπίτι;': 'What do you always have?', 'Όσα διαλέξεις δεν μπαίνουν στα ψώνια': 'What you pick stays off the shopping list', 'Κοινοποίησε όσα λείπουν': 'Share what’s left',
   'Μόλις βάλεις φαγητά στην εβδομάδα, τα υλικά τους εμφανίζονται εδώ.': 'Once you add meals to the week, their ingredients appear here.', 'Μπήκε στα ψώνια: {name}': 'Added to shopping: {name}',
   'Σβήστηκε 1 είδος': '1 item cleared', 'Σβήστηκαν {n} είδη': '{n} items cleared', 'Μπήκαν {n} είδη': '{n} items added', 'Δεν λείπει τίποτα.': 'Nothing left to buy.', 'Αντιγράφηκε': 'Copied', 'Η κοινοποίηση απέτυχε.': 'Sharing failed.',
 
-  // Φαγητά
+  // Meals
   'Φαγητά': 'Meals', '{n} στη συλλογή σας': '{n} in your collection', 'Νέο φαγητό': 'New meal', 'Νέα συνταγή': 'New recipe', 'Κανένα ακόμα': 'None yet', 'Αγαπημένο': 'Favourite', 'Κανονικό': 'Normal',
   'Αναζήτηση με όνομα ή υλικό': 'Search by name or ingredient', 'Ψάξε όνομα ή υλικό': 'Search name or ingredient', 'Δεν βρέθηκε κάτι με αυτά τα λόγια.': 'Nothing matches that search.',
   'Link συνταγής': 'Recipe link', 'Διάβασε': 'Read', 'Από φωτογραφία ή screenshot': 'From a photo or screenshot',
@@ -57,16 +57,16 @@ export default {
   'Γράψε για πόσες μερίδες είναι.': 'Enter how many servings it makes.', 'Δεν βρήκα υλικά στο κείμενο.': 'I couldn’t find any ingredients in the text.',
   'Μπήκε 1 υλικό. Έλεγξέ το και πάτησε Αποθήκευση.': '1 ingredient added. Check it and tap Save.', 'Μπήκαν {n} υλικά. Έλεγξέ τα και πάτησε Αποθήκευση.': '{n} ingredients added. Check them and tap Save.',
 
-  // Μαγείρεμα
+  // Cooking
   'Για όλη τη δόση': 'For the whole batch', 'Για 1 μερίδα': 'For 1 serving', 'Για {n} μερίδες': 'For {n} servings',
   'Δεν έχει βήματα ακόμα. Δες τα στη συνταγή ή πρόσθεσέ τα από την επεξεργασία.': 'No steps yet. See them in the recipe, or tap Edit to add them.', 'Δεν έχει βήματα ακόμα. Πρόσθεσέ τα από την επεξεργασία.': 'No steps yet. Tap Edit to add them.',
 
-  // Παρόμοια
+  // Similar
   'Παρόμοια': 'Similar', 'Αντί για {name}': 'Instead of {name}', 'Από τα δικά σας': 'From your own', 'Βάλε: {name}': 'Add: {name}', 'Ψάξε στο {site}': 'Search {site}', 'Βρήκες κάτι άλλο;': 'Found something else?',
   'Βάλε το στο πρόγραμμα': 'Add to the plan', 'Διαχείριση πηγών': 'Manage sources', 'Καμία ενεργή πηγή. Ενεργοποίησε κάποια από τις Ρυθμίσεις.': 'No sources are on. Turn one on in Settings.',
   'Μπήκε. Πρόσθεσε τα υλικά για τα ψώνια.': 'Added. Now add its ingredients for the shopping list.', 'Γράψε όνομα και link που αρχίζει με https://': 'Enter a name and a link that starts with https://',
 
-  // Ανάγνωση συνταγής
+  // Reading a recipe
   'Διαβάζω τη συνταγή…': 'Reading the recipe…', 'Ανάγνωση': 'Reading', 'Παίρνει συνήθως μερικά δευτερόλεπτα. Αν το AI έχει φόρτο, ξαναπροσπαθώ μόνος μου.': 'This usually takes a few seconds. If the AI is busy, I keep trying.', 'Δοκίμασε ξανά': 'Try again', 'Από τη φωτογραφία': 'From the photo',
   'Την έχετε ήδη στα φαγητά σας.': 'You already have this one in your meals.', 'Έλεγξέ την και πάτησε Αποθήκευση.': 'Check it and tap Save.', 'Έλεγξε υλικά και κατηγορία και πάτησε Αποθήκευση.': 'Check the ingredients and category, then tap Save.',
   'Δεν έγραφε μερίδες, υπέθεσα 4. Έλεγξε τις ποσότητες.': 'It didn’t say how many servings, so I assumed 4. Check the quantities.', 'Δεν μπόρεσα να διαβάσω τα υλικά. Αντίγραψέ τα από τη σελίδα.': 'I couldn’t read the ingredients. Copy them from the page.',
@@ -76,7 +76,7 @@ export default {
   'Το AI δεν απάντησε. Ξαναπροσπάθησε σε λίγο.': 'The AI didn’t respond. Try again in a moment.', 'Αυτή η εικόνα δεν ανοίγει. Δοκίμασε screenshot ή JPG.': 'This image won’t open. Try a screenshot or a JPG.',
   'Επικόλλησε ένα link που αρχίζει με https://': 'Paste a link that starts with https://', 'Γράψε πρώτα το link της συνταγής.': 'Enter the recipe link first.',
 
-  // Ημερολόγιο
+  // Calendar
   'Στείλε στο ημερολόγιο': 'Send to calendar', 'Ενημέρωσε το ημερολόγιο': 'Update the calendar', 'Είναι στο ημερολόγιο ✓': 'In the calendar ✓', 'Στέλνω…': 'Sending…', 'Σε ποιο ημερολόγιο;': 'Which calendar?',
   'Η επιλογή ισχύει για όλο το σπίτι': 'This applies to your whole home', 'Το προσωπικό σου': 'Your personal one', 'Το ημερολόγιο «{name}» ενημερώθηκε.': 'The calendar “{name}” is up to date.', 'Τα γεύματα θα πηγαίνουν στο «{name}».': 'Meals will go to “{name}”.',
   'Κάτι πήγε στραβά με το ημερολόγιο ({code}).': 'Something went wrong with the calendar ({code}).', 'Τα παλιά γεύματα έμειναν στο προηγούμενο ημερολόγιο. Σβήσε τα από εκεί.': 'The old meals are still in the previous calendar. Delete them there.',
@@ -85,7 +85,7 @@ export default {
   'Δεν μπορώ να γράψω σε αυτό το ημερολόγιο. Διάλεξε άλλο από τις Ρυθμίσεις.': 'I can’t write to this calendar. Choose another in Settings.', 'Το παράθυρο της Google έκλεισε πριν ολοκληρωθεί.': 'The Google window was closed before finishing.',
   'Διάλεξε τον λογαριασμό με τον οποίο είσαι συνδεδεμένος.': 'Choose the account you’re signed in with.',
 
-  // Ρυθμίσεις
+  // Settings
   'Ρυθμίσεις': 'Settings', 'Εμφάνιση': 'Appearance', 'Θέμα': 'Theme', 'Αυτόματο': 'Auto', 'Φωτεινό': 'Light', 'Σκούρο': 'Dark', 'Χρώμα': 'Colour', 'Γλώσσα': 'Language', 'Αυτόματα': 'Auto', 'Ισχύει μόνο σε αυτό το κινητό.': 'Applies only to this phone.',
   'Μερίδες': 'Servings', 'Μερίδες ανά γεύμα': 'Servings per meal', 'Τι τρώμε κάθε μέρα': 'What we eat each day', 'Από εδώ βγαίνουν οι προτάσεις για τις κενές μέρες.': 'Used to suggest meals for the empty days.',
   'Πηγές συνταγών': 'Recipe sources', 'Από εδώ βγαίνουν οι παρόμοιες συνταγές.': 'Similar recipes come from here.', '1 συνταγή': '1 recipe', '{n} συνταγές': '{n} recipes', 'μόνο αναζήτηση': 'search only', 'Καμία πηγή': 'No sources',
@@ -95,7 +95,7 @@ export default {
   'Διάλεξε ημερολόγιο': 'Choose a calendar', 'Πάτησε για να το αλλάξεις': 'Tap to change it', 'Για να στέλνεις εκεί την εβδομάδα': 'To send the week there',
   'Το πρόγραμμα είναι κοινό για όλο το σπίτι.': 'The plan is shared by everyone in your home.', 'Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Ο συγχρονισμός ενεργοποιείται με το Firebase.': 'Data stays on this device only. Syncing is turned on with Firebase.', 'Έκδοση {v}': 'Version {v}',
 
-  // Αντίγραφο ασφαλείας
+  // Backup
   'Αντίγραφο ασφαλείας': 'Backup', 'Όλα τα δεδομένα σας σε ένα αρχείο, χωρίς το κλειδί AI.': 'All your data in one file, without the AI key.', 'Κατέβασε αντίγραφο': 'Download a backup', 'Επαναφορά από αρχείο': 'Restore from a file',
   'Το αντίγραφο πήγε στις λήψεις σου.': 'The backup is in your downloads.', 'Επαναφορά': 'Restore', 'Αντίγραφο από {date}': 'Backup from {date}', 'Εβδομάδες': 'Weeks', 'Επιπλέον είδη': 'Extra items', 'Πηγές': 'Sources', 'έχετε {now}, θα γίνουν {then}': '{now} now, {then} after',
   'Αντικατάστησέ τα': 'Replace everything', 'Τα δεδομένα επανήλθαν': 'Data restored',
@@ -123,7 +123,7 @@ export default {
   'Έχει ήδη πρόσβαση.': 'This person already has access.',
   'Δεν έγινε. Ίσως ανήκει ήδη σε άλλο σπίτι.': 'That didn’t work. This person may already belong to another home.',
   'Έτοιμο. Μένει να ανοίξει την εφαρμογή και να συνδεθεί με το {email}.': 'Done. Ask them to open the app and sign in with {email}.',
-  // Νέα εμφάνιση
+  // New look
   'Σήμερα, {day}': 'Today, {day}',
   'Τι θα φάμε σήμερα;': 'What’s for dinner today?',
   'Μέρες που πέρασαν ({n})': 'Past days ({n})',
@@ -143,22 +143,22 @@ export default {
   'Λείπουν {n}: {what}': '{n} missing: {what}', 'Έχετε τα υλικά': 'You have the ingredients', 'Ή μήπως αυτό;': 'Or maybe this?', 'Αλλαγή με: {day}': 'Swap with {day}',
   'Θα φάμε αυτό': 'We’ll have this', 'Σήμερα και εναλλακτικές': 'Today and alternatives', 'Εναλλακτική {n}': 'Alternative {n}', 'Το σημερινό': 'Today’s meal',
   'Άλλαξαν θέση με: {day}': 'Swapped with {day}', 'Σήμερα: {name}': 'Today: {name}',
-  // Χρονόμετρα
+  // Timers
   'Χρονόμετρα': 'Timers', 'Τέλος!': 'Done!', 'Εντάξει': 'OK', 'Το χρονόμετρο σταμάτησε': 'Timer stopped',
   'Ξεκίνα χρονόμετρο: {time}': 'Start timer: {time}', 'Τρέχει χρονόμετρο: {time}': 'Timer running: {time}', 'Σταμάτα το χρονόμετρο: {name}': 'Stop timer: {name}',
   'Για να ακούσεις το χρονόμετρο, κράτα την εφαρμογή ανοιχτή στην οθόνη.': 'To hear the timer, keep the app open on the screen.',
   '1 ώρα': '1 hour', '{n} ώρες': '{n} hours', '1 λεπτό': '1 minute', '{n} λεπτά': '{n} minutes', '1 δευτερόλεπτο': '1 second', '{n} δευτερόλεπτα': '{n} seconds',
-  // Μέρες με λίγο χρόνο
+  // Days with little time
   'Μέρες με λίγο χρόνο': 'Busy days',
   'Εκεί προτείνονται γρήγορα φαγητά.': 'These days get quick meals.',
   'Γρήγορο φαγητό': 'Quick meal',
   'Δεν υπάρχει άλλο γρήγορο φαγητό.': 'There’s no other quick meal.',
-  // Μαγείρεμα βήμα βήμα
+  // Step-by-step cooking
   'Προβολή': 'View', 'Όλα μαζί': 'Overview', 'Βήμα βήμα': 'Step by step', 'Βήμα {n} από {total}': 'Step {n} of {total}', 'Προηγούμενο': 'Previous', 'Επόμενο': 'Next', 'Πάμε': 'Let’s go', 'Έτοιμο!': 'All done!',
-  // Σύρσιμο και καθάρισμα εβδομάδας
+  // Swiping and clearing the week
   'Κράτα το πατημένο για να καθαρίσεις την εβδομάδα.': 'Press and hold to clear the week.', 'Η εβδομάδα άδειασε': 'Week cleared', 'Η εβδομάδα είναι ήδη άδεια.': 'This week is already empty.', 'Καθάρισμα εβδομάδας': 'Clear the week', 'Καθάρισε την εβδομάδα': 'Clear this week',
   'Θα φύγουν όλα τα φαγητά και το γλυκό αυτής της εβδομάδας, για όλο το σπίτι. Τα είδη που έγραψες στα ψώνια μένουν.': 'This removes every meal and the sweet from this week, for your whole home. Items you added to the shopping list stay.',
-  // Ανακάλυψε
+  // Discover
   'Ανακάλυψε': 'Discover',
   'Λείπουν τα υλικά': 'Ingredients missing',
   'Επικόλληση πολλών links': 'Paste many links',
@@ -259,7 +259,7 @@ export default {
   'Το 1 το έχετε ήδη.': 'You already have 1.',
   'Τα {n} τα έχετε ήδη.': 'You already have {n}.',
   'Γρήγορη': 'Quick',
-  // Στήσιμο του σπιτιού και πηγές ανά γλώσσα
+  // Setting up the home, and sources by language
   'Συνέχεια': 'Continue',
   'Ψάχνω στο {site}…': 'Searching {site}…',
   'Φέρε κάρτες από {site} με AI': 'Get cards from {site} with AI',

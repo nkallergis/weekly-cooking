@@ -9,12 +9,12 @@ assert.deepEqual(ev.map(e => [e.day, e.name]), [['2026-12-26', 'Κοκκινισ
 assert.deepEqual(C.weekEvents({ week, weekId, meals, prefix: 'Food:' }).map(e => e.name).slice(1, 3), ['Food: Κοκκινιστό μοσχάρι (περίσσευμα)', 'Food: Έξω']);
 assert.notEqual(C.signature('c', ev), C.signature('c', C.weekEvents({ week, weekId, meals, prefix: 'Food:' })));
 assert.deepEqual([' Food:  x ', '', null, 'α'.repeat(40)].map(C.cleanPrefix), ['Food: x', '', '', 'α'.repeat(30)]);
-// link ανά μέρα, μόνο όπου υπάρχει φαγητό για μαγείρεμα
+// a link per day, only where there's a meal to cook
 const app = 'https://x.io/w/', linked = C.weekEvents({ week, weekId, meals, app });
 assert.deepEqual(linked.map(e => e.cook), [app + '?cook=2026-12-26', '', '', app + '?cook=2026-12-31']);
 assert.notEqual(C.signature('c', ev), C.signature('c', linked));
 assert.equal(C.details({ cook: 'A', url: 'B' }), '🍳 Μαγείρεψέ το / Cook it:\nA\n\nΣυνταγή / Recipe:\nB'); assert.equal(C.details({ cook: '', url: '' }), '');
-// Μικρό ψεύτικο ημερολόγιο, με μία ξένη καταχώριση που δεν πρέπει να αλλάξει
+// A small fake calendar, with one entry of someone else's that must not change
 let seq = 0; const db = new Map([['foreign', { id: 'foreign', summary: 'Οδοντίατρος', start: { date: '2026-12-26' } }]]);
 const res = (status, j) => ({ status, ok: status < 300, json: async () => j });
 const api = C.calendarApi('T', async (u, o) => {

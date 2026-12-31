@@ -1,5 +1,5 @@
-// Τα βήματα των αρχικών φαγητών, γραμμένα για τα υλικά του seed.js. Ένα βήμα σε κάθε γραμμή.
-// Ποσότητες μόνο όπου δεν τις λέει η λίστα υλικών, και πάντα με «για 2 άτομα», γιατί το κείμενο δεν αλλάζει με τις μερίδες.
+// The steps of the starter meals, written for the ingredients of seed.js. One step per line.
+// Amounts only where the ingredient list doesn't give them, and always with "για 2 άτομα", because the text doesn't change with the servings.
 export default {
   kokkinisto: `Στέγνωσε το μοσχάρι με χαρτί κουζίνας και αλατοπιπέρωσέ το.
 Ρόδισέ το σε κατσαρόλα με ελαιόλαδο, σε δυνατή φωτιά, 8 λεπτά, και βγάλ' το σε πιάτο.

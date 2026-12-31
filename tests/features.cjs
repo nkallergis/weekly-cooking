@@ -1,7 +1,7 @@
-// Μετάβαση από παλιά δεδομένα, γλυκά, links συνταγών, επικόλληση και κοινοποίηση λίστας.
+// Migrating old data, desserts, recipe links, pasting and sharing the list.
 const {chromium,devices}=require('playwright'),assert=require('assert'),{all}=require('./page.cjs');const S=__dirname+'/shots/';
 (async()=>{const b=await chromium.launch();const c=await b.newContext({...devices['Pixel 7'],defaultBrowserType:undefined,locale:'el-GR',permissions:['clipboard-read','clipboard-write']});
-// δεδομένα παλιάς έκδοσης, με μια δική του αλλαγή
+// data from an old version, with one change of the user's own
 await c.addInitScript(()=>{if(!localStorage.getItem('cooking-v1'))localStorage.setItem('cooking-v1',JSON.stringify({meals:{fakes:{id:'fakes',cat:'legumes',name:'Φακές της μαμάς',note:'',ingredients:[]},stirfry:{id:'stirfry',cat:'wok',name:'Παλιό',note:'',ingredients:[]}},weeks:{},extras:{},settings:{main:{portions:3,template:['batch','oven','left','legumes','pasta','eggs','wok']}}}))});
 await c.route('**/firebase-config.js',r=>r.fulfill({contentType:'text/javascript',body:'export default {apiKey:\"\"}'}));const p=await c.newPage();p.setDefaultTimeout(8000);const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.clock.setFixedTime(new Date('2026-12-26T10:00:00+02:00'));await p.goto(`http://localhost:${process.env.PORT||8123}/`);await p.locator('.day').first().waitFor();

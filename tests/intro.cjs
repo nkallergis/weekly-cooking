@@ -1,4 +1,4 @@
-// Στήσιμο καινούργιου σπιτιού: γλώσσα, τι δεν τρώτε, πηγές, κάρτες, πρώτη εβδομάδα.
+// Setting up a new home: language, what you don't eat, sources, cards, first week.
 const { open } = require('./page.cjs'), assert = require('assert');
 (async () => {
   await open('intro', async ({ p, st, shot }) => {
@@ -22,13 +22,13 @@ const { open } = require('./page.cjs'), assert = require('assert');
     await p.reload(); await p.locator('.day').first().waitFor(); await p.waitForTimeout(300); assert.equal(await p.locator('#sheet[open]').count(), 0);
   }, { intro: true });
   await open('intro skip en', async ({ p, st, shot }) => {
-    await p.getByText('Step 1 of 4').waitFor(); assert.equal((await st()).settings.main.food, 'el'); // ώρα Ελλάδας = ελληνικές συνταγές
+    await p.getByText('Step 1 of 4').waitFor(); assert.equal((await st()).settings.main.food, 'el'); // Greek time zone = Greek recipes
     await p.selectOption('[data-food]', 'de'); await p.waitForFunction(() => JSON.parse(localStorage.getItem('cooking-v1')).settings.main.food === 'de'); await p.waitForTimeout(150); assert.equal(await p.inputValue('[data-food]'), 'de');
     assert(/Minuten|Topf|Pfanne/.test(Object.values((await st()).meals).map(m => m.steps).join()));
     await p.getByRole('button', { name: 'Continue' }).click(); assert.equal(await p.locator('#sheet .rows').first().locator('.sw').first().getAttribute('data-d'), 'lecker.de'); await shot('intro-en2');
     await p.keyboard.press('Escape'); await p.locator('[data-act=intro]').waitFor(); assert.equal((await st()).settings.main.intro, 0); await shot('intro-en0'); await p.click('[data-act=intro]');
     await p.getByRole('button', { name: 'Skip' }).click(); assert.equal((await st()).settings.main.intro, 1); assert.equal(await p.locator('.fill[data-act=intro]').count(), 0);
-    // Χωρίς πηγές, το «Ανακάλυψε» ζητά πρώτα να διαλέξεις.
+    // Without sources, "Discover" first asks you to choose some.
     await p.click('[data-tab=meals]'); await p.click('[data-act=discover]'); const ok = p.locator('[data-act=rightsok]'); if (await ok.count()) await ok.click(); await p.getByText('Where should recipes come from?').waitFor();
     await p.click('[data-d="lecker.de"]'); await p.locator('#sheet .primary[data-act=discover]').click(); await p.locator('.disc').first().waitFor(); assert(/Lecker/.test(await p.locator('.disc').first().innerText())); await shot('intro-en3');
   }, { intro: true, locale: 'en-US' });

@@ -1,4 +1,4 @@
-// Έτοιμες κάρτες: μόνο τίτλοι και links, όπως τα έδειξε η αναζήτηση. Μορφή όπως στο sources.js.
+// Ready-made cards: only titles and links, as the search showed them. Same format as sources.js.
 export default {
   'pingodoce.pt': `
 #pasta

@@ -1,5 +1,5 @@
-// Οι συνταγές κάθε σπιτιού γράφονται σε μία γλώσσα. Εδώ είναι ό,τι χρειάζεται για να αναγνωρίζονται υλικά που δεν είναι γραμμένα ελληνικά. Χωρίς DOM.
-// ai: πώς ζητάμε τη γλώσσα από το AI. Τα υπόλοιπα πάνε στην αναζήτηση και στο κοινό ημερολόγιο.
+// Each home's recipes are written in one language. Here is what's needed to recognise ingredients that aren't written in Greek. No DOM.
+// ai: how we ask the AI for the language. The rest are for search and the shared calendar.
 export const FOOD_LANGS = {
   el: { name: 'Ελληνικά', ai: 'ελληνικά', recipe: 'συνταγή' },
   en: { name: 'English', ai: 'αγγλικά', recipe: 'recipe', left: 'Leftovers', cook: 'Cook it' },
@@ -10,14 +10,14 @@ export const FOOD_LANGS = {
   it: { name: 'Italiano', ai: 'ιταλικά', recipe: 'ricetta', left: 'Avanzi', cook: 'Cucina' },
 };
 export const foodOf = s => Object.hasOwn(FOOD_LANGS, s?.food || '') ? s.food : 'el';
-// Για καινούργιο σπίτι: ελληνικά αν το κινητό τα ξέρει ή βρίσκεται στην Ελλάδα ή την Κύπρο, αλλιώς η γλώσσα του κινητού.
+// For a new home: Greek if the phone knows it or is in Greece or Cyprus, otherwise the phone's language.
 export function guessFood(langs = globalThis.navigator?.languages || [], zone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
   const own = langs.map(l => l.slice(0, 2).toLowerCase());
   return own.includes('el') || /^(Europe\/Athens|Asia\/(Nicosia|Famagusta)|Europe\/Nicosia)$/.test(zone || '') ? 'el' : own.find(l => Object.hasOwn(FOOD_LANGS, l)) || 'en';
 }
 
 const low = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/ß/g, 'ss');
-// Ελληνική λέξη → πώς γράφεται αλλού (αγγλικά, γαλλικά, γερμανικά, ισπανικά, πορτογαλικά, ιταλικά), χωρίς τόνους.
+// Greek word → how it's written elsewhere (English, French, German, Spanish, Portuguese, Italian), without accents.
 const WORDS = [
   ['γαρίδες', /shrimp|prawn|crevette|garnele|\bgambas?\b|langostino|camar(ao|oes)|gamber/],
   ['ψάρι', /(salmon|saumon|lachs|salmao|\bcod\b|cabillaud|kabeljau|bacal|merlu|pescad|poisson|\bpeixes?\b|truite|\bcolin\b|fisch|\bfish\b(?! sauce)|\bpesce\b)(?!sosse|sauce)/],
@@ -57,8 +57,8 @@ const WORDS = [
   ['κύμινο', /\bcumin|comino|cominho|kreuzkummel/], ['μουστάρδα', /mustard|moutarde|\bsenf|mostaza|mostarda|senape/], ['κανέλα', /cinnamon|cannell|\bzimt|canela/],
   ['θυμάρι', /\bthym|tomillo|tomilho|\btimo\b/], ['δάφνη', /bay lea|laurier|lorbeer|laurel|\blouro\b|alloro/], ['αλάτι', /\bsalt\b|\bsel\b|\bsalz\b|\bsal\b|\bsale\b/],
 ];
-// «Zwiebeln und Kartoffeln» → «κρεμμύδι πατάτες». Κείμενο που έχει ελληνικά το καταλαβαίνουν ήδη οι ελληνικοί κανόνες.
-// Σύνθετα που περιέχουν το όνομα άλλου υλικού. Φεύγουν πριν από τους κανόνες (χωρίς lookbehind, που δεν το ξέρουν παλιότερα iPhone).
+// "Zwiebeln und Kartoffeln" → "κρεμμύδι πατάτες". Text that contains Greek is already understood by the Greek rules.
+// Compound words that contain another ingredient's name. Removed before the rules run (no lookbehind, which older iPhones don't support).
 const NOT = [
   ['ψάρι', /\b(sauce|sosse|salsa|molho) (de |di )?(poisson|peixe|pescado|pesce)|thunfisch/g], ['κολοκύθα', /\b(pipas|sementes|semi|graines) .{0,16}\b(de|di) \S+/g],
   ['ελαιόλαδο', /girassol/g], ['ελιές', /\bd.olive\b/g], ['φασόλια', /(green |grune )(beans?|bohnen)/g],
@@ -70,7 +70,7 @@ export function greekFor(text) {
   if (seen.size > 5000) seen.clear();
   seen.set(text, out); return out;
 }
-// Το κύριο υλικό για αναζήτηση σε site άλλης γλώσσας: αγγλικά, γαλλικά, γερμανικά, ισπανικά, πορτογαλικά, ιταλικά.
+// The main ingredient for searching a site in another language: English, French, German, Spanish, Portuguese, Italian.
 const KIND = Object.fromEntries(Object.entries({
   'μοσχάρι': 'beef,bœuf,Rindfleisch,ternera,vaca,manzo', 'κοτόπουλο': 'chicken,poulet,Hähnchen,pollo,frango,pollo', 'χοιρινό': 'pork,porc,Schweinefleisch,cerdo,porco,maiale',
   'λουκάνικο': 'sausage,saucisse,Wurst,salchicha,salsicha,salsiccia', 'κιμά': 'mince,viande hachée,Hackfleisch,carne picada,carne picada,macinato', 'ψάρι': 'fish,poisson,Fisch,pescado,peixe,pesce',

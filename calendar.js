@@ -1,13 +1,13 @@
-// Αποστολή της εβδομάδας στο Google Calendar. Χωρίς DOM.
-// Κάθε καταχώριση φέρει κρυφή ετικέτα με την εβδομάδα και τη μέρα της. Αγγίζουμε μόνο όσες την έχουν.
+// Sends the week to Google Calendar. No DOM.
+// Each entry carries a hidden tag with its week and day. We touch only those that have it.
 import { addDays, leftoverSource, safeUrl } from './logic.js';
 import { locale } from './lang.js';
 import { FOOD_LANGS } from './foods.js';
 
-// Μπαίνει μπροστά από κάθε τίτλο. Κενό = τίποτα.
+// Goes in front of every title. Empty = nothing.
 export const PREFIX = 'Food:';
 export const cleanPrefix = s => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 30);
-// Το link δείχνει στη μέρα, όχι στο φαγητό: αν αλλάξει το πρόγραμμα, ανοίγει το καινούργιο. app = η διεύθυνση της εφαρμογής.
+// The link points to the day, not the meal: if the plan changes, the new one opens. app = the app's address.
 export function weekEvents({ week, weekId, meals, prefix = '', app = '', food = 'el' }) {
   const left = food === 'el' ? 'Περίσσευμα' : FOOD_LANGS[food].left;
   const out = [];
@@ -23,9 +23,9 @@ export function weekEvents({ week, weekId, meals, prefix = '', app = '', food = 
   }
   return out;
 }
-// Αλλάζει όποτε αυτό που θα στέλναμε διαφέρει από αυτό που στάλθηκε.
+// Changes whenever what we would send differs from what was sent.
 export const signature = (calId, events) => JSON.stringify([calId, ...events.map(e => [e.day, e.name, e.url, e.cook])]);
-// Απλό κείμενο: κάθε εφαρμογή ημερολογίου κάνει μόνη της τα links πατήσιμα. Στη γλώσσα του σπιτιού, και στα ελληνικά δίγλωσσο, γιατί το διαβάζουν όλοι.
+// Plain text: every calendar app makes links tappable by itself. In the home's language, and bilingual for Greek, because everyone reads it.
 export function details(e) {
   const food = e.food || 'el';
   const { cook, recipe } = FOOD_LANGS[food], says = food === 'el' ? ['Μαγείρεψέ το / Cook it', 'Συνταγή / Recipe'] : [cook, recipe[0].toUpperCase() + recipe.slice(1)];

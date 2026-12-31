@@ -16,10 +16,10 @@ for (const [k, yes, no] of [
   for (const x of yes) assert(avoided([k], x), k + ': ' + x); for (const x of no) assert(!avoided([k], x), k + ' όχι: ' + x);
 }
 assert(!avoided([], 'Χοιρινό')); assert.deepEqual(cleanAvoid(['pork', 'constructor', 'pork', 5]), ['pork']); assert.equal(Object.keys(AVOID).length, 8);
-// Σε όλες τις γλώσσες αποκλείονται τα ίδια αρχικά φαγητά.
+// In every language the same starter meals are excluded.
 const bad = food => { const m = menuFor(Object.fromEntries(starters(food).map(x => [x.id, x])), ['pork', 'seafood', 'pulses', 'mushrooms', 'fish', 'spicy']); return Object.keys(m).filter(id => m[id].like === -1).sort().join(' '); };
 for (const f of ['en', 'fr', 'de', 'es', 'pt', 'it']) assert.equal(bad(f), bad('el'), f);
-// Έτοιμες κάρτες: μόνο σωστά links στο δικό τους site, χωρίς διπλά.
+// Ready-made cards: only correct links to their own site, without duplicates.
 const every = Object.values(PLACES).flat(); assert(pending(every.map(x => x.domain))); await load(every.map(x => x.domain)); assert(!pending(every.map(x => x.domain)));
 for (const p of every.filter(x => x.host)) { const l = readyList(p.domain); assert(l.length > 50, p.domain); assert.equal(new Set(l.map(r => r.u)).size, l.length); for (const r of l) { assert(CATS[r.c] && r.t, r.u); assert(('.' + new URL(r.u).hostname).endsWith('.' + p.domain), r.u); } }
 const three = PLACES.en.map(x => ({ name: x.name, domain: x.domain, recipes: readyList(x.domain) })), d = deck(three, {}, {}, [], Math.random, PER);

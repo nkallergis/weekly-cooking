@@ -1,6 +1,6 @@
-// Επικόλλησε εδώ τις τιμές από: Firebase Console → Project settings → Your apps → Web app.
-// Δεν είναι μυστικές: την πρόσβαση την ελέγχουν οι κανόνες (firestore.rules).
-// Όσο το apiKey είναι κενό, η εφαρμογή δουλεύει μόνο σε αυτή τη συσκευή, χωρίς συγχρονισμό.
+// Paste the values here from: Firebase Console → Project settings → Your apps → Web app.
+// They are not secret: access is controlled by the rules (firestore.rules).
+// While apiKey is empty, the app works only on this device, without syncing.
 export default {
   apiKey: 'AIzaSyCE6hdeMmifCdcVyfFNkW_lt5DnoIt6xas',
   authDomain: 'weekly-cooking-efb07.firebaseapp.com',

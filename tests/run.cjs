@@ -1,4 +1,4 @@
-// Τρέχει όλες τις δοκιμές μαζί: node run.cjs  (ή μόνο μία: node run.cjs share)
+// Runs all the tests together: node run.cjs  (or just one: node run.cjs share)
 const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const root = path.join(__dirname, '..'), bin = path.join(__dirname, 'node_modules', '.bin');
 const TYPES = { '.svg': 'image/svg+xml', '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -22,9 +22,9 @@ const all = { timer: node('timer'), home: node('home'), fridge: node('fridge'), 
   sync: () => run('sync', 'firebase', ['emulators:exec', '--project', 'demo-cooking', 'node rules.cjs && node sync.cjs && node homes.cjs']) };
 for (const f of ['test', 'test-alt', 'test-cal', 'test-ai', 'test-backup', 'test-lang', 'test-fridge', 'test-today', 'test-timer', 'test-discover', 'test-foods', 'test-avoid']) all[f] = () => run(f, process.execPath, [path.join(root, f + '.mjs')]);
 const pick = process.argv.slice(2), SLOW = ['sync', 'lang', 'cooking', 'shopping', 'backup'];
-if (pick.includes('screenshots')) all.screenshots = node('screenshots'); // μόνο αν ζητηθεί: ξαναγράφει τις εικόνες του README
+if (pick.includes('screenshots')) all.screenshots = node('screenshots'); // only if asked: it rewrites the README images
 server.listen(process.env.PORT || 8123, async () => {
-  // Όχι όλες μαζί: με πολλούς browsers ταυτόχρονα, τα όρια χρόνου λήγουν χωρίς να φταίει η εφαρμογή. Πρώτα οι πιο αργές.
+  // Not all at once: with many browsers together, time limits expire through no fault of the app. The slowest go first.
   const todo = Object.keys(all).filter(n => !pick.length || pick.includes(n)).sort((a, b) => SLOW.includes(b) - SLOW.includes(a)), ok = [];
   await Promise.all(Array.from({ length: Math.max(4, Math.min(8, require('os').cpus().length * 2)) }, async () => { while (todo.length) ok.push(await all[todo.shift()]()); }));
   server.close(); process.exit(ok.every(Boolean) ? 0 : 1);

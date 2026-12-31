@@ -6,11 +6,11 @@ import { parseTimes } from './timer.js';
 import GR from './steps-el.js';
 import { FOOD_LANGS, greekFor, guessFood } from './foods.js';
 import { t, tn, unitText, setLang, lang, LANGS } from './lang.js';
-// node test-lang.mjs de → μόνο μία γλώσσα
+// node test-lang.mjs de → one language only
 const codes = process.argv[2] ? [process.argv[2]] : Object.keys(LANGS).filter(x => x !== 'el');
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8'), greek = /[\u0370-\u03ff\u1f00-\u1fff]/;
 
-// Όλα τα κείμενα ενός αρχείου JS, και αν βρίσκονται κατευθείαν μέσα σε t(…) ή tn(…).
+// All the texts in a JS file, and whether they are directly inside t(…) or tn(…).
 export function literals(src) {
   const out = [], open = []; let i = 0, last = '';
   const push = (start, end, kind) => { const c = open.at(-1); out.push({ start, end, kind, text: src.slice(start, end), inT: kind === 'str' && (c === 't' || c === 'tn') }); };
@@ -44,7 +44,7 @@ const used = new Set([...Object.values(CATS), ...Object.values(CAT_TIME), ...Obj
 for (const m of read('theme.js').matchAll(/label: '([^']+)'/g)) used.add(m[1]);
 for (const m of read('index.html').matchAll(/data-t>([^<]+)</g)) used.add(m[1]);
 assert.deepEqual(read('index.html').replace(/data-t>[^<]+</g, '').match(new RegExp(greek, 'g')), null, 'index.html: κείμενο χωρίς data-t');
-// Μένουν ελληνικά: αποθηκευμένες τιμές, και το όνομα της γλώσσας, για να τη βρίσκει όποιος τη χρειάζεται.
+// These stay Greek: stored values, and the language's name, so whoever needs it can find it.
 const KEEP = ['Ράφι', 'Μανάβικο', 'γρ', 'Ελληνικά'];
 for (const f of ['app.js', 'backup.js']) for (const l of literals(read(f))) {
   if (!greek.test(l.text)) continue;
@@ -62,12 +62,12 @@ for (const x of codes) {
     ok(!/[<>"]/.test(W[k]), 'χωρίς HTML: ' + W[k]); ok(!W[k].includes('|') || UNITS.includes(k), 'κάθετος: ' + k);
   }
   for (const k in W) ok(used.has(k), 'δεν χρησιμοποιείται: ' + k);
-  // αρχικά φαγητά: όλα, με ξεχωριστά υλικά, και οι εικόνες τους να βρίσκουν τα ίδια βασικά υλικά
+  // starter meals: all of them, with distinct ingredients, and their drawings find the same main ingredients
   const foods = Object.values(T.foods);
   ok(String(Object.keys(T.foods).sort()) === String(Object.keys(KNOWN).sort()), 'υλικά: ' + Object.keys(KNOWN).filter(k => !T.foods[k]) + ' / ' + Object.keys(T.foods).filter(k => !(k in KNOWN)));
   ok(String(Object.keys(T.meals).sort()) === String(ids), 'φαγητά: ' + ids.filter(k => !T.meals[k]) + ' / ' + Object.keys(T.meals).filter(k => !ids.includes(k)));
   ok(new Set(foods).size === foods.length, 'διπλό υλικό: ' + foods.filter((f, n) => foods.indexOf(f) !== n));
-  // βήματα: όσα και στα ελληνικά, με τα ίδια χρονόμετρα και τις ίδιες θερμοκρασίες
+  // steps: as many as in Greek, with the same timers and the same temperatures
   const ST = (await import(`./steps-${x}.js`)).default; ok(String(Object.keys(ST).sort()) === String(ids), 'βήματα: ' + ids.filter(k => !ST[k]));
   for (const k of ids) {
     const a = GR[k].split('\n'), b = (ST[k] || '').split('\n'); ok(a.length === b.length, `βήματα ${k}: ${b.length}, θέλει ${a.length}`); ok(!greek.test(ST[k]) && !/[<>"]/.test(ST[k]), 'βήματα: ' + k);
@@ -80,7 +80,7 @@ for (const x of codes) {
   for (const k of ['σάλτσα ψαριού', 'σπόροι (ηλιόσποροι ή κολοκυθόσποροι)', 'ελαιόλαδο', 'κρεμμυδάκι φρέσκο']) ok(!/ψάρι|κολοκύθα|ελιές|σκόρδο/.test(greekFor(T.foods[k] || '')), `foods.js: «${T.foods[k]}» → ${greekFor(T.foods[k] || '')}`);
   assert.deepEqual(bad, [], x);
   const own = Object.fromEntries(starters(x).map(m => [m.id, m])); assert.equal(starters(x)[0].ingredients[0].aisle, 'Κρέας & ψάρι');
-  // αλλαγή γλώσσας: πάει και γυρίζει ίδιο, δικές μας αλλαγές και συνταγές με βήματα μένουν
+  // changing language: goes and comes back identical, our own changes and recipes with steps stay
   own.fakes = { ...own.fakes, name: 'mine' }; own.cacio = { ...own.cacio, steps: 'x' }; own.salata = { ...own.salata, note: 'mine' };
   const back = retell(own, x, 'el'); assert.equal(back.length, ids.length - 2); assert.equal(back.find(b => b[0] === 'salata')[1].note, undefined); assert.equal(back.find(b => b[0] === 'psari')[1].name, 'Ψάρι με μπρόκολο & λεμόνι');
   const full = Object.fromEntries(starters(x, ST).map(m => [m.id, m])), all = retell(full, x, 'el', ST, GR); assert.equal(all.length, ids.length); assert.equal(all[0][1].steps, GR[all[0][0]]); assert.equal(all[0][2].steps, ST[all[0][0]]);

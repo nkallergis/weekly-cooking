@@ -1,4 +1,4 @@
-// Σπίτι σε άλλη γλώσσα: αρχικά φαγητά, αλλαγή γλώσσας συνταγών, AI, και όλες οι βασικές οθόνες σε κάθε μετάφραση στα 320px.
+// Home in another language: starter meals, changing the recipe language, AI, and all the main screens in every translation at 320px.
 const { open, all } = require('./page.cjs'), assert = require('assert');
 const act = (p, a, more = '') => p.click(`[data-act=${a}]${more}`), tab = (p, t) => p.click(`[data-tab=${t}]`);
 const zone = { timezoneId: 'America/New_York' };
@@ -19,7 +19,7 @@ async function fits(p, where) {
     await act(p, 'meal', '[data-id=fakes]'); await see('meal'); await act(p, 'close');
   }, { locale, viewport: { width: 320, height: 640 }, ...zone });
 
-  // Ελληνικό σπίτι με αγγλικό κινητό μένει ελληνικό· η αλλαγή αφήνει ό,τι πειράξαμε και αναιρείται
+  // A Greek home with an English phone stays Greek; the change leaves what we edited alone and can be undone
   await open('home change', async ({ p, st }) => {
     await p.locator('.day').first().waitFor(); assert.equal((await st()).settings.main.food, 'el');
     await p.evaluate(async () => { const v = JSON.parse(localStorage['cooking-v1']); v.meals.fakes.name = 'Οι φακές μας'; delete v.settings.main.food; localStorage['cooking-v1'] = JSON.stringify(v); }); await p.reload(); await p.locator('.day').first().waitFor();
@@ -29,7 +29,7 @@ async function fits(p, where) {
     await act(p, 'undo'); s = await st(); assert.equal(s.settings.main.food, 'el'); assert.equal(s.meals.garides.ingredients[0].name, 'γαρίδες'); await p.waitForTimeout(150); assert.equal(await p.inputValue('[data-food]'), 'el');
   }, { locale: 'en-US' });
 
-  // Το AI γράφει στη γλώσσα του σπιτιού
+  // The AI writes in the home's language
   await open('home ai', async ({ p, c, st }) => {
     const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }; let asked = '';
     await c.route('https://generativelanguage.googleapis.com/**', r => { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h }); asked = r.request().postData(); r.fulfill({ headers: h, json: { candidates: [{ content: { parts: [{ text: JSON.stringify({ found: true, name: 'Zwiebelkuchen', note: '', cat: 'airfryer', servings: 4, ingredients: [{ name: 'Zwiebeln', qty: 4, unit: 'τεμ', aisle: 'Μανάβικο' }], steps: ['20 Minuten backen.'] }) }] } }] } }); });

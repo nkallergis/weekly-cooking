@@ -15,7 +15,7 @@ import com.google.androidbrowserhelper.trusted.LauncherActivity;
 import java.nio.charset.StandardCharsets;
 import org.json.JSONObject;
 
-/** Δέχεται μια κοινοποίηση, διαβάζει τη σελίδα ή την εικόνα από το κινητό και την παραδίδει στην εφαρμογή. */
+/** Receives a share, reads the page or image from the phone and hands it to the app. */
 public class ShareActivity extends Activity {
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
@@ -44,7 +44,7 @@ public class ShareActivity extends Activity {
     finish();
   }
   private void open(JSONObject share) {
-    if (isFinishing() || isDestroyed()) return; // ο χρήστης πάτησε «πίσω»
+    if (isFinishing() || isDestroyed()) return; // the user pressed "back"
     String data = Base64.encodeToString(share.toString().getBytes(StandardCharsets.UTF_8), Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
     startActivity(new Intent(this, LauncherActivity.class).setData(Uri.parse(getString(R.string.launch_url) + "#share=" + data)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     finish();

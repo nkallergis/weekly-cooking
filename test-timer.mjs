@@ -13,7 +13,7 @@ const YES = {
 for (const [s, want] of Object.entries(YES)) assert.deepEqual(mins(s), want, s);
 for (const s of ['', null, 'Ζέστανε στους 180°', 'στους 200 °C', 'στους 180-200 βαθμούς', '500 γρ. αλεύρι', '2 κούπες', 'για 4 άτομα', '4 μερίδες', 'κρατάει 2-3 μέρες', '2 μήνες', '24 ώρες', 'από 13 ώρες', '0 λεπτά', 'λίγα λεπτά', 'κόψε σε 3 λεπτά κομμάτια', '2 λεπτές φέτες', '2 λεπτά φύλλα', 'ταψί 30″', "a 9'' pan", '2 m σπάγκο', '15 ml', '3 μήλα', '1 ωραίο κρεμμύδι', '2 minced cloves', '4 hot dogs', 'the second time'])
   assert.deepEqual(mins(s), [], String(s));
-// σε ποιο κομμάτι του βήματος ανήκει κάθε χρόνος
+// which part of the step each time belongs to
 assert.deepEqual(parseTimes('Ζέστανε στους 180°. Σοτάρισε 5 λεπτά, βάλε νερό και βράσε 20 λεπτά. Σέρβιρε.').map(x => x.label), ['Σοτάρισε 5 λεπτά, βάλε νερό και βράσε 20 λεπτά', 'βάλε νερό και βράσε 20 λεπτά']);
 assert(parseTimes('Ανακάτεψε πολύ καλά '.repeat(8) + '5 λεπτά')[0].label.length <= 61);
 { const at = Date.now(); parseTimes('1 '.repeat(20000)); parseTimes('είκοσι '.repeat(5000)); parseTimes(' '.repeat(20000) + '5 λεπτά'); assert(Date.now() - at < 1500, 'αργεί'); }

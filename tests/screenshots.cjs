@@ -1,9 +1,9 @@
-// Εικόνες για το README, με τα αρχικά φαγητά: node run.cjs screenshots
+// Images for the README, with the starter meals: node run.cjs screenshots
 const { open } = require('./page.cjs'), path = require('path');
 const act = (p, a, more = '') => p.click(`[data-act=${a}]${more}`), tab = (p, t) => p.click(`[data-tab=${t}]`);
 const PLAN = ['lemonato', 'mprizoles', null, 'fakes', 'cacio', 'kagianas', 'tiganito'];
 const setup = async p => {
-  // Αγγλικό σπίτι: και τα φαγητά στα αγγλικά
+  // English home: the meals are in English too
   await p.evaluate(async () => { const { starters, stepsIn } = await import('./seed.js'), { PLACES } = await import('./sources.js'), s = JSON.parse(localStorage.getItem('cooking-v1')); s.settings.main.food = 'en'; s.sources = Object.fromEntries(PLACES.en.slice(0, 3).map(({ id, name, domain }, i) => [id, { id, name, domain, on: true, at: i + 1, recipes: [] }])); s.meals = Object.fromEntries(starters('en', await stepsIn('en')).map(m => [m.id, m])); localStorage.setItem('cooking-v1', JSON.stringify(s)); }); await p.reload();
   await p.locator('.day').first().waitFor();
   for (const [i, id] of PLAN.entries()) if (id) {

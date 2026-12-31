@@ -1,4 +1,4 @@
-// Θέματα με φόντο: κάθε κείμενο διαβάζεται πάνω στην παλέτα και στο φόντο, επιλογή που μένει, μικρή οθόνη.
+// Themes with a background: every text is readable on the palette and on the background, the choice stays, small screen.
 const { open, all } = require('./page.cjs'), assert = require('assert'), fs = require('fs'), path = require('path');
 open('themes', async ({ p, shot }) => {
   const names = await p.evaluate(() => Object.keys(Look.SKINS)), sw = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8'); assert(names.length >= 6);
@@ -13,7 +13,7 @@ open('themes', async ({ p, shot }) => {
       const pairs = [['--on', '--accent']]; for (const f of ['--ink', '--soft', '--accent-ink', '--warn']) for (const g of ['--bg', '--card', '--tint']) pairs.push([f, g]); pairs.push(['--soft', '--line']);
       for (const c of ['batch', 'pasta', 'wok', 'legumes', 'eggs', 'oven', 'comfort', 'sweet', 'left', 'free']) { pairs.push(['--deep', n === 'neon' ? `color-mix(in srgb,var(--${c}) 47%,#07060f)` : '--' + c]); if (n === 'neon') pairs.push(['#0a0714', '--' + c]); }
       for (const [f, g] of pairs) test(f, g, v(f), v(g));
-      // το φόντο σε μικρά τετράγωνα: το πιο ανοιχτό και το πιο σκούρο
+      // the background in small squares: the lightest and the darkest
       const im = new Image(); im.src = `themes/${n}.svg`; await im.decode(); const c = document.createElement('canvas'); c.width = 412; c.height = 915; const y = c.getContext('2d'); y.drawImage(im, 0, 0, 412, 915);
       const all = y.getImageData(0, 0, 412, 915).data, box = []; for (let i = 0; i + 16 <= 915; i += 16) for (let j = 0; j + 16 <= 412; j += 16) { let s = 0; for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) s += lum(all.subarray(((i + a) * 412 + j + b) * 4, ((i + a) * 412 + j + b) * 4 + 3)); box.push(s / 256); }
       for (const f of ['--ink', '--soft', '--accent-ink', '--warn']) for (const [w, l] of [['min', Math.min(...box)], ['max', Math.max(...box)]]) test(f, 'wall ' + w, v(f), l);

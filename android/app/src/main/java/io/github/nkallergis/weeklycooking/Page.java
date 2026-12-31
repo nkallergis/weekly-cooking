@@ -12,7 +12,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
-/** Σελίδα συνταγής → τίτλος, καθαρό κείμενο και, όπου υπάρχουν, τα δομημένα υλικά (schema.org/Recipe). */
+/** Recipe page → title, plain text and, where available, the structured ingredients (schema.org/Recipe). */
 final class Page {
   private static final int MAX_BYTES = 4_000_000, MAX_TEXT = 15_000;
   private static final Pattern LINK = Pattern.compile("https?://[^\\s<>\"]+");
@@ -26,10 +26,10 @@ final class Page {
       if (!m.find()) return out;
       String link = m.group().replaceAll("[).,;]+$", "");
       out.put("url", link);
-      // Αν η σελίδα δεν ανοίξει, η εφαρμογή θα δοκιμάσει μόνο με το link.
+      // If the page doesn't open, the app will try with just the link.
       String html = fetch(link);
       if (html != null) parse(html, out);
-    } catch (Exception e) { /* κρατάμε ό,τι έχουμε ήδη */ }
+    } catch (Exception e) { /* keep whatever we already have */ }
     return out;
   }
 
@@ -50,7 +50,7 @@ final class Page {
       String head = type + " " + new String(raw, 0, Math.min(raw.length, 4096), StandardCharsets.ISO_8859_1);
       Matcher cs = Pattern.compile("charset=[\"']?([\\w-]+)", Pattern.CASE_INSENSITIVE).matcher(head);
       Charset set = StandardCharsets.UTF_8;
-      if (cs.find()) try { set = Charset.forName(cs.group(1)); } catch (Exception e) { /* άγνωστο, μένει UTF-8 */ }
+      if (cs.find()) try { set = Charset.forName(cs.group(1)); } catch (Exception e) { /* unknown, stays UTF-8 */ }
       return new String(raw, set);
     } catch (Exception e) { return null; }
     finally { if (c != null) c.disconnect(); }
@@ -62,7 +62,7 @@ final class Page {
     Matcher ld = Pattern.compile("<script[^>]*application/ld\\+json[^>]*>(.*?)</script>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL).matcher(html);
     while (ld.find()) {
       JSONObject r = null;
-      try { r = recipe(new JSONTokener(ld.group(1).trim()).nextValue(), 0); } catch (Exception e) { /* χαλασμένο JSON, πάμε στο επόμενο */ }
+      try { r = recipe(new JSONTokener(ld.group(1).trim()).nextValue(), 0); } catch (Exception e) { /* broken JSON, go to the next one */ }
       if (r == null) continue;
       JSONArray in = r.optJSONArray("recipeIngredient"), ings = new JSONArray();
       if (in == null) in = r.optJSONArray("ingredients");
@@ -77,7 +77,7 @@ final class Page {
     String body = html.replaceAll("(?is)<(script|style|noscript|svg|nav|footer|header|iframe)\\b.*?</\\1>", " ").replaceAll("(?s)<!--.*?-->", " ");
     int from = body.toLowerCase().indexOf("<body");
     body = text((from < 0 ? body : body.substring(from)).replaceAll("(?i)<(br|/p|/li|/h\\d|/div|/tr)[^>]*>", "\n"));
-    // Οι μεγάλες σελίδες έχουν πολλά πριν από τη συνταγή· κρατάμε το κομμάτι γύρω από τα υλικά.
+    // Large pages have a lot before the recipe; we keep the part around the ingredients.
     int at = Math.max(body.indexOf("Υλικά"), body.indexOf("ΥΛΙΚΑ"));
     if (at < 0) at = body.indexOf("Ingredients");
     out.put("text", cut(body.substring(at > MAX_TEXT / 2 ? at - 2000 : 0)));
@@ -100,7 +100,7 @@ final class Page {
     StringBuffer b = new StringBuffer();
     while (m.find()) {
       String ch = " ";
-      try { ch = new String(Character.toChars(Integer.parseInt(m.group(2), m.group(1).isEmpty() ? 10 : 16))); } catch (Exception e) { /* άκυρος κωδικός */ }
+      try { ch = new String(Character.toChars(Integer.parseInt(m.group(2), m.group(1).isEmpty() ? 10 : 16))); } catch (Exception e) { /* invalid code */ }
       m.appendReplacement(b, Matcher.quoteReplacement(ch));
     }
     return m.appendTail(b).toString().replace("&amp;", "&").replaceAll("[ \\t\\x0B\\f\\r\\u00a0]+", " ").replaceAll(" ?\\n[ \\n]*", "\n").trim();

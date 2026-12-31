@@ -1,6 +1,6 @@
-// Πορτογαλικά (Πορτογαλίας). Αριστερά το ελληνικό κείμενο ακριβώς όπως είναι στον κώδικα, με τα ίδια {κενά}.
+// Portuguese (Portugal). On the left the Greek text exactly as it is in the code, with the same {placeholders}.
 export default {
-  // Μέρες, κατηγορίες, τμήματα, μονάδες, χρώματα
+  // Days, categories, departments, units, colours
   'Σάββατο': 'Sábado', 'Κυριακή': 'Domingo', 'Δευτέρα': 'Segunda', 'Τρίτη': 'Terça', 'Τετάρτη': 'Quarta', 'Πέμπτη': 'Quinta', 'Παρασκευή': 'Sexta',
   'Σάβ': 'Sáb', 'Κυρ': 'Dom', 'Δευ': 'Seg', 'Τρί': 'Ter', 'Τετ': 'Qua', 'Πέμ': 'Qui', 'Παρ': 'Sex',
   'Μαγειρευτό ΣΚ': 'Tacho de fim de semana', 'Ζυμαρικά': 'Massa', 'Γουόκ / Τηγάνι': 'Wok / Frigideira', 'Όσπρια / Σούπα': 'Leguminosas / Sopa',
@@ -10,20 +10,20 @@ export default {
   'γρ': 'g', 'τεμ': 'un.', 'σκελίδες': 'dente|dentes', 'κ.σ.': 'c. sopa', 'κ.γ.': 'c. chá', 'φέτες': 'fatia|fatias', 'κονσέρβα': 'lata|latas', 'ματσάκι': 'molho|molhos', 'πακέτο': 'pacote|pacotes',
   'Κοραλί': 'Coral', 'Μελί': 'Mel', 'Πράσινο': 'Verde', 'Τιρκουάζ': 'Turquesa', 'Μπλε': 'Azul', 'Δαμασκηνί': 'Ameixa',
 
-  // Γενικά
+  // General
   'Φόρτωση…': 'A carregar…', 'Αναίρεση': 'Anular', 'Κλείσιμο': 'Fechar', 'Άκυρο': 'Cancelar', 'Αποθήκευση': 'Guardar', 'Αποθηκεύτηκε': 'Guardado', 'Επεξεργασία': 'Editar', 'Βάλε': 'Pôr', 'Πρόσθεσε': 'Adicionar',
   'Λιγότερες': 'Menos', 'Περισσότερες': 'Mais', 'Αφαίρεση: {name}': 'Remover: {name}', 'Αφαιρέθηκε: {name}': 'Removido: {name}', 'Διαγράφηκε: {name}': 'Eliminado: {name}',
   'Χωρίς σύνδεση. Οι αλλαγές θα σταλούν μόλις επανέλθει.': 'Sem ligação. As alterações serão enviadas quando a ligação voltar.',
   'Πρόβλημα συγχρονισμού ({code}).': 'Problema de sincronização ({code}).', 'Δεν υπάρχει σύνδεση στο internet.': 'Não há ligação à internet.',
   'Η εφαρμογή δεν ξεκίνησε: {why}': 'A app não arrancou: {why}', 'Νέα έκδοση του Android app: κατέβασέ την': 'Nova versão da app Android: descarrega-a',
 
-  // Σύνδεση
+  // Sign-in
   'Συνδέσου για να βλέπετε το ίδιο πρόγραμμα.': 'Inicia sessão para verem todos a mesma ementa.', 'Ο λογαριασμός {email} δεν έχει πρόσβαση σε αυτό το πρόγραμμα.': 'A conta {email} não tem acesso a esta ementa.',
   'Σύνδεση με Google': 'Entrar com o Google', 'Σύνδεση με άλλον λογαριασμό': 'Usar outra conta', 'Αποσύνδεση': 'Terminar sessão', 'Η σύνδεση απέτυχε ({code}).': 'Não foi possível iniciar sessão ({code}).',
   'Ο browser μπλόκαρε το παράθυρο της Google. Επίτρεψέ το και ξαναπροσπάθησε.': 'O browser bloqueou a janela do Google. Autoriza-a e tenta outra vez.',
   'Αυτή η διεύθυνση δεν είναι στα Authorized domains του Firebase.': 'Este endereço não está nos Authorized domains do Firebase.', 'Η σύνδεση με Google δεν είναι ενεργή στο Firebase.': 'O início de sessão com o Google não está ativo no Firebase.',
 
-  // Εβδομάδα
+  // Week
   'Εβδομάδα': 'Semana', 'Αυτή η εβδομάδα': 'Esta semana', 'Επόμενη εβδομάδα': 'Próxima semana', 'Προηγούμενη εβδομάδα': 'Semana anterior', 'Παλιότερη εβδομάδα': 'Semana mais antiga', 'Μελλοντική εβδομάδα': 'Semana futura', 'Εβδομάδα {date}': 'Semana de {date}',
   'Διάλεξε φαγητό': 'Escolher prato', 'Περίσσευμα': 'Sobras', 'Ελεύθερη μέρα': 'Dia livre', 'Εκτός λίστας': 'Nada a comprar', 'Κενή': 'Vazio',
   'για {n} μέρες': 'para {n} dias', 'λείπουν τα υλικά': 'faltam os ingredientes', '1 μερίδα': '1 dose', '{n} μερίδες': '{n} doses',
@@ -31,21 +31,21 @@ export default {
   'Άλλη πρόταση για {day}': 'Outra sugestão: {day}', 'Γέμισε τις κενές μέρες': 'Preencher os dias vazios', 'Και κάτι γλυκό;': 'E um docinho?', 'Γλυκό της εβδομάδας': 'Sobremesa da semana',
   'Δεν υπάρχει κάτι να προτείνω για τις κενές μέρες.': 'Não tenho nada a sugerir para os dias vazios.', 'Δεν υπάρχει άλλο φαγητό σε αυτή την κατηγορία.': 'Não há mais pratos nesta categoria.',
 
-  // Μέρα
+  // Day
   'Μαγείρεψέ το': 'Cozinhar', 'Φτιάξε το': 'Preparar', 'Άνοιξε τη συνταγή': 'Abrir a receita', 'Άνοιξε τη συνταγή: {name}': 'Abrir a receita: {name}', 
   'Μερίδες αυτή τη μέρα': 'Doses neste dia', 'Μετακίνηση σε άλλη μέρα': 'Mudar para outro dia', 'Μετακίνηση': 'Mudar de dia', 'Αν η μέρα έχει ήδη κάτι, αλλάζουν θέση.': 'Se esse dia já tiver alguma coisa, trocam de lugar.',
   'Κάτι άλλο': 'Outra coisa', 'π.χ. Έξω με φίλους': 'p. ex. Jantar fora com amigos', 'Άδειασε τη μέρα': 'Esvaziar o dia', 'Η μέρα άδειασε': 'Dia esvaziado',
   'Όχι ξανά': 'Não repetir', 'Τελευταία φορά {date}': 'Última vez: {date}', 'Όχι πρόσφατα': 'Sem registo recente', 'Χωρίς γλυκό': 'Sem sobremesa', 'Αφαιρέθηκε το γλυκό': 'Sobremesa removida', 'Πρόσθεσε γλυκά από τα Φαγητά.': 'Adiciona sobremesas em Pratos.',
   'Θέλεις να μπει στο πρόγραμμα;': 'Queres pôr na ementa?', 'Όχι τώρα': 'Agora não', 'Μπήκε: {what}': 'Adicionado: {what}', 'Πήγε: {what}': 'Mudou para: {what}', 'γλυκό {date}': 'sobremesa {date}',
 
-  // Ψώνια
+  // Shopping
   'Ψώνια': 'Compras', 'Πρόσθεσε κάτι άλλο': 'Adicionar outra coisa', 'Πρόοδος': 'Progresso', 'Τα πήραμε όλα': 'Já temos tudo', '{got} από {total}': '{got} de {total}', 'Εκτός προγράμματος': 'Extras',
   'Σβήσε όσα πήραμε': 'Limpar o que já temos', 'Τα πήραμε': 'No cesto', 'Τα έχετε σπίτι ({n})': 'Já há em casa ({n})', 'Τελείωσε': 'Acabou', 'Τελείωσε: {name}': 'Acabou: {name}',
   'Τι έχετε πάντα σπίτι;': 'O que têm sempre em casa?', 'Όσα διαλέξεις δεν μπαίνουν στα ψώνια': 'O que escolheres não entra na lista de compras', 'Κοινοποίησε όσα λείπουν': 'Partilhar o que falta',
   'Μόλις βάλεις φαγητά στην εβδομάδα, τα υλικά τους εμφανίζονται εδώ.': 'Quando puseres pratos na semana, os ingredientes aparecem aqui.', 'Μπήκε στα ψώνια: {name}': 'Adicionado às compras: {name}',
   'Σβήστηκε 1 είδος': '1 artigo apagado', 'Σβήστηκαν {n} είδη': '{n} artigos apagados', 'Μπήκαν {n} είδη': '{n} artigos adicionados', 'Δεν λείπει τίποτα.': 'Não falta nada.', 'Αντιγράφηκε': 'Copiado', 'Η κοινοποίηση απέτυχε.': 'Não foi possível partilhar.',
 
-  // Φαγητά
+  // Meals
   'Φαγητά': 'Pratos', '{n} στη συλλογή σας': '{n} na vossa coleção', 'Νέο φαγητό': 'Novo prato', 'Νέα συνταγή': 'Nova receita', 'Κανένα ακόμα': 'Ainda nenhum', 'Αγαπημένο': 'Favorito', 'Κανονικό': 'Normal',
   'Αναζήτηση με όνομα ή υλικό': 'Pesquisar por nome ou ingrediente', 'Ψάξε όνομα ή υλικό': 'Nome ou ingrediente', 'Δεν βρέθηκε κάτι με αυτά τα λόγια.': 'Não encontrei nada com essas palavras.',
   'Link συνταγής': 'Link da receita', 'Διάβασε': 'Ler', 'Από φωτογραφία ή screenshot': 'De uma foto ou captura de ecrã',
@@ -57,16 +57,16 @@ export default {
   'Γράψε για πόσες μερίδες είναι.': 'Indica para quantas doses é.', 'Δεν βρήκα υλικά στο κείμενο.': 'Não encontrei ingredientes no texto.',
   'Μπήκε 1 υλικό. Έλεγξέ το και πάτησε Αποθήκευση.': '1 ingrediente adicionado. Confirma-o e toca em Guardar.', 'Μπήκαν {n} υλικά. Έλεγξέ τα και πάτησε Αποθήκευση.': '{n} ingredientes adicionados. Confirma-os e toca em Guardar.',
 
-  // Μαγείρεμα
+  // Cooking
   'Για όλη τη δόση': 'Para a receita toda', 'Για 1 μερίδα': 'Para 1 dose', 'Για {n} μερίδες': 'Para {n} doses',
   'Δεν έχει βήματα ακόμα. Δες τα στη συνταγή ή πρόσθεσέ τα από την επεξεργασία.': 'Ainda não tem passos. Vê-os na receita ou toca em Editar para os adicionar.', 'Δεν έχει βήματα ακόμα. Πρόσθεσέ τα από την επεξεργασία.': 'Ainda não tem passos. Toca em Editar para os adicionar.',
 
-  // Παρόμοια
+  // Similar
   'Παρόμοια': 'Parecidos', 'Αντί για {name}': 'Em vez de {name}', 'Από τα δικά σας': 'Dos vossos pratos', 'Βάλε: {name}': 'Pôr: {name}', 'Ψάξε στο {site}': 'Procurar em {site}', 'Βρήκες κάτι άλλο;': 'Encontraste outra coisa?',
   'Βάλε το στο πρόγραμμα': 'Pôr na ementa', 'Διαχείριση πηγών': 'Gerir fontes', 'Καμία ενεργή πηγή. Ενεργοποίησε κάποια από τις Ρυθμίσεις.': 'Nenhuma fonte ativa. Ativa uma nas Definições.',
   'Μπήκε. Πρόσθεσε τα υλικά για τα ψώνια.': 'Adicionado. Agora junta os ingredientes para as compras.', 'Γράψε όνομα και link που αρχίζει με https://': 'Escreve um nome e um link que comece por https://',
 
-  // Ανάγνωση συνταγής
+  // Reading a recipe
   'Διαβάζω τη συνταγή…': 'A ler a receita…', 'Ανάγνωση': 'Leitura', 'Παίρνει συνήθως μερικά δευτερόλεπτα. Αν το AI έχει φόρτο, ξαναπροσπαθώ μόνος μου.': 'Costuma demorar alguns segundos. Se a IA estiver sobrecarregada, volto a tentar sozinha.', 'Δοκίμασε ξανά': 'Tentar de novo', 'Από τη φωτογραφία': 'Da foto',
   'Την έχετε ήδη στα φαγητά σας.': 'Já têm esta receita nos vossos pratos.', 'Έλεγξέ την και πάτησε Αποθήκευση.': 'Confirma-a e toca em Guardar.', 'Έλεγξε υλικά και κατηγορία και πάτησε Αποθήκευση.': 'Confirma os ingredientes e a categoria e toca em Guardar.',
   'Δεν έγραφε μερίδες, υπέθεσα 4. Έλεγξε τις ποσότητες.': 'Não indicava as doses, por isso assumi 4. Confirma as quantidades.', 'Δεν μπόρεσα να διαβάσω τα υλικά. Αντίγραψέ τα από τη σελίδα.': 'Não consegui ler os ingredientes. Copia-os da página.',
@@ -76,7 +76,7 @@ export default {
   'Το AI δεν απάντησε. Ξαναπροσπάθησε σε λίγο.': 'A IA não respondeu. Tenta outra vez daqui a pouco.', 'Αυτή η εικόνα δεν ανοίγει. Δοκίμασε screenshot ή JPG.': 'Esta imagem não abre. Experimenta uma captura de ecrã ou um JPG.',
   'Επικόλλησε ένα link που αρχίζει με https://': 'Cola um link que comece por https://', 'Γράψε πρώτα το link της συνταγής.': 'Escreve primeiro o link da receita.',
 
-  // Ημερολόγιο
+  // Calendar
   'Στείλε στο ημερολόγιο': 'Enviar para o calendário', 'Ενημέρωσε το ημερολόγιο': 'Atualizar o calendário', 'Είναι στο ημερολόγιο ✓': 'Está no calendário ✓', 'Στέλνω…': 'A enviar…', 'Σε ποιο ημερολόγιο;': 'Em que calendário?',
   'Η επιλογή ισχύει για όλο το σπίτι': 'A escolha vale para toda a casa', 'Το προσωπικό σου': 'O teu calendário pessoal', 'Το ημερολόγιο «{name}» ενημερώθηκε.': 'O calendário «{name}» foi atualizado.', 'Τα γεύματα θα πηγαίνουν στο «{name}».': 'As refeições vão passar a ir para «{name}».',
   'Κάτι πήγε στραβά με το ημερολόγιο ({code}).': 'Algo correu mal com o calendário ({code}).', 'Τα παλιά γεύματα έμειναν στο προηγούμενο ημερολόγιο. Σβήσε τα από εκεί.': 'As refeições antigas ficaram no calendário anterior. Apaga-as lá.',
@@ -85,7 +85,7 @@ export default {
   'Δεν μπορώ να γράψω σε αυτό το ημερολόγιο. Διάλεξε άλλο από τις Ρυθμίσεις.': 'Não consigo escrever neste calendário. Escolhe outro nas Definições.', 'Το παράθυρο της Google έκλεισε πριν ολοκληρωθεί.': 'A janela do Google foi fechada antes de terminar.',
   'Διάλεξε τον λογαριασμό με τον οποίο είσαι συνδεδεμένος.': 'Escolhe a conta com que iniciaste sessão.',
 
-  // Ρυθμίσεις
+  // Settings
   'Ρυθμίσεις': 'Definições', 'Εμφάνιση': 'Aspeto', 'Θέμα': 'Tema', 'Αυτόματο': 'Auto', 'Φωτεινό': 'Claro', 'Σκούρο': 'Escuro', 'Χρώμα': 'Cor', 'Γλώσσα': 'Idioma', 'Αυτόματα': 'Auto', 'Ισχύει μόνο σε αυτό το κινητό.': 'Aplica-se só a este telemóvel.',
   'Μερίδες': 'Doses', 'Μερίδες ανά γεύμα': 'Doses por refeição', 'Τι τρώμε κάθε μέρα': 'O que comemos em cada dia', 'Από εδώ βγαίνουν οι προτάσεις για τις κενές μέρες.': 'É daqui que vêm as sugestões para os dias vazios.',
   'Πηγές συνταγών': 'Fontes de receitas', 'Από εδώ βγαίνουν οι παρόμοιες συνταγές.': 'É daqui que vêm as receitas parecidas.', '1 συνταγή': '1 receita', '{n} συνταγές': '{n} receitas', 'μόνο αναζήτηση': 'só pesquisa', 'Καμία πηγή': 'Nenhuma fonte',
@@ -95,7 +95,7 @@ export default {
   'Διάλεξε ημερολόγιο': 'Escolher calendário', 'Πάτησε για να το αλλάξεις': 'Toca para mudar', 'Για να στέλνεις εκεί την εβδομάδα': 'Para enviares a semana para lá',
   'Το πρόγραμμα είναι κοινό για όλο το σπίτι.': 'A ementa é partilhada por toda a casa.', 'Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Ο συγχρονισμός ενεργοποιείται με το Firebase.': 'Os dados ficam só neste dispositivo. A sincronização ativa-se com o Firebase.', 'Έκδοση {v}': 'Versão {v}',
 
-  // Αντίγραφο ασφαλείας
+  // Backup
   'Αντίγραφο ασφαλείας': 'Cópia de segurança', 'Όλα τα δεδομένα σας σε ένα αρχείο, χωρίς το κλειδί AI.': 'Todos os vossos dados num ficheiro, sem a chave de IA.', 'Κατέβασε αντίγραφο': 'Descarregar cópia', 'Επαναφορά από αρχείο': 'Restaurar de um ficheiro',
   'Το αντίγραφο πήγε στις λήψεις σου.': 'A cópia está nas tuas transferências.', 'Επαναφορά': 'Restaurar', 'Αντίγραφο από {date}': 'Cópia de {date}', 'Εβδομάδες': 'Semanas', 'Επιπλέον είδη': 'Artigos extra', 'Πηγές': 'Fontes', 'έχετε {now}, θα γίνουν {then}': 'agora {now}, depois {then}',
   'Αντικατάστησέ τα': 'Substituir tudo', 'Τα δεδομένα επανήλθαν': 'Dados restaurados',
@@ -123,7 +123,7 @@ export default {
   'Έχει ήδη πρόσβαση.': 'Já tem acesso.',
   'Δεν έγινε. Ίσως ανήκει ήδη σε άλλο σπίτι.': 'Não deu. Talvez já pertença a outra casa.',
   'Έτοιμο. Μένει να ανοίξει την εφαρμογή και να συνδεθεί με το {email}.': 'Pronto. Só falta abrir a app e iniciar sessão com {email}.',
-  // Νέα εμφάνιση
+  // New look
   'Σήμερα, {day}': 'Hoje, {day}',
   'Τι θα φάμε σήμερα;': 'O que comemos hoje?',
   'Μέρες που πέρασαν ({n})': 'Dias passados ({n})',
@@ -143,22 +143,22 @@ export default {
   'Λείπουν {n}: {what}': 'Faltam {n}: {what}', 'Έχετε τα υλικά': 'Têm os ingredientes', 'Ή μήπως αυτό;': 'Ou talvez isto?', 'Αλλαγή με: {day}': 'Trocar com: {day}',
   'Θα φάμε αυτό': 'Vamos comer isto', 'Σήμερα και εναλλακτικές': 'Hoje e alternativas', 'Εναλλακτική {n}': 'Alternativa {n}', 'Το σημερινό': 'O prato de hoje',
   'Άλλαξαν θέση με: {day}': 'Trocou com: {day}', 'Σήμερα: {name}': 'Hoje: {name}',
-  // Χρονόμετρα
+  // Timers
   'Χρονόμετρα': 'Temporizadores', 'Τέλος!': 'Acabou o tempo!', 'Εντάξει': 'OK', 'Το χρονόμετρο σταμάτησε': 'Temporizador parado',
   'Ξεκίνα χρονόμετρο: {time}': 'Iniciar temporizador: {time}', 'Τρέχει χρονόμετρο: {time}': 'Temporizador a contar: {time}', 'Σταμάτα το χρονόμετρο: {name}': 'Parar temporizador: {name}',
   'Για να ακούσεις το χρονόμετρο, κράτα την εφαρμογή ανοιχτή στην οθόνη.': 'Para ouvires o temporizador, mantém a app aberta no ecrã.',
   '1 ώρα': '1 hora', '{n} ώρες': '{n} horas', '1 λεπτό': '1 minuto', '{n} λεπτά': '{n} minutos', '1 δευτερόλεπτο': '1 segundo', '{n} δευτερόλεπτα': '{n} segundos',
-  // Μέρες με λίγο χρόνο
+  // Days with little time
   'Μέρες με λίγο χρόνο': 'Dias com pouco tempo',
   'Εκεί προτείνονται γρήγορα φαγητά.': 'Para estes dias, sugiro pratos rápidos.',
   'Γρήγορο φαγητό': 'Prato rápido',
   'Δεν υπάρχει άλλο γρήγορο φαγητό.': 'Não há mais pratos rápidos.',
-  // Μαγείρεμα βήμα βήμα
+  // Step-by-step cooking
   'Προβολή': 'Vista', 'Όλα μαζί': 'Tudo junto', 'Βήμα βήμα': 'Passo a passo', 'Βήμα {n} από {total}': 'Passo {n} de {total}', 'Προηγούμενο': 'Anterior', 'Επόμενο': 'Seguinte', 'Πάμε': 'Vamos lá', 'Έτοιμο!': 'Está pronto!',
-  // Σύρσιμο και καθάρισμα εβδομάδας
+  // Swiping and clearing the week
   'Κράτα το πατημένο για να καθαρίσεις την εβδομάδα.': 'Mantém premido para limpar a semana.', 'Η εβδομάδα άδειασε': 'Semana limpa', 'Η εβδομάδα είναι ήδη άδεια.': 'A semana já está vazia.', 'Καθάρισμα εβδομάδας': 'Limpar semana', 'Καθάρισε την εβδομάδα': 'Limpar a semana',
   'Θα φύγουν όλα τα φαγητά και το γλυκό αυτής της εβδομάδας, για όλο το σπίτι. Τα είδη που έγραψες στα ψώνια μένουν.': 'Saem todos os pratos e a sobremesa desta semana, para toda a casa. O que escreveste na lista de compras fica.',
-  // Ανακάλυψε
+  // Discover
   'Ανακάλυψε': 'Descobrir',
   'Λείπουν τα υλικά': 'Faltam ingredientes',
   'Επικόλληση πολλών links': 'Colar vários links',
@@ -259,7 +259,7 @@ export default {
   'Το 1 το έχετε ήδη.': 'Já têm 1 deles.',
   'Τα {n} τα έχετε ήδη.': 'Já têm {n} deles.',
   'Γρήγορη': 'Rápida',
-  // Στήσιμο του σπιτιού και πηγές ανά γλώσσα
+  // Setting up the home, and sources by language
   'Συνέχεια': 'Continuar',
   'Ψάχνω στο {site}…': 'A procurar em {site}…',
   'Φέρε κάρτες από {site} με AI': 'Ir buscar cartões a {site} com IA',

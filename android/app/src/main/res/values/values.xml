@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <!-- Αγγλικά για κάθε γλώσσα εκτός από τα ελληνικά, που είναι στο values-el. -->
+  <!-- English for every language except Greek, which is in values-el. -->
   <string name="app_name" translatable="false">Weekly Cooking</string>
   <string name="reading">Opening the recipe…</string>
   <string name="bad_image">I couldn’t open the image.</string>

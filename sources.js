@@ -1,5 +1,5 @@
-// Αρχικές πηγές. Αντιγράφονται στη βάση την πρώτη φορά· μετά τις διαχειρίζεστε από τις Ρυθμίσεις.
-// Ανά κατηγορία: «τίτλος | διαδρομή στο site». Αστεράκι = γρήγορη, περίπου έως 30 λεπτά. Εκτίμηση από το είδος του φαγητού, όπου δεν το γράφει το site.
+// Starter sources. Copied to the database the first time; after that you manage them from Settings.
+// By category: "title | path on the site". Asterisk = quick, up to about 30 minutes. Estimated from the kind of food where the site doesn't say.
 export const list = (domain, text) => {
   let c = ''; const out = [];
   for (const line of text.trim().split('\n').map(s => s.trim())) {
@@ -8,7 +8,7 @@ export const list = (domain, text) => {
   }
   return out;
 };
-// Στη βάση κάθε σπιτιού μπαίνει μόνο η πηγή, χωρίς τη λίστα: αυτή έρχεται πάντα από εδώ (alternatives.js, upToDate).
+// Only the source goes into each home's database, without the list: that always comes from here (alternatives.js, upToDate).
 export const bare = () => SOURCES.map(x => ({ ...x, recipes: [] }));
 export const SOURCES = [
   { id: 'gastronomos', name: 'Γαστρονόμος', domain: 'gastronomos.gr', on: true, at: 1, recipes: [] },
@@ -1136,8 +1136,8 @@ Buddha bowl|recipe/buddha-bowl-ygieino-mpol-energeias/
 Cheesecake nutella|recipe/cheesecake-nutella/`) },
 ];
 
-/* ---------- Προτεινόμενες πηγές ανά γλώσσα ---------- */
-// host: η ακριβής διεύθυνση του site. Οι λίστες είναι στα sources-xx.js και κατεβαίνουν μόνο όταν χρειάζονται.
+/* ---------- Suggested sources by language ---------- */
+// host: the site's exact address. The lists are in sources-xx.js and are downloaded only when needed.
 export const PLACES = {
   el: SOURCES.map(({ id, name, domain, recipes }) => ({ id, name, domain, cards: recipes.length > 0 })),
   en: [
@@ -1175,7 +1175,7 @@ const byDomain = Object.fromEntries(Object.entries(PLACES).flatMap(([lang, a]) =
 export const placeOf = domain => Object.hasOwn(byDomain, domain) ? byDomain[domain] : null;
 const got = { el: Object.fromEntries(SOURCES.map(x => [x.domain, x.recipes])) };
 export const readyList = domain => got[placeOf(domain)?.lang]?.[domain] || [];
-// Ποιες γλώσσες λείπουν ακόμα για αυτές τις πηγές; Αν μια λίστα δεν κατέβει, δεν ξαναδοκιμάζεται μέχρι το επόμενο άνοιγμα.
+// Which languages are still missing for these sources? If a list doesn't download, it isn't tried again until the next launch.
 const lacking = domains => [...new Set(domains.map(d => placeOf(d)?.lang))].filter(l => l && !got[l]);
 export const pending = domains => lacking(domains).length > 0;
 export const load = domains => Promise.all(lacking(domains).map(async l => {

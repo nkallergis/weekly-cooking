@@ -10,7 +10,7 @@ assert.equal(ids('κολοκύθια, φέτα'), 'αβζ'); assert.equal(ids('�
 assert.equal(ids('πιπεριά'), 'γ'); assert.equal(ids('πιπέρι'), 'α'); assert.equal(ids('κοτόπουλου'), 'γ'); assert.equal(ids('ΚΙΜΑ'), 'β'); assert.equal(ids('κόκκινη πιπεριά'), 'γ'); assert.equal(ids('αβγό'), 'ζ');
 assert.equal(ids('κρέμ'), 'δ'); assert.equal(ids('κολοκ'), 'αβ'); assert.equal(ids(''), ''); assert.equal(ids(' , 3 '), '');
 assert.deepEqual(F.fridge(ms, 'φέτα, μπάμιες').missing, ['μπάμιες']); assert.deepEqual(F.fridge(ms, 'φέτα, κολοκύθι').found[0].names, ['φέτα', 'κολοκύθια']);
-// πρώτα όσα έχουμε να φάμε καιρό
+// first those we haven't eaten for a while
 const weeks = { '2026-12-19': { days: { 0: { kind: 'meal', meal: 'α' } } } }; assert.equal(ids('κολοκύθια', { weeks, weekId: '2026-12-26' }), 'βα');
 const seed = set(...MEALS); assert(F.common(seed).length === 9); for (const c of F.common(seed, 40)) assert(F.fridge(seed, c).found.length, c);
 assert(F.fridge(seed, 'κοτόπουλο, λεμόνι').found[0].n === 2);

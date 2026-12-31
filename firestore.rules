@@ -1,15 +1,15 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Βάλε εδώ τα emails του δικού σας σπιτιού, με πεζά. Αυτοί ανήκουν πάντα στο 'home' και καλούν νέα σπίτια.
+    // Put your own home's emails here, in lower case. They always belong to 'home' and invite new homes.
     function admin() { return email() in ['EMAIL_1', 'EMAIL_2']; }
 
     function known() { return request.auth != null && request.auth.token.email_verified == true; }
     function email() { return request.auth.token.email.lower(); }
-    // Το σπίτι καθενός γράφεται στο people/<email>. Χωρίς πρόσκληση δεν υπάρχει έγγραφο, άρα ούτε πρόσβαση.
+    // Each person's home is stored in people/<email>. Without an invitation there is no document, and so no access.
     function myHome() { return admin() ? 'home' : get(/databases/$(database)/documents/people/$(email())).data.home; }
 
-    // Κενό έγγραφο: η εφαρμογή δοκιμάζει να το διαβάσει για να δείξει ή όχι τις προσκλήσεις νέων σπιτιών.
+    // Empty document: the app tries to read it to decide whether to show invitations for new homes.
     match /admin/check { allow get: if known() && admin(); }
 
     match /homes/{home}/{document=**} {
@@ -18,7 +18,7 @@ service cloud.firestore {
     match /people/{who} {
       allow get: if known() && who == email();
       allow read: if known() && (resource.data.by == email() || resource.data.home == myHome());
-      // Κάθε μέλος καλεί στο σπίτι του. Μόνο οι διαχειριστές ανοίγουν νέο σπίτι. Κανείς δεν μετακινεί όποιον έχει ήδη σπίτι.
+      // Each member invites to their own home. Only admins open a new home. Nobody moves someone who already has a home.
       allow create: if known() && who == who.lower() && who.matches('[^@/ ]+@[^@/ ]+')
         && request.resource.data.keys().hasOnly(['home', 'by', 'at']) && request.resource.data.by == email()
         && (request.resource.data.home == myHome() || (admin() && who != email() && request.resource.data.home.matches('[A-Za-z0-9]{20}')));

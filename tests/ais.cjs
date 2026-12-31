@@ -1,4 +1,4 @@
-// Επιλογή AI: κάθε κλειδί στην εταιρεία του, αλλαγή, δοκιμή ανά πηγή, υπόλοιπο που τελείωσε.
+// Choice of AI: each key to its own company, switching, a test per source, credit that ran out.
 const { open, all } = require('./page.cjs'), assert = require('assert'), X = 'x'.repeat(40);
 open('ais', async ({ p, c, st, shot }) => {
   const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, asked = []; let credit = false;
@@ -10,26 +10,26 @@ open('ais', async ({ p, c, st, shot }) => {
     r.fulfill({ headers: h, json: { candidates: [{ content: { parts: [{ text: J }] } }] } }); });
   const main = () => p.evaluate(() => { const m = JSON.parse(localStorage.getItem('cooking-ai') || '{}'); return { ai: m.ai, k: m.keys || {} }; }), shared = async () => assert(!/aiKey|"ai"|sk-|AIza/.test(JSON.stringify(await st()))), toast = m => p.locator('#toast', { hasText: m }).waitFor(), put = async v => { await p.fill('[name=key]', v); await p.click('[data-form=aikey] .primary'); };
   await p.click('[data-act=settings]'); await all(p); await put('sk-ant-oat01-' + X); await toast('δεν είναι κλειδί API'); assert.deepEqual((await main()).k, {});
-  // κλειδί Claude ενώ δείχνει Gemini: πάει στη σωστή θέση
+  // a Claude key while Gemini is showing: goes to the right place
   await put('sk-ant-api03-' + X); await toast('Διαβάζω με Claude'); await p.locator('[data-act=aipick][data-id=claude][aria-pressed=true]').waitFor(); let m = await main(); assert.equal(m.ai, 'claude'); assert(!m.k.gemini && m.k.claude); await shared();
   await p.click('[data-act=aitest]'); await p.locator('.q', { hasText: '✓ argiro.gr' }).waitFor(); await p.locator('.q', { hasText: '✗ akispetretzikis.com' }).waitFor(); await p.getByText('Δοκίμασέ το').waitFor(); await p.locator('[data-act=aitest]').evaluate(x => x.scrollIntoView({ block: 'center' })); await shot('ai1');
   assert(asked.every(([w, k]) => w === 'api.anthropic.com' && k.startsWith('sk-ant-api'))); assert.equal(Object.values((await st()).meals).filter(x => x.name === 'Φακές').length, 0);
-  // χωρίς κλειδί απλώς κοιτάς· με κλειδί αλλάζει
+  // without a key you're just looking; with a key it switches
   await p.click('[data-act=aipick][data-id=gemini]'); await p.getByText('Δωρεάν, αλλά').waitFor(); assert.equal((await main()).ai, 'claude'); await put('AIza' + X); await toast('Διαβάζω με Gemini'); assert.equal((await main()).ai, 'gemini'); await p.waitForTimeout(100); await p.click('[data-act=aipick][data-id=claude]'); await p.waitForTimeout(150); m = await main(); assert(m.ai === 'claude' && m.k.gemini && m.k.claude);
-  // το ChatGPT κρύβει τα λάθη του
+  // ChatGPT hides its errors
   await put('sk-proj-' + X); await toast('Διαβάζω με ChatGPT'); await p.waitForTimeout(100); await p.click('[data-act=aitest]'); await p.getByText('Συνήθως φταίει λάθος κλειδί').waitFor({ timeout: 15000 }); await shot('ai2');
-  // τέλος υπολοίπου: η σειρά σταματά και δεν περνά σε άλλο AI
+  // out of credit: the queue stops and doesn't move to another AI
   await p.click('[data-act=aipick][data-id=claude]'); credit = true; await p.click('[data-act=close]'); await p.click('[data-tab=meals]'); asked.length = 0; await p.click('[data-act=newmeal]'); await p.click('[data-act=paste]'); await p.fill('[name=links]', 'https://a.gr/1 https://a.gr/2'); await p.click('[data-form=links] .primary'); await p.locator('#qlist', { hasText: 'τελείωσε το υπόλοιπο' }).waitFor(); await p.waitForTimeout(1500); assert.equal(asked.length, 1);
   credit = false; await p.click('[data-act=qagain]'); await p.getByText('Διαβάστηκαν όλες.').waitFor({ timeout: 9000 }); assert(asked.every(([w]) => w === 'api.anthropic.com'));
-  // όλες οι ελλιπείς με ένα πάτημα: μπαίνουν μόνο βήματα, τα δικά μας μένουν
+  // all the incomplete ones with one tap: only steps are added, our own stay
   await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('cooking-v1')); for (const m of Object.values(s.meals)) { m.steps ||= 'x'; if (!m.ingredients?.length) m.ingredients = [{ name: 'α', qty: 1, unit: '', aisle: 'Ράφι' }]; } for (const id of ['z1', 'z2', 'z3']) s.meals[id] = { id, name: 'Ορφανό ' + id, cat: 'pasta', note: '', url: '', steps: '', ingredients: [] }; for (const id of ['y1', 'y2']) s.meals[id] = { id, name: 'Παλιό ' + id, cat: 'pasta', note: 'δική μου', url: 'https://b.gr/' + id, steps: '', ingredients: [{ name: 'κάτι', qty: 7, unit: 'γρ', aisle: 'Ράφι' }] }; localStorage.setItem('cooking-v1', JSON.stringify(s)); });
   await p.reload(); await p.locator('.day').first().waitFor(); await p.click('[data-tab=meals]'); asked.length = 0; await shot('gap1'); await p.locator('.gaps', { hasText: 'Συμπλήρωσε 2 συνταγές' }).locator('button').click(); await p.getByText('που χρεώνει κάθε συνταγή').waitFor(); assert.equal(asked.length, 0); await shot('gap2');
   await p.click('[data-act=fillgaps]'); await p.getByText('Διαβάστηκαν όλες.').waitFor({ timeout: 9000 }); for (const id of ['y1', 'y2']) { const y = (await st()).meals[id]; assert.deepEqual([y.steps, y.note, y.ingredients.length, y.ingredients[0].qty], ['Βράσε', 'δική μου', 1, 7]); } assert.equal(asked.length, 2); 
-  // όσες δεν διαβάζονται: κράτα, σβήσε, αναίρεση
+  // those that can't be read: keep, delete, undo
   await p.click('[data-act=close]'); await p.locator('.gaps', { hasText: 'Ξεκαθάρισε 3 συνταγές' }).locator('button').click(); const left = () => p.locator('.tidy').count(); await p.click('[data-act=gapdel][data-id=z1]'); assert.equal(await left(), 2); assert(!(await st()).meals.z1); await p.click('[data-act=undo]'); await p.locator('[data-act=gapdel][data-id=z1]').waitFor(); assert((await st()).meals.z1);
   await p.click('[data-act=gapdel][data-id=z1]'); await p.click('[data-act=gapkeep][data-id=z2]'); assert.equal(await left(), 1); await p.click('[data-act=gapkeep][data-id=z3]'); await p.getByText('Όλα τακτοποιημένα!').waitFor(); assert.equal(await p.locator('.gaps button').count(), 0); m = (await st()).meals; assert(!m.z1 && m.z2.keep && m.z3.keep);
   await p.click('[data-act=close]'); await p.click('[data-act=settings]'); await all(p); await p.click('[data-act=aidrop][data-id=claude]'); await p.waitForTimeout(150); m = await main(); assert(!m.k.claude && m.k.openai && m.k.gemini); await shared();
-  // κλειδί που είχε μείνει στις κοινές ρυθμίσεις από παλιά έκδοση: έρχεται στο κινητό και φεύγει από εκεί
+  // a key left in the shared settings by an old version: it comes to the phone and leaves there
   await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('cooking-v1')); Object.assign(s.settings.main, { ai: 'openai', aiKey: 'AIzaOLD', aiKeys: { claude: 'sk-ant-api03-old' } }); localStorage.setItem('cooking-v1', JSON.stringify(s)); });
   await p.reload(); await p.locator('.day').first().waitFor(); m = await main(); assert(m.ai === 'claude' && m.k.claude === 'sk-ant-api03-old' && m.k.gemini !== 'AIzaOLD'); await shared();
 });

@@ -14,7 +14,7 @@
       </intent-filter>
     </activity>
     <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity"/>
-    <!-- Υποχρεωτικό: χωρίς αυτό η βιβλιοθήκη ρίχνει το app σε κάθε εκκίνηση. -->
+    <!-- Required: without it the library crashes the app at every launch. -->
     <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:exported="false">
       <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="@string/url"/>
     </activity>

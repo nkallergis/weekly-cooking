@@ -1,8 +1,8 @@
 import { readyList, placeOf } from './sources.js';
 import { FOOD_LANGS, greekFor, kindWord } from './foods.js';
-// Παρόμοιες συνταγές και ανάγνωση υλικών από κείμενο. Χωρίς DOM.
+// Similar recipes, and reading ingredients from text. No DOM.
 const plain = s => String(s || '').toLocaleLowerCase('el').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-// Τι «είδους» είναι ένα φαγητό: [ετικέτα για αναζήτηση, μοτίβο, βάρος]
+// What "kind" of food a meal is: [search label, pattern, weight]
 const KINDS = [
   ['μοσχάρι', /μοσχαρ|βοδιν|bulgogi/, 3], ['κοτόπουλο', /κοτοπουλ|chicken|φτερουγ/, 3],
   ['χοιρινό', /χοιριν|μπριζολ|ψαρονεφρι|πανσετα/, 3], ['λουκάνικο', /λουκανικ|σπετσοφαι/, 3],
@@ -17,7 +17,7 @@ const KINDS = [
 const both = s => plain(s + ' ' + greekFor(s));
 const kinds = text => new Set(KINDS.filter(k => k[1].test(both(text))).map(k => k[0]));
 const weight = Object.fromEntries(KINDS.map(k => [k[0], k[2]]));
-// Από τα υλικά μετράνε μόνο τα κύρια (κρέας, ψάρι, όσπρια)· αλλιώς όλα θα έμοιαζαν λόγω πατάτας ή ρυζιού.
+// Only the main ingredients count (meat, fish, pulses); otherwise everything would look alike because of potatoes or rice.
 export function mealKinds(m) {
   const out = kinds(m.name);
   for (const g of m.ingredients || []) for (const k of kinds(g.name)) if (weight[k] === 3) out.add(k);
@@ -36,7 +36,7 @@ export function similarFrom(source, meal, n = 5) {
   return rank((source.recipes || []).filter(r => r.u !== meal.url && (r.c === 'sweet') === (meal.cat === 'sweet'))
     .map(r => ({ ...r, s: score(k, meal.cat, kinds(r.t), r.c) })), n, 4);
 }
-// Η βάση κρατά τη λίστα όπως ήταν την πρώτη φορά. Ό,τι προστέθηκε από τότε στην εφαρμογή έρχεται από εδώ, για όλα τα σπίτια.
+// The database keeps the list as it was the first time. Anything added to the app since then comes from here, for every home.
 export function upToDate(x) {
   const ours = readyList(x.domain), have = new Set(ours.map(r => r.u));
   return { ...x, recipes: [...ours, ...(x.recipes || []).filter(r => !have.has(r.u))] };
@@ -44,7 +44,7 @@ export function upToDate(x) {
 export const activeSources = s => Object.values(s).filter(x => x.on).map(upToDate).sort((a, b) => (a.at || 0) - (b.at || 0));
 
 const HINT = { batch: 'κατσαρόλας', pasta: 'μακαρονάδα', wok: 'τηγάνι', legumes: 'σούπα', eggs: 'ομελέτα', oven: 'φούρνου', comfort: '', sweet: 'γλυκό' };
-// Στα γνωστά sites ψάχνουμε στη γλώσσα τους, στα υπόλοιπα στη γλώσσα του σπιτιού.
+// On known sites we search in their language, on the rest in the home's language.
 const tongue = (source, food) => placeOf(source.domain)?.lang || food;
 const google = (source, food, q) => `https://www.google.com/search?q=${encodeURIComponent(`site:${source.domain} ${FOOD_LANGS[tongue(source, food)].recipe} ${q}`)}`;
 export const nameSearch = (source, name, food = 'el') => google(source, food, name);
@@ -52,7 +52,7 @@ export function searchUrl(source, meal, food = 'el') {
   const own = tongue(source, food), main = [...mealKinds(meal)].sort((a, b) => weight[b] - weight[a]).slice(0, 1).map(k => kindWord(k, own));
   return google(source, food, [...main, own === 'el' ? HINT[meal.cat] : ''].filter(Boolean).join(' ') || meal.name);
 }
-// «https://www.Site.gr/x» → «site.gr»· '' αν δεν είναι διεύθυνση.
+// "https://www.Site.gr/x" → "site.gr"; '' if it isn't an address.
 export function toDomain(s) {
   try {
     const h = new URL(/^https?:\/\//i.test(s.trim()) ? s.trim() : 'https://' + s.trim()).hostname.replace(/^www\./, '');
@@ -74,7 +74,7 @@ const UNIT = [
   [/^(ματσακι(α)?|ματσο)/, 'ματσάκι', 1], [/^(πακετ(ο|α)|φακελακι(α)?)/, 'πακέτο', 1], [/^(τεμαχι(ο|α)|τεμ)(?=\s|$|\.)\.?/, 'τεμ', 1],
 ];
 const PANTRY = /ελαιολαδο|ριγανη|πιπερι(?!α|ε)|ζαχαρη|ξιδι|ξυδι|κυμινο|δαφν|μουσταρδα|μπουκοβο|πελτε|θυμαρι|κανελα/;
-// Υλικά αντιγραμμένα από σελίδα → γραμμές για τη φόρμα, μετατρεμμένες σε 2 μερίδες.
+// Ingredients copied from a page → lines for the form, converted to 2 servings.
 export function parseIngredients(text, servings, aisles = {}, factor = 2 / servings) {
   const out = [];
   for (let line of text.split(/\r?\n/)) {

@@ -1,5 +1,5 @@
-// Τα βήματα των αρχικών φαγητών στα αγγλικά, γραμμένα για τα υλικά του seed-en.js. Ένα βήμα σε κάθε γραμμή, όσα και στο steps-el.js.
-// Ποσότητες μόνο όπου δεν τις λέει η λίστα υλικών, και πάντα με «for 2 people», γιατί το κείμενο δεν αλλάζει με τις μερίδες.
+// The steps of the starter meals in English, written for the ingredients of seed-en.js. One step per line, as many as in steps-el.js.
+// Amounts only where the ingredient list doesn't give them, and always with "for 2 people", because the text doesn't change with the servings.
 export default {
   kokkinisto: `Pat the beef dry with kitchen paper and season with salt and pepper.
 Brown it in a large pan with olive oil over a high heat for 8 minutes, then lift it out onto a plate.

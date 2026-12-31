@@ -1,5 +1,5 @@
-// Τα βήματα των αρχικών φαγητών στα γερμανικά, γραμμένα για τα υλικά του seed-de.js. Ένα βήμα σε κάθε γραμμή, όσα και στο steps-el.js.
-// Ποσότητες μόνο όπου δεν τις λέει η λίστα υλικών, και πάντα με «für 2 Personen», γιατί το κείμενο δεν αλλάζει με τις μερίδες.
+// The steps of the starter meals in German, written for the ingredients of seed-de.js. One step per line, as many as in steps-el.js.
+// Amounts only where the ingredient list doesn't give them, and always with "für 2 Personen", because the text doesn't change with the servings.
 export default {
   kokkinisto: `Tupf das Rindergulasch mit Küchenpapier trocken und würz es mit Salz und Pfeffer.
 Brate es in einem Topf mit Olivenöl bei starker Hitze 8 Minuten rundum an und nimm es heraus.

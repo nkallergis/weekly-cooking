@@ -2,7 +2,7 @@
 @font-face{font-family:Commissioner;font-weight:100 900;font-display:swap;src:url(fonts/latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2212}
 @font-face{font-family:Title;font-weight:800;font-display:swap;src:url(fonts/title-greek.woff2) format("woff2");unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
 @font-face{font-family:Title;font-weight:800;font-display:swap;src:url(fonts/title-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2212}
-/* --accent, --on και --accent-ink ορίζονται από το theme.js */
+/* --accent, --on and --accent-ink are set by theme.js */
 :root{color-scheme:light;
  --bg:#fbf6f4;--card:#fff;--ink:#2c2220;--soft:#6e5f5b;--line:#eee2de;--field:#d9c9c4;--warn:#a8321a;--shadow:0 1px 2px #4a20140d,0 6px 20px #4a20140f;
  --tint:color-mix(in srgb,var(--accent) 14%,var(--card));
@@ -226,7 +226,7 @@ details[open]>summary::after{transform:translateY(4px) rotate(225deg)}
 .quick span,.cats span{min-width:0;max-width:100%;overflow-wrap:anywhere}
 @media(max-width:350px){.quick{font-size:15px;gap:6px;padding:8px}.quick .art{width:34px;height:34px}}
 #hfound .soft{margin:0 0 10px}
-/* σημερινή κάρτα και εναλλακτικές, δίπλα δίπλα */
+/* today's card and alternatives, side by side */
 .deck{display:flex;gap:12px;margin:0 -16px;padding:0 16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px;scrollbar-width:none;overscroll-behavior-x:contain}
 .deck::-webkit-scrollbar{display:none}
 .deck .day.today{flex:0 0 calc(100% - 26px);scroll-snap-align:start;margin:0;display:flex;flex-direction:column;align-items:stretch}
@@ -239,7 +239,7 @@ details[open]>summary::after{transform:translateY(4px) rotate(225deg)}
 .dots button{width:30px;height:44px;display:grid;place-items:center}
 .dots button::before{content:'';width:9px;height:9px;border-radius:5px;background:var(--field)}
 .dots button[aria-current]::before{width:22px;background:var(--accent-ink)}
-/* Χρονόμετρα: στα βήματα, και μπάρα πάνω από τις καρτέλες ή στο κάτω μέρος του ανοιχτού παραθύρου */
+/* Timers: in the steps, and a bar above the tabs or at the bottom of the open sheet */
 .keep{margin:-4px 0 8px}
 .times{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 14px 54px}
 .times button{display:flex;align-items:center;gap:8px;padding:0 16px 0 12px;border-radius:22px;background:var(--tint);color:var(--accent-ink);font-weight:700;font-variant-numeric:tabular-nums}
@@ -256,7 +256,7 @@ dialog #timers{position:sticky;bottom:0;z-index:1;padding-bottom:calc(8px + env(
 .timer.over{background:var(--accent);color:var(--on)}
 .timer.over b,.timer.over small{color:inherit}
 .timer.over button{flex:none;padding:0 16px;border-radius:22px;background:var(--card);color:var(--ink);font-weight:700}
-/* Μαγείρεμα βήμα βήμα: οι ίδιες λίστες, σε κάρτες που σέρνονται */
+/* Step-by-step cooking: the same lists, on cards you swipe */
 .sheet>.seg{margin-top:12px}
 .walk{display:none}
 .guide{display:flex;flex-direction:column;gap:12px;height:calc(90dvh - var(--timers,0px));padding-bottom:calc(14px + env(safe-area-inset-bottom))}
@@ -287,11 +287,11 @@ dialog #timers{position:sticky;bottom:0;z-index:1;padding-bottom:calc(8px + env(
 .walk .icon{width:60px;height:60px;margin:0;flex:none;border-radius:50%;background:var(--card)}
 .walk .icon:disabled{opacity:.35}
 .walk .primary{flex:1;margin:0;min-height:60px;border-radius:30px;font-size:19px}
-/* Σύρσιμο ανάμεσα στις εβδομάδες */
+/* Swiping between weeks */
 body{overflow-x:clip}
 #view,.deck.one{touch-action:pan-y pinch-zoom}
 .dates{padding:0 6px;font:inherit;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-/* Ανακάλυψε */
+/* Discover */
 .pair{margin:10px 0 0}
 .pair .new{margin:0;padding-inline:12px;line-height:1.2}
 .queue:empty{display:none}
@@ -350,7 +350,7 @@ body{overflow-x:clip}
 .from{margin-top:10px}
 .from summary span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chips small{font-size:13px;opacity:.7}
-/* Θέματα με φόντο. Το φόντο μένει ακίνητο πίσω από τη σελίδα, και τα παράθυρα έχουν το απλό χρώμα του θέματος. */
+/* Themes with a background. The background stays still behind the page, and sheets have the theme's plain colour. */
 :root[data-skin] body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--wall) center/cover}
 :root[data-skin] .day.none{background:color-mix(in srgb,var(--bg) 72%,transparent)}
 :root[data-skin=paper]{--wall:url(themes/paper.svg);
@@ -359,7 +359,7 @@ body{overflow-x:clip}
 :root[data-skin=neon]{--wall:url(themes/neon.svg);
  --bg:#05050c;--card:#12111f;--ink:#f3f0ff;--soft:#d4d1ee;--line:#2a2745;--field:#4d4878;--warn:#ffb3c1;
  --batch:#35e0c0;--pasta:#ff9a7a;--wok:#36c5f0;--legumes:#ff6f91;--eggs:#74a4ff;--oven:#a183ff;--comfort:#d873ff;--sweet:#ff5fc4;--left:#5ceff0;--free:#a4a9d0;--deep:#f6f3ff}
-/* Νέον: σκούρες κάρτες με φωτεινό περίγραμμα στο χρώμα του είδους */
+/* Neon: dark cards with a bright outline in the colour of the kind of food */
 :root[data-skin=neon] :is(.tile,.day.today,.cover,.quick,.cats button,.mcard,.disc){background:color-mix(in srgb,var(--c) 15%,#07060f);box-shadow:inset 0 0 0 1.5px var(--c),inset 0 0 18px color-mix(in srgb,var(--c) 32%,transparent)}
 :root[data-skin=neon] :is(.day.today,.cats button[aria-pressed=true]){box-shadow:inset 0 0 0 2px var(--c),inset 0 0 26px color-mix(in srgb,var(--c) 36%,transparent),0 0 14px color-mix(in srgb,var(--c) 55%,transparent)}
 :root[data-skin=neon] .cats button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-1px}

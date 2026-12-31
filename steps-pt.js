@@ -1,5 +1,5 @@
-// Τα βήματα των αρχικών φαγητών στα πορτογαλικά (Πορτογαλίας), γραμμένα για τα υλικά του seed-pt.js. Ένα βήμα σε κάθε γραμμή, όπως στο steps-el.js.
-// Ποσότητες μόνο όπου δεν τις λέει η λίστα υλικών, και πάντα με «para 2 pessoas», γιατί το κείμενο δεν αλλάζει με τις μερίδες.
+// The steps of the starter meals in Portuguese (Portugal), written for the ingredients of seed-pt.js. One step per line, as in steps-el.js.
+// Amounts only where the ingredient list doesn't give them, and always with "para 2 pessoas", because the text doesn't change with the servings.
 export default {
   kokkinisto: `Seca a carne de vaca com papel de cozinha e tempera-a com sal e pimenta.
 Aloura-a num tacho com azeite, em lume forte, durante 8 minutos, e passa-a para um prato.
