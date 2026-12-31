@@ -131,7 +131,7 @@ progress::-moz-progress-bar{background:var(--accent)}
 input,select,textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--field);border-radius:14px;background:var(--card);min-height:48px}
 .add .primary{width:auto}
 .empty{padding:36px 12px;text-align:center;color:var(--soft)}
-nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:2px solid var(--edge,color-mix(in srgb,var(--accent-ink) 45%,var(--card)));display:flex;justify-content:center;padding:5px 8px calc(6px + env(safe-area-inset-bottom))}
 nav[hidden]{display:none}
 nav button{position:relative;flex:1;max-width:190px;min-height:56px;display:grid;justify-items:center;align-content:center;gap:2px;color:var(--soft);font-weight:600;font-size:14px;border-radius:16px}
 nav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -366,6 +366,9 @@ body{overflow-x:clip}
 :root[data-skin=tomato] :is(.rows,.when,.day:not(.today,.none),.set,nav,.notice,.queue,.chips button,.guide .ingr,.guide .steps>div,.walk .icon,.yesno [data-act=judge],.timer,.timer.over button,.times button,.seg button[aria-pressed=true],.swatches button[aria-pressed=true],.like input:checked+span,input,select,textarea,.pick[aria-current=true],.step button,.recipe,.alt button,.primary.quiet,.q button:not(.icon),.icon:active){
  --ink:#2e1712;--soft:#6a463a;--accent:#c5341f;--on:#fff;--accent-ink:#98200f;--line:#f0dfc2;--field:#dcc3a0;--warn:#98200f}
 :root[data-skin=tomato] :is(.rows,.when,.day:not(.today,.none),.set,nav,.notice,.queue,.chips button,.guide .ingr,.guide .steps>div,.timer,input,select,textarea,.pick[aria-current=true]){color:var(--ink)}
+:root[data-skin=egg]{--edge:#ffb81c}
+:root[data-skin=tomato]{--edge:#cc3b27}
+:root[data-skin=pepper]{--edge:#8f6826}
 :root[data-skin=tomato] .set{--bg:#fffefa}
 :root:is([data-skin=egg],[data-skin=tomato],[data-skin=pepper]) .strong{background:#c5341f;color:#fff}
 :root[data-skin=pepper]{
