@@ -310,4 +310,11 @@ export default {
   'Να σβηστεί και από τα Φαγητά;': 'Apagar também de Pratos?',
   'Σβήσε και τις {n} από τα Φαγητά': 'Apagar as {n} de Pratos',
   'Διαγράφηκαν {n} φαγητά': '{n} pratos apagados',
+  'Θέματα με φόντο': 'Temas com fundo',
+  'Χάρτινοι κύκλοι': 'Círculos de papel',
+  'Νέον': 'Néon',
+  'Ηλιοβασίλεμα': 'Pôr do sol',
+  'Αιγαίο': 'Egeu',
+  'Ελαιώνας': 'Olival',
+  'Ρετρό': 'Retro',
 };

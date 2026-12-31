@@ -310,4 +310,11 @@ export default {
   'Να σβηστεί και από τα Φαγητά;': 'Delete it from Meals too?',
   'Σβήσε και τις {n} από τα Φαγητά': 'Delete all {n} from Meals',
   'Διαγράφηκαν {n} φαγητά': 'Deleted {n} meals',
+  'Θέματα με φόντο': 'Themes with a backdrop',
+  'Χάρτινοι κύκλοι': 'Paper circles',
+  'Νέον': 'Neon',
+  'Ηλιοβασίλεμα': 'Sunset',
+  'Αιγαίο': 'Aegean',
+  'Ελαιώνας': 'Olive grove',
+  'Ρετρό': 'Retro',
 };

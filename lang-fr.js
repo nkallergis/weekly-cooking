@@ -310,4 +310,11 @@ export default {
   'Να σβηστεί και από τα Φαγητά;': 'Le supprimer aussi de Plats ?',
   'Σβήσε και τις {n} από τα Φαγητά': 'Supprimer les {n} de Plats',
   'Διαγράφηκαν {n} φαγητά': '{n} plats supprimés',
+  'Θέματα με φόντο': 'Thèmes avec décor',
+  'Χάρτινοι κύκλοι': 'Cercles de papier',
+  'Νέον': 'Néon',
+  'Ηλιοβασίλεμα': 'Coucher de soleil',
+  'Αιγαίο': 'Mer Égée',
+  'Ελαιώνας': 'Oliveraie',
+  'Ρετρό': 'Rétro',
 };

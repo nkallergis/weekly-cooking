@@ -11,17 +11,27 @@
     blue: { label: 'Μπλε', fill: '#3565c9', on: '#ffffff', light: '#2c57b0', dark: '#9ab8f7' },
     plum: { label: 'Δαμασκηνί', fill: '#8c4a86', on: '#ffffff', light: '#7d3f78', dark: '#dda3d7' },
   };
+  // Θέματα με δική τους παλέτα (style.css) και φόντο (themes/<όνομα>.svg). bg: ίδιο με το --bg του θέματος.
+  const SKINS = {
+    paper: { label: 'Χάρτινοι κύκλοι', mode: 'dark', bg: '#0b0d14', card: '#1a1e2b', fill: '#e8a02c', on: '#241500', ink: '#ffcb78' },
+    neon: { label: 'Νέον', mode: 'dark', bg: '#05050c', card: '#12111f', fill: '#e64fb8', on: '#1f0418', ink: '#ffb0e3' },
+    sunset: { label: 'Ηλιοβασίλεμα', mode: 'dark', bg: '#1a1030', card: '#2b1a40', fill: '#ff8a5c', on: '#35100a', ink: '#ffc09c' },
+    aegean: { label: 'Αιγαίο', mode: 'light', bg: '#eef6fb', card: '#ffffff', fill: '#1f5fb4', on: '#ffffff', ink: '#1a4a93' },
+    olive: { label: 'Ελαιώνας', mode: 'light', bg: '#f5f4e8', card: '#fffef8', fill: '#5f7324', on: '#ffffff', ink: '#4a5a14' },
+    retro: { label: 'Ρετρό', mode: 'light', bg: '#faf1dc', card: '#fffaf0', fill: '#c4501b', on: '#ffffff', ink: '#85350d' },
+  };
   let look = { theme: 'auto', accent: 'amber', v: 2 };
   // Πριν τη v2 το κοραλί αποθηκευόταν μόνο του, επειδή ήταν το αρχικό: ακολουθεί το νέο αρχικό. Όποιος το διαλέξει ξανά το κρατάει.
   try { const old = JSON.parse(localStorage.getItem(KEY)) || {}; if (!old.v && old.accent === 'coral') delete old.accent; look = { ...look, ...old, v: 2 }; } catch {}
   function apply() {
-    const mode = look.theme === 'auto' ? (dark.matches ? 'dark' : 'light') : look.theme;
-    const a = ACCENTS[look.accent] || ACCENTS.amber, s = document.documentElement.style;
+    const skin = SKINS[look.theme], mode = skin ? skin.mode : look.theme === 'light' || look.theme === 'dark' ? look.theme : dark.matches ? 'dark' : 'light';
+    const a = skin || ACCENTS[look.accent] || ACCENTS.amber, s = document.documentElement.style;
     document.documentElement.dataset.theme = mode;
-    s.setProperty('--accent', a.fill); s.setProperty('--on', a.on); s.setProperty('--accent-ink', a[mode]);
-    document.querySelector('meta[name=theme-color]').content = mode === 'dark' ? '#1b1716' : '#fbf6f4';
+    if (skin) document.documentElement.dataset.skin = look.theme; else delete document.documentElement.dataset.skin;
+    s.setProperty('--accent', a.fill); s.setProperty('--on', a.on); s.setProperty('--accent-ink', skin ? a.ink : a[mode]);
+    document.querySelector('meta[name=theme-color]').content = skin ? skin.bg : mode === 'dark' ? '#1b1716' : '#fbf6f4';
   }
   apply();
   dark.addEventListener('change', apply);
-  window.Look = { ACCENTS, get: () => look, set(p) { look = { ...look, ...p }; try { localStorage.setItem(KEY, JSON.stringify(look)); } catch {} apply(); } };
+  window.Look = { ACCENTS, SKINS, get: () => look, set(p) { look = { ...look, ...p }; try { localStorage.setItem(KEY, JSON.stringify(look)); } catch {} apply(); } };
 })();

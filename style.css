@@ -350,3 +350,38 @@ body{overflow-x:clip}
 .from{margin-top:10px}
 .from summary span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chips small{font-size:13px;opacity:.7}
+/* Θέματα με φόντο. Το φόντο μένει ακίνητο πίσω από τη σελίδα, και τα παράθυρα έχουν το απλό χρώμα του θέματος. */
+:root[data-skin] body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--wall) center/cover}
+:root[data-skin] .day.none{background:color-mix(in srgb,var(--bg) 72%,transparent)}
+:root[data-skin=paper]{--wall:url(themes/paper.svg);
+ --bg:#0b0d14;--card:#1a1e2b;--ink:#f6ecd9;--soft:#dfd3bd;--line:#30364a;--field:#56607a;--warn:#ffc0b1;
+ --batch:#58a6ae;--pasta:#eba636;--wok:#3a9fb8;--legumes:#ec7d50;--eggs:#dcc8a0;--oven:#86b9be;--comfort:#f26a50;--sweet:#eab89f;--left:#bcb56c;--free:#cdbb98;--deep:#14110d}
+:root[data-skin=neon]{--wall:url(themes/neon.svg);
+ --bg:#05050c;--card:#12111f;--ink:#f3f0ff;--soft:#d4d1ee;--line:#2a2745;--field:#4d4878;--warn:#ffb3c1;
+ --batch:#35e0c0;--pasta:#ff9a7a;--wok:#36c5f0;--legumes:#ff6f91;--eggs:#74a4ff;--oven:#a183ff;--comfort:#d873ff;--sweet:#ff5fc4;--left:#5ceff0;--free:#a4a9d0;--deep:#f6f3ff}
+/* Νέον: σκούρες κάρτες με φωτεινό περίγραμμα στο χρώμα του είδους */
+:root[data-skin=neon] :is(.tile,.day.today,.cover,.quick,.cats button,.mcard,.disc){background:color-mix(in srgb,var(--c) 15%,#07060f);box-shadow:inset 0 0 0 1.5px var(--c),inset 0 0 18px color-mix(in srgb,var(--c) 32%,transparent)}
+:root[data-skin=neon] :is(.day.today,.cats button[aria-pressed=true]){box-shadow:inset 0 0 0 2px var(--c),inset 0 0 26px color-mix(in srgb,var(--c) 36%,transparent),0 0 14px color-mix(in srgb,var(--c) 55%,transparent)}
+:root[data-skin=neon] .cats button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-1px}
+:root[data-skin=neon] .cover{box-shadow:inset 0 -2px 0 var(--c),inset 0 -22px 30px -18px var(--c)}
+:root[data-skin=neon] :is(.do .icon,.cover .icon,.disc a){background:#ffffff24}
+:root[data-skin=neon] .strong{background:var(--c);color:#0a0714}
+:root[data-skin=neon] .art [stroke="#4b4a57"]{stroke:#aeb0d4}
+:root[data-skin=sunset]{--wall:url(themes/sunset.svg);
+ --bg:#1a1030;--card:#2b1a40;--ink:#fff0e8;--soft:#ecd5de;--line:#46305c;--field:#705488;--warn:#ffb8b0;
+ --batch:#9ed39a;--pasta:#ffc860;--wok:#7cc8d8;--legumes:#ffa878;--eggs:#ffdf9c;--oven:#c3a6ff;--comfort:#ff8a72;--sweet:#ff9dc4;--left:#d6d977;--free:#e8c9c4;--deep:#2a1030}
+:root[data-skin=aegean]{--wall:url(themes/aegean.svg);
+ --bg:#eef6fb;--card:#fff;--ink:#10283f;--soft:#33506a;--line:#d5e5f0;--field:#a9c4d8;--warn:#96240f;--shadow:0 1px 2px #0f3a6012,0 6px 20px #0f3a6014;
+ --batch:#93d1a8;--pasta:#ffd766;--wok:#66c8d6;--legumes:#ffbf8f;--eggs:#a5d4ff;--oven:#b0bcfa;--comfort:#ff9d86;--sweet:#f9b4d0;--left:#c8dd84;--free:#dbe6ec;--deep:#10283f}
+:root[data-skin=olive]{--wall:url(themes/olive.svg);
+ --bg:#f5f4e8;--card:#fffef8;--ink:#282c17;--soft:#51573a;--line:#e3e3cd;--field:#bfc2a0;--warn:#93280f;--shadow:0 1px 2px #3c441a12,0 6px 20px #3c441a12;
+ --batch:#a9c97f;--pasta:#f2cf6b;--wok:#8cc4ae;--legumes:#e8b184;--eggs:#f5e3a0;--oven:#c5bfde;--comfort:#e79a78;--sweet:#ebb8b8;--left:#c9d27a;--free:#e0dcc4;--deep:#282c17}
+:root[data-skin=retro]{--wall:url(themes/retro.svg);
+ --bg:#faf1dc;--card:#fffaf0;--ink:#38200f;--soft:#654631;--line:#eeddbf;--field:#d0b48c;--warn:#94210f;--shadow:0 1px 2px #5a300f12,0 6px 20px #5a300f12;
+ --batch:#a9bd6e;--pasta:#f3bd45;--wok:#74b8a8;--legumes:#ee9a55;--eggs:#f8d98a;--oven:#c5a98a;--comfort:#ea7f55;--sweet:#f0ab9c;--left:#cfc65f;--free:#e6d3b2;--deep:#38200f}
+.skins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}
+.skins button{display:grid;align-content:start;gap:6px;padding:4px 4px 8px;border-radius:18px;font-size:14px;line-height:1.2;color:var(--soft);overflow-wrap:anywhere;hyphens:auto}
+.skins i{position:relative;height:96px;border-radius:14px;background:center/cover}
+.skins i::before,.skins i::after{content:"";position:absolute;left:10px;right:10px;bottom:10px;height:20px;border-radius:8px;background:var(--k)}
+.skins i::after{left:auto;right:15px;bottom:15px;width:18px;height:10px;border-radius:5px;background:var(--s)}
+.skins button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--accent-ink);color:var(--ink);font-weight:650}

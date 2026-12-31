@@ -115,7 +115,7 @@ In Settings → **Your home**, enter the Gmail address of anyone who should see 
 
 Tap the icon at the top right, then a section to open it.
 
-- **Only on your phone:** theme, colour and language. **Auto** follows the phone's language.
+- **Only on your phone:** theme, colour and language. Besides Light and Dark there are six themes with their own colours and backdrop: Paper circles, Neon, Sunset, Aegean, Olive grove and Retro. **Auto** follows the phone's language.
 - **Recipe language, for the whole home:** new recipes and the shopping list are written in it. The AI translates what it reads, from any site. If you change it, the starter meals you haven't edited are translated too. Your own recipes stay as they are.
 - **For the whole home:** servings, the kind of meal for each day, days with little time (they get quick meals), what you don't eat, recipe sources, calendar and backup.
 
