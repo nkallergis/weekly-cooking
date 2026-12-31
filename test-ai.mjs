@@ -56,6 +56,6 @@ assert.equal((await go('openai', sh, [[200, say({ type: 'search', sources: [{ ur
 g = await go('openai', im, [[200, say({})]]); assert.equal(g.log[0].b.input[0].content[1].image_url, 'data:image/jpeg;base64,QUJD');
 for (const ai of ['claude', 'openai']) {
   assert.equal((await go(ai, R.fromText({ url: 'https://youtu.be/abc' }), [[200, {}]])).code, 'video');
-  for (const [st, j, code] of [[401, {}, 'key'], [429, {}, 'quota'], [529, {}, 'ai'], [402, {}, 'credit'], [400, { error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } }, 'credit'], [429, { error: { code: 'insufficient_quota' } }, 'credit']]) assert.equal((await go(ai, sh, [[st, j]])).code, code, ai + st);
+  for (const [st, j, code] of [[401, {}, 'key'], [429, {}, 'quota'], [529, {}, 'ai'], [402, {}, 'credit'], [400, { error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } }, 'credit'], [429, { error: { code: 'insufficient_quota' } }, 'credit'], [400, { error: { type: 'invalid_request_error', message: 'You have reached your specified API usage limits.' } }, 'credit'], [429, { error: { code: 'enforced_spend_limit_reached' } }, 'credit']]) assert.equal((await go(ai, sh, [[st, j]])).code, code, ai + st);
 }
 console.log('ai ok');

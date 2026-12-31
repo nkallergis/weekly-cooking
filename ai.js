@@ -83,7 +83,7 @@ async function post(fetchFn, url, headers, body, ms = 90e3) {
   } catch (e) { if (!r || r.ok) throw fail('ai', 0, e.message); j = {}; }
   if (r.ok) return j;
   const m = [j.error?.type, j.error?.code, j.error?.message].join(' ');
-  throw fail(r.status === 402 || /credit.balance|insufficient_quota|billing_error|billing_hard/i.test(m) ? 'credit' : r.status === 401 || r.status === 403 || /API.?key/i.test(m) ? 'key' : r.status === 429 ? 'quota' : 'ai', r.status, j.error?.message);
+  throw fail(r.status === 402 || /credit.balance|usage limits|spend_limit|insufficient_quota|billing_error|billing_hard/i.test(m) ? 'credit' : r.status === 401 || r.status === 403 || /API.?key/i.test(m) ? 'key' : r.status === 429 ? 'quota' : 'ai', r.status, j.error?.message);
 }
 // Κάθε ask επιστρέφει το κείμενο της απάντησης. 'site' = η σελίδα δεν άνοιξε, άρα ό,τι κι αν απάντησε δεν είναι από αυτήν.
 const ASK = {
