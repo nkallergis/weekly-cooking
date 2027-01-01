@@ -13,6 +13,19 @@ fail() { echo "::error::$*"; exit 1; }
 FILE=weekly-cooking-v$VERSION.apk
 last() { git tag --list 'v[0-9]*' --sort=-v:refname | head -n 1; }
 
+# Where Robolectric looks before downloading. Versions: for the sdk numbers in LaunchTest.java and the newest one of Robolectric 4.14.1.
+android() {
+  local v dir file ok=0
+  for v in 9-robolectric-4913185-2-i7 14-robolectric-10818077-i7 15-robolectric-12650502-i7; do
+    dir="${M2:-$HOME/.m2/repository}/org/robolectric/android-all-instrumented/$v"; file="android-all-instrumented-$v"
+    [ -e "$dir/$file.jar" ] && continue
+    mkdir -p "$dir.part" && (cd "$dir.part" && for x in pom pom.sha512 jar jar.sha512; do
+      curl -fsS --retry 4 --retry-all-errors --max-time 180 -O "https://maven-central.storage-download.googleapis.com/maven2/org/robolectric/android-all-instrumented/$v/$file.$x" || exit 1
+    done && for x in pom jar; do echo "$(cut -c1-128 "$file.$x.sha512")  $file.$x" | sha512sum -c --quiet - || exit 1; done) && mkdir -p "$dir" && mv "$dir.part"/* "$dir/" && rmdir "$dir.part" || ok=1
+  done
+  return $ok
+}
+
 case "${1:-}" in
 check)
   if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then new=false; echo "Το v$VERSION έχει ήδη βγει."
@@ -33,7 +46,10 @@ build)
   keys=$(mktemp -d); trap 'rm -rf "$keys" android/signing.properties' EXIT; umask 077
   printf %s "$SIGNING_KEYSTORE" | base64 -di > "$keys/key" || fail "Το SIGNING_KEYSTORE δεν είναι σωστό base64"
   printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=weekly\n' "$keys/key" "$SIGNING_PASSWORD" > android/signing.properties
-  # The tests download Android while running: one second attempt for a network break. A real error fails both.
+  # The tests need Android itself, and Maven Central often refuses GitHub's machines: take it first from Google's copy.
+  # If that fails too, the tests download it themselves as before.
+  android || echo "::warning::Δεν κατέβηκε το Android των δοκιμών από το αντίγραφο της Google"
+  # One second attempt for a network break. A real error fails both.
   gradle() { (cd android && ./gradlew --no-daemon ${GRADLE_ARGS:-} :app:testReleaseUnitTest :app:assembleRelease); }
   gradle || { echo "::warning::Το build απέτυχε, ξαναπροσπαθώ"; sleep 20; gradle; }
   mkdir -p dist; cp android/app/build/outputs/apk/release/app-release.apk "dist/$FILE"; chmod 644 "dist/$FILE"
