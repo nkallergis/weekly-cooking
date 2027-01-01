@@ -311,6 +311,7 @@ export default {
   'Σβήσε και τις {n} από τα Φαγητά': 'Delete all {n} from Meals',
   'Διαγράφηκαν {n} φαγητά': 'Deleted {n} meals',
   'Από το φόντο': 'From wallpaper',
+  'Material φωτεινό': 'Material light', 'Material σκούρο': 'Material dark',
   'Έτοιμα θέματα': 'Ready-made themes',
   'Χάρτινοι κύκλοι': 'Paper circles',
   'Νέον': 'Neon',

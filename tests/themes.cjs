@@ -61,6 +61,12 @@ open('themes', async ({ p, shot }) => {
         await p.click('[data-act=settings]'); await all(p); await see(w + 'settings'); await shot(`t-mat-${mode}-set-${accent}`); await p.click('[data-act=close]'); }
     } }
   await p.emulateMedia({ colorScheme: 'light' });
+  // the fixed versions don't follow the phone and keep the same colour
+  for (const [n, other] of [['light', 'dark'], ['dark', 'light']]) { await p.emulateMedia({ colorScheme: other }); await p.evaluate(n => Look.set({ theme: 'material-' + n, accent: 'you' }), n); await p.waitForTimeout(150);
+    assert.deepEqual(await p.evaluate(() => [document.documentElement.dataset.theme, document.documentElement.dataset.skin, Look.get().accent]), [n, 'material', 'you']);
+    await p.reload(); await p.waitForSelector('[data-act=cook]'); assert.equal(await p.evaluate(() => document.documentElement.dataset.theme), n);
+    await see(`material-${n} week`); await p.click('[data-act=settings]'); await all(p); await see(`material-${n} settings`); await p.locator('[data-theme-v=material-dark]').evaluate(x => x.scrollIntoView({ block: 'center' })); await shot(`t-mat-fixed-${n}`); await p.click('[data-act=close]'); }
+  await p.emulateMedia({ colorScheme: 'light' });
   // the wallpaper colour exists only in Material, and unreadable or broken colours are ignored
   await p.evaluate(() => Look.set({ theme: 'material', accent: 'you' })); await p.click('[data-act=settings]'); await all(p); assert(await p.locator('[data-accent-v=you]').isVisible());
   await p.click('[data-theme-v=light]'); assert(!await p.locator('[data-accent-v=you]').isVisible()); assert.equal(await p.evaluate(() => Look.get().accent), 'amber'); assert.equal(await p.evaluate(() => document.documentElement.dataset.skin + document.documentElement.style.getPropertyValue('--a-600')), 'undefined');

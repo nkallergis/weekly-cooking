@@ -311,6 +311,7 @@ export default {
   'Σβήσε και τις {n} από τα Φαγητά': 'Supprimer les {n} de Plats',
   'Διαγράφηκαν {n} φαγητά': '{n} plats supprimés',
   'Από το φόντο': 'Du fond d’écran',
+  'Material φωτεινό': 'Material clair', 'Material σκούρο': 'Material sombre',
   'Έτοιμα θέματα': 'Thèmes prêts',
   'Χάρτινοι κύκλοι': 'Cercles de papier',
   'Νέον': 'Néon',

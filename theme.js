@@ -49,13 +49,15 @@
   let look = { theme: 'auto', accent: '', v: 3 };
   // Before v2 coral was stored by itself, because it was the default, and before v3 honey: they follow the new default. Anyone who picks them again keeps them.
   try { const old = JSON.parse(localStorage.getItem(KEY)) || {}; if (!old.v && old.accent === 'coral' || !(old.v >= 3) && old.accent === 'amber') delete old.accent; look = { ...look, ...old, v: 3 }; } catch {}
-  const accent = () => look.theme === 'material' ? MATERIAL[look.accent] ? look.accent : (look.accent === 'you' || !look.accent) && you ? 'you' : 'amber' : look.accent || (look.theme === 'auto' ? '' : 'amber');
+  // 'material' follows the phone, 'material-light' and 'material-dark' don't
+  const mat = () => look.theme.startsWith('material');
+  const accent = () => mat() ? MATERIAL[look.accent] ? look.accent : (look.accent === 'you' || !look.accent) && you ? 'you' : 'amber' : look.accent || (look.theme === 'auto' ? '' : 'amber');
   function apply() {
-    const m = look.theme === 'material' && (accent() === 'you' ? you : MATERIAL[accent()]);
-    const name = look.theme === 'auto' && !look.accent ? (dark.matches ? 'pepper' : 'egg') : look.theme, skin = SKINS[name], mode = skin ? skin.mode : look.theme === 'light' || look.theme === 'dark' ? look.theme : dark.matches ? 'dark' : 'light';
+    const m = mat() && (accent() === 'you' ? you : MATERIAL[accent()]);
+    const name = look.theme === 'auto' && !look.accent ? (dark.matches ? 'pepper' : 'egg') : look.theme, skin = SKINS[name], fixed = /(light|dark)$/.exec(look.theme), mode = skin ? skin.mode : fixed ? fixed[0] : dark.matches ? 'dark' : 'light';
     const a = skin || (m ? { fill: tone(m, mode === 'dark' ? 'a-200' : 'a-600'), on: mode === 'dark' ? tone(m, 'a-800') : '#ffffff', light: tone(m, 'a-700'), dark: tone(m, 'a-100') } : ACCENTS[look.accent] || ACCENTS.amber), s = document.documentElement.style;
     document.documentElement.dataset.theme = mode;
-    if (skin || m) document.documentElement.dataset.skin = name; else delete document.documentElement.dataset.skin;
+    if (skin || m) document.documentElement.dataset.skin = m ? 'material' : name; else delete document.documentElement.dataset.skin;
     s.setProperty('--accent', a.fill); s.setProperty('--on', a.on); s.setProperty('--accent-ink', skin ? a.ink : a[mode]);
     TONES.forEach(n => m ? s.setProperty('--' + n, tone(m, n)) : s.removeProperty('--' + n));
     document.querySelector('meta[name=theme-color]').content = m ? tone(m, mode === 'dark' ? 'n-900' : 'n-50') : skin ? skin.bg : mode === 'dark' ? '#1b1716' : '#fbf6f4';
@@ -63,5 +65,5 @@
   takeYou(); apply();
   addEventListener('hashchange', () => { takeYou(); apply(); }); // the Android app was opened again
   dark.addEventListener('change', apply);
-  window.Look = { ACCENTS, SKINS, you: () => you && `linear-gradient(135deg,${tone(you, 'a-200')} 50%,${tone(you, 'a-600')} 50%)`, get: () => ({ ...look, accent: accent() }), set(p) { look = { ...look, ...p }; if (look.accent === 'you' && look.theme !== 'material') look.accent = ''; try { localStorage.setItem(KEY, JSON.stringify(look)); } catch {} apply(); } };
+  window.Look = { ACCENTS, SKINS, you: () => you && `linear-gradient(135deg,${tone(you, 'a-200')} 50%,${tone(you, 'a-600')} 50%)`, get: () => ({ ...look, accent: accent() }), set(p) { look = { ...look, ...p }; if (look.accent === 'you' && !mat()) look.accent = ''; try { localStorage.setItem(KEY, JSON.stringify(look)); } catch {} apply(); } };
 })();
