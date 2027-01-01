@@ -46,6 +46,26 @@ open('themes', async ({ p, shot }) => {
     await p.locator('[data-act=cook]').first().click(); await see('cook'); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
     await p.click('[data-act=settings]'); await all(p); await see('settings'); if (n === 'tomato') { await p.locator('.tpl').nth(3).evaluate(x => x.scrollIntoView({ block: 'center' })); await shot('t-tomato-set'); } await p.click('[data-act=close]');
   }
+  // Material: every starting colour in both modes, and the phone's own colours
+  const yours = '8ff8b374da9a006c45005233003824cfe9d9364b3ff8fff9ebf3ebdee5de2c322e171d1adbe5ddc0c9c16f7972404943'; assert.equal(yours.length, 96);
+  const see = async (w, sel) => { await p.waitForTimeout(120); dim.push(...await scan(w)); };
+  await p.evaluate(() => Look.set({ theme: 'material', accent: '' })); assert.equal(await p.evaluate(() => Look.get().accent), 'amber');
+  await p.evaluate(y => { location.hash = 'you=' + y; }, yours); await p.waitForFunction(() => Look.get().accent === 'you' && !location.hash);
+  assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--a-600')), '#006c45');
+  await p.reload(); await p.waitForSelector('[data-act=cook]'); assert.equal(await p.evaluate(() => Look.get().accent), 'you', 'the phone colours stay without the Android link');
+  for (const mode of ['light', 'dark']) { await p.emulateMedia({ colorScheme: mode }); await p.waitForFunction(m => document.documentElement.dataset.theme === m, mode);
+    for (const accent of ['you', 'amber', 'coral', 'green', 'teal', 'blue', 'plum']) {
+      await p.evaluate(accent => Look.set({ theme: 'material', accent }), accent); const w = `material ${mode} ${accent} `;
+      for (const t of ['list', 'meals', 'week']) { await p.click(`[data-tab=${t}]`); await see(w + t); if (accent === 'you') await shot(`t-mat-${mode}-${t}`); }
+      if (accent === 'you' || accent === 'amber') { await p.locator('[data-act=cook]').first().click(); await see(w + 'cook'); if (accent === 'you') await shot(`t-mat-${mode}-cook`); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+        await p.click('[data-act=settings]'); await all(p); await see(w + 'settings'); await shot(`t-mat-${mode}-set-${accent}`); await p.click('[data-act=close]'); }
+    } }
+  await p.emulateMedia({ colorScheme: 'light' });
+  // the wallpaper colour exists only in Material, and unreadable or broken colours are ignored
+  await p.evaluate(() => Look.set({ theme: 'material', accent: 'you' })); await p.click('[data-act=settings]'); await all(p); assert(await p.locator('[data-accent-v=you]').isVisible());
+  await p.click('[data-theme-v=light]'); assert(!await p.locator('[data-accent-v=you]').isVisible()); assert.equal(await p.evaluate(() => Look.get().accent), 'amber'); assert.equal(await p.evaluate(() => document.documentElement.dataset.skin + document.documentElement.style.getPropertyValue('--a-600')), 'undefined');
+  await p.click('[data-theme-v=material]'); assert.equal(await p.evaluate(() => Look.get().accent), 'you'); await p.click('[data-act=close]');
+  for (const bad of ['888888'.repeat(16), 'abc']) { await p.evaluate(y => { location.hash = 'you=' + y; }, bad); await p.waitForFunction(() => !location.hash && Look.get().accent === 'amber'); }
   assert.deepEqual(dim, []);
   // nothing chosen: Egg on a light phone, Pepper on a dark one; a colour chosen in Automatic stays, and Automatic again clears it
   const skin = () => p.evaluate(() => document.documentElement.dataset.skin || ''), stored = async o => { await p.evaluate(o => o ? localStorage.setItem('cooking-look', JSON.stringify(o)) : localStorage.removeItem('cooking-look'), o); await p.reload(); return skin(); };

@@ -11,7 +11,6 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
-import com.google.androidbrowserhelper.trusted.LauncherActivity;
 import java.nio.charset.StandardCharsets;
 import org.json.JSONObject;
 
@@ -46,7 +45,7 @@ public class ShareActivity extends Activity {
   private void open(JSONObject share) {
     if (isFinishing() || isDestroyed()) return; // the user pressed "back"
     String data = Base64.encodeToString(share.toString().getBytes(StandardCharsets.UTF_8), Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
-    startActivity(new Intent(this, LauncherActivity.class).setData(Uri.parse(getString(R.string.launch_url) + "#share=" + data)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    startActivity(new Intent(this, MainActivity.class).setData(Uri.parse(getString(R.string.launch_url) + "#share=" + data)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     finish();
   }
 }

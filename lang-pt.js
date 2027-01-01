@@ -310,6 +310,7 @@ export default {
   'Να σβηστεί και από τα Φαγητά;': 'Apagar também de Pratos?',
   'Σβήσε και τις {n} από τα Φαγητά': 'Apagar as {n} de Pratos',
   'Διαγράφηκαν {n} φαγητά': '{n} pratos apagados',
+  'Από το φόντο': 'Do papel de parede',
   'Έτοιμα θέματα': 'Temas prontos',
   'Χάρτινοι κύκλοι': 'Círculos de papel',
   'Νέον': 'Néon',

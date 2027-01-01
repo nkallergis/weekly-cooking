@@ -310,6 +310,7 @@ export default {
   'Να σβηστεί και από τα Φαγητά;': 'Auch aus Gerichte löschen?',
   'Σβήσε και τις {n} από τα Φαγητά': 'Alle {n} aus Gerichte löschen',
   'Διαγράφηκαν {n} φαγητά': '{n} Gerichte gelöscht',
+  'Από το φόντο': 'Vom Hintergrund',
   'Έτοιμα θέματα': 'Fertige Designs',
   'Χάρτινοι κύκλοι': 'Papierkreise',
   'Νέον': 'Neon',

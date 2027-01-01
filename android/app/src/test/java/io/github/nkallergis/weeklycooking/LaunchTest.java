@@ -12,8 +12,8 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.util.Base64;
-import com.google.androidbrowserhelper.trusted.LauncherActivity;
 import com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -53,7 +53,7 @@ public class LaunchTest {
     shadowOf(app.getPackageManager()).addIntentFilterForActivity(c, f);
   }
   private Uri launched(Intent i) {
-    ActivityController<LauncherActivity> a = Robolectric.buildActivity(LauncherActivity.class, i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)).setup();
+    ActivityController<MainActivity> a = Robolectric.buildActivity(MainActivity.class, i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)).setup();
     ShadowLooper.idleMainLooper();
     a.destroy(); // otherwise the next launch thinks the app is already open
     for (Intent n; (n = shadowOf(app).getNextStartedActivity()) != null; ) if (Intent.ACTION_VIEW.equals(n.getAction())) return n.getData();
@@ -62,7 +62,17 @@ public class LaunchTest {
   @Test public void requiredActivityIsDeclared() throws Exception {
     app.getPackageManager().getActivityInfo(new ComponentName(app, ManageDataLauncherActivity.class), PackageManager.MATCH_DISABLED_COMPONENTS);
   }
-  @Test public void opensSite() { assertEquals(start, String.valueOf(launched(new Intent(Intent.ACTION_MAIN)))); }
+  @Test public void opensSiteWithWallpaperColours() {
+    String url = String.valueOf(launched(new Intent(Intent.ACTION_MAIN)));
+    if (Build.VERSION.SDK_INT < 31) { assertEquals(start, url); return; }
+    assertTrue(url, url.matches(java.util.regex.Pattern.quote(start) + "#you=[0-9a-f]{96}"));
+    assertTrue(url.contains("#you=" + String.format("%06x", app.getColor(android.R.color.system_accent1_100) & 0xFFFFFF)));
+  }
+  @Test public void iconKeepsItsName() {
+    Intent i = app.getPackageManager().getLaunchIntentForPackage(app.getPackageName());
+    assertEquals("com.google.androidbrowserhelper.trusted.LauncherActivity", i.getComponent().getClassName());
+  }
+  @Test public void calendarLinkOpensItsDay() { assertTrue(String.valueOf(launched(new Intent(Intent.ACTION_VIEW, Uri.parse(URL + "?cook=2026-12-26")))).startsWith(URL + "?cook=2026-12-26")); }
   @Test public void keepsSharedRecipe() { assertEquals(start + "#share=abc", String.valueOf(launched(new Intent().setData(Uri.parse(start + "#share=abc"))))); }
   @Test public void versionComesFromVersionJs() throws Exception {
     String js = new String(Files.readAllBytes(Paths.get("../../version.js")), StandardCharsets.UTF_8);
@@ -82,7 +92,7 @@ public class LaunchTest {
     return shadowOf(app).getNextStartedActivity();
   }
   private JSONObject shared(Intent out) throws Exception {
-    assertEquals(LauncherActivity.class.getName(), out.getComponent().getClassName());
+    assertEquals(MainActivity.class.getName(), out.getComponent().getClassName());
     String[] url = out.getDataString().split("#share=");
     assertEquals(start, url[0]);
     return new JSONObject(new String(Base64.decode(url[1], Base64.URL_SAFE), StandardCharsets.UTF_8));

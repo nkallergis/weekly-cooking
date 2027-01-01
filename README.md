@@ -117,7 +117,7 @@ In Settings → **Your home**, enter the Gmail address of anyone who should see 
 
 Tap the icon at the top right, then a section to open it.
 
-- **Only on your phone:** theme, colour, language and AI key. Besides Light and Dark there are nine ready-made themes. Egg, Tomato and Pepper are plain, in the colours of the icon, and Automatic uses Egg or Pepper to match the phone. The rest have a backdrop: Paper circles, Neon, Sunset, Aegean, Olive grove and Retro. **Auto** follows the phone's language.
+- **Only on your phone:** theme, colour, language and AI key. Besides Light and Dark there are ten ready-made themes. Egg, Tomato and Pepper are plain, in the colours of the icon, and Automatic uses Egg or Pepper to match the phone. Material follows the style of Android: pick a starting colour or, in the Android app on Android 12 or later, the colours of your wallpaper. The rest have a backdrop: Paper circles, Neon, Sunset, Aegean, Olive grove and Retro. **Auto** follows the phone's language.
 - **Recipe language, for the whole home:** new recipes and the shopping list are written in it. The AI translates what it reads, from any site. If you change it, the starter meals you haven't edited are translated too. Your own recipes stay as they are.
 - **For the whole home:** servings, the kind of meal for each day, days with little time (they get quick meals), what you don't eat, recipe sources, calendar and backup.
 

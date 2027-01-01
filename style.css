@@ -362,6 +362,22 @@ body{overflow-x:clip}
 :root[data-skin=tomato]{
  --bg:#cc3b27;--card:#fff8ea;--ink:#fff8ea;--soft:#fff5e0;--line:#b23320;--field:#f0a28f;--warn:#fff8ea;--shadow:none;--tint:#ffe6b0;
  --batch:#dfe8cc;--pasta:#ffe3a3;--wok:#cde4dc;--legumes:#fbd9bd;--eggs:#fff0c4;--oven:#f3dccb;--comfort:#fbcfc3;--sweet:#f9d9d8;--left:#e4e8be;--free:#f3e9d8;--deep:#2e1712}
+/* Material: the tones come from theme.js, and the food cards take a hint of the chosen colour */
+:root[data-skin=material]{--wall:none;
+ --bg:var(--n-50);--card:var(--n-10);--ink:var(--n-900);--soft:var(--m-700);--line:var(--m-100);--field:var(--m-500);--warn:#ba1a1a;--shadow:none;--tint:var(--b-100);--edge:var(--m-200);
+ --batch:color-mix(in srgb,#d3e5cf 70%,var(--a-100));--pasta:color-mix(in srgb,#ffe3a3 70%,var(--a-100));--wok:color-mix(in srgb,#cde4dc 70%,var(--a-100));--legumes:color-mix(in srgb,#fbd9bd 70%,var(--a-100));--eggs:color-mix(in srgb,#fff0c4 70%,var(--a-100));--oven:color-mix(in srgb,#f3dccb 70%,var(--a-100));--comfort:color-mix(in srgb,#fbcfc3 70%,var(--a-100));--sweet:color-mix(in srgb,#f9d9d8 70%,var(--a-100));--left:color-mix(in srgb,#e4e8be 70%,var(--a-100));--free:var(--m-100);--deep:var(--n-900)}
+:root[data-skin=material][data-theme=dark]{
+ --bg:var(--n-900);--card:var(--n-800);--ink:var(--n-100);--soft:var(--m-200);--line:var(--m-700);--field:var(--m-500);--warn:#ffb4ab;--tint:var(--b-700);--edge:var(--m-500);
+ --batch:color-mix(in srgb,#a9c4a4 75%,var(--a-200));--pasta:color-mix(in srgb,#eac26a 75%,var(--a-200));--wok:color-mix(in srgb,#9cc3b7 75%,var(--a-200));--legumes:color-mix(in srgb,#e3ab82 75%,var(--a-200));--eggs:color-mix(in srgb,#ecd796 75%,var(--a-200));--oven:color-mix(in srgb,#cfae99 75%,var(--a-200));--comfort:color-mix(in srgb,#e59a88 75%,var(--a-200));--sweet:color-mix(in srgb,#dfaeae 75%,var(--a-200));--left:color-mix(in srgb,#c1c988 75%,var(--a-200));--free:var(--m-200)}
+[data-skin=material] .strong{background:var(--a-600);color:#fff}
+[data-skin=material] :is(.day.today,.day.today .open){border-radius:28px}
+[data-skin=material] nav button[aria-current=page]{background:none}
+[data-skin=material] nav svg{box-sizing:content-box;padding:4px 18px;border-radius:17px}
+[data-skin=material] nav button[aria-current=page] svg{background:var(--tint)}
+[data-skin=material] .seg{background:none;padding:0;box-shadow:inset 0 0 0 1px var(--field);border-radius:20px;overflow:hidden}
+[data-skin=material] .seg button{border-radius:20px}
+[data-skin=material] .seg button[aria-pressed=true]{background:var(--tint);color:var(--accent-ink);box-shadow:none}
+[data-skin=material] .item .box{border-radius:6px}
 /* Cream surfaces on the red page: everything inside them switches to dark text and red accents */
 :root[data-skin=tomato] :is(.rows,.when,.day:not(.today,.none),.set,nav,.notice,.queue,.chips button,.guide .ingr,.guide .steps>div,.walk .icon,.yesno [data-act=judge],.timer,.timer.over button,.times button,.seg button[aria-pressed=true],.swatches button[aria-pressed=true],.like input:checked+span,input,select,textarea,.pick[aria-current=true],.step button,.recipe,.alt button,.primary.quiet,.q button:not(.icon),.icon:active){
  --ink:#2e1712;--soft:#6a463a;--accent:#c5341f;--on:#fff;--accent-ink:#98200f;--line:#f0dfc2;--field:#dcc3a0;--warn:#98200f}
@@ -406,3 +422,4 @@ body{overflow-x:clip}
 .skins i::before,.skins i::after{content:"";position:absolute;left:10px;right:10px;bottom:10px;height:20px;border-radius:8px;background:var(--k)}
 .skins i::after{left:auto;right:15px;bottom:15px;width:18px;height:10px;border-radius:5px;background:var(--s)}
 .skins button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--accent-ink);color:var(--ink);font-weight:650}
+.skins .mat{--k:#fffbff;--s:#6750a4;background:radial-gradient(circle at 50% 36%,#6750a4 17px,#0000 18px),linear-gradient(135deg,#e8def8 50%,#d0bcff 50%)}
